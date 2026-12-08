@@ -160,6 +160,31 @@ class _RegistrationScreenState
     });
   }
 
+  void _handleContactChanged(String value) {
+    _clearFieldError();
+
+    final current = _contactController.text.trimLeft();
+    final digitsOnly = current.replaceAll(RegExp(r'\D'), '');
+
+    // Российский номер 79991234567 автоматически становится +79991234567.
+    // Дожидаемся 11 цифр, чтобы не испортить email, начинающийся с цифры.
+    if (
+      !current.contains('@') &&
+      !current.startsWith('+') &&
+      digitsOnly.length == 11 &&
+      digitsOnly.startsWith('7')
+    ) {
+      final normalized = '+$current';
+
+      _contactController.value = TextEditingValue(
+        text: normalized,
+        selection: TextSelection.collapsed(
+          offset: normalized.length,
+        ),
+      );
+    }
+  }
+
   String _maskedContact(String contact) {
     final value = contact.trim();
 
@@ -770,7 +795,13 @@ class _RegistrationScreenState
                                 LengthLimitingTextInputFormatter(6),
                               ]
                             : null,
-                        onChanged: (_) => _clearFieldError(),
+                        onChanged: (value) {
+                          if (_currentStep == 1) {
+                            _handleContactChanged(value);
+                          } else {
+                            _clearFieldError();
+                          }
+                        },
                         onSubmitted: (_) {
                           if (_currentStep == 2) {
                             _continueAfterConfirmation();
@@ -822,7 +853,7 @@ class _RegistrationScreenState
                           Icon(
                             _isEmail
                                 ? Icons.mark_email_unread_rounded
-                                : Icons.sms_outlined,
+                                : Icons.send_rounded,
                             color: primaryText,
                             size: 32,
                           ),
@@ -860,10 +891,10 @@ class _RegistrationScreenState
                             _isEnglish
                                 ? _isEmail
                                     ? 'A 6-digit confirmation code will be sent to this email address.'
-                                    : 'An SMS with a 6-digit confirmation code will be sent to this number.'
+                                    : 'A Telegram message with a 6-digit confirmation code will be sent to this number.'
                                 : _isEmail
                                     ? 'На эту почту будет отправлен код подтверждения из 6 цифр.'
-                                    : 'На этот номер будет отправлено SMS с кодом подтверждения из 6 цифр.',
+                                    : 'В Telegram на этот номер будет отправлено сообщение с кодом подтверждения из 6 цифр.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: 'Montserrat',

@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -57,23 +58,19 @@ class _AuthScreenState extends State<AuthScreen> {
   bool get _isEnglish =>
       Localizations.localeOf(context).languageCode == 'en';
 
-  String _errorText(ApiException error) {
-    return ApiService.errorMessage(
-      error,
-      english: _isEnglish,
-    );
-  }
+  String _errorText(ApiException error) =>
+      ApiService.errorMessage(
+        error,
+        english: _isEnglish,
+      );
 
   @override
   void dispose() {
     _errorTimer?.cancel();
-
     _loginController.dispose();
     _passwordController.dispose();
-
     _loginFocusNode.dispose();
     _passwordFocusNode.dispose();
-
     super.dispose();
   }
 
@@ -204,8 +201,9 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
 
-    FocusScope.of(context).unfocus();
+    if (!_validateLoginIdentifier(l10n)) return;
 
+    FocusScope.of(context).unfocus();
     _errorTimer?.cancel();
 
     setState(() {
@@ -229,11 +227,12 @@ class _AuthScreenState extends State<AuthScreen> {
         SnackBar(
           content: Text(
             _isEnglish
-                ? 'Login successful. Authorization token saved.'
-                : 'Вход выполнен. Авторизация сохранена.',
+                ? 'Login successful!'
+                : 'Вход выполнен успешно!',
           ),
         ),
       );
+
     } on ApiException catch (error) {
       if (!mounted) return;
 
@@ -280,7 +279,8 @@ class _AuthScreenState extends State<AuthScreen> {
 
     Navigator.of(context).push(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 280),
+        transitionDuration:
+            const Duration(milliseconds: 280),
         pageBuilder: (
           context,
           animation,
@@ -321,7 +321,8 @@ class _AuthScreenState extends State<AuthScreen> {
 
     Navigator.of(context).push(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 300),
+        transitionDuration:
+            const Duration(milliseconds: 300),
         pageBuilder: (
           context,
           animation,
@@ -390,7 +391,9 @@ class _AuthScreenState extends State<AuthScreen> {
           builder: (context, constraints) {
             final media = MediaQuery.of(context);
 
-            final keyboardHeight = media.viewInsets.bottom;
+            final keyboardHeight =
+                media.viewInsets.bottom;
+
             final keyboardOpen = keyboardHeight > 0;
             final compact = constraints.maxHeight < 650;
 
@@ -400,7 +403,8 @@ class _AuthScreenState extends State<AuthScreen> {
             final gap = compact ? 9.0 : 15.0;
 
             final bottomKeyboardSpace = keyboardOpen
-                ? (keyboardHeight - media.viewPadding.bottom)
+                ? (keyboardHeight -
+                        media.viewPadding.bottom)
                     .clamp(
                       0.0,
                       constraints.maxHeight * 0.65,
@@ -418,16 +422,19 @@ class _AuthScreenState extends State<AuthScreen> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: AnimatedTap(
-                      borderRadius: BorderRadius.circular(40),
+                      borderRadius:
+                          BorderRadius.circular(40),
                       onTap: _back,
                       child: Container(
                         height: 40,
-                        padding: const EdgeInsets.symmetric(
+                        padding:
+                            const EdgeInsets.symmetric(
                           horizontal: 13,
                         ),
                         decoration: BoxDecoration(
                           color: fieldBackground,
-                          borderRadius: BorderRadius.circular(40),
+                          borderRadius:
+                              BorderRadius.circular(40),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -460,10 +467,14 @@ class _AuthScreenState extends State<AuthScreen> {
                         top: keyboardOpen ? 0 : 5,
                       ),
                       child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 350),
+                        duration:
+                            const Duration(milliseconds: 350),
                         switchInCurve: Curves.easeOutBack,
                         switchOutCurve: Curves.easeIn,
-                        transitionBuilder: (child, animation) {
+                        transitionBuilder: (
+                          child,
+                          animation,
+                        ) {
                           return FadeTransition(
                             opacity: animation,
                             child: ScaleTransition(
@@ -501,10 +512,13 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
 
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
+                    duration:
+                        const Duration(milliseconds: 220),
                     child: Text(
                       l10n.text('authTitle'),
-                      key: ValueKey(l10n.text('authTitle')),
+                      key: ValueKey(
+                        l10n.text('authTitle'),
+                      ),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: 'Montserrat',
@@ -518,7 +532,8 @@ class _AuthScreenState extends State<AuthScreen> {
                   SizedBox(height: gap),
 
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 230),
+                    duration:
+                        const Duration(milliseconds: 230),
                     child: Text(
                       _passwordStep
                           ? l10n.text(
@@ -532,7 +547,9 @@ class _AuthScreenState extends State<AuthScreen> {
                           : l10n.text('authWelcomeBack'),
                       key: ValueKey(
                         _passwordStep
-                            ? _displayName(l10n.text('authFriend'))
+                            ? _displayName(
+                                l10n.text('authFriend'),
+                              )
                             : 'welcome',
                       ),
                       textAlign: TextAlign.center,
@@ -568,10 +585,14 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
 
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 250),
+                    duration:
+                        const Duration(milliseconds: 250),
                     switchInCurve: Curves.easeOutCubic,
                     switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: (child, animation) {
+                    transitionBuilder: (
+                      child,
+                      animation,
+                    ) {
                       return FadeTransition(
                         opacity: animation,
                         child: SlideTransition(
@@ -596,9 +617,13 @@ class _AuthScreenState extends State<AuthScreen> {
                             hintColor: secondaryText,
                             keyboardType: TextInputType.text,
                             onChanged: (_) {
-                              _clearFieldError(loginField: true);
+                              _clearFieldError(
+                                loginField: true,
+                              );
                             },
-                            onSubmitted: (_) => _continueToPassword(),
+                            onSubmitted: (_) {
+                              _continueToPassword();
+                            },
                           )
                         : _AuthInputField(
                             key: const ValueKey('password_field'),
@@ -614,9 +639,13 @@ class _AuthScreenState extends State<AuthScreen> {
                             keyboardType:
                                 TextInputType.visiblePassword,
                             onChanged: (_) {
-                              _clearFieldError(loginField: false);
+                              _clearFieldError(
+                                loginField: false,
+                              );
                             },
-                            onSubmitted: (_) => _finishLogin(),
+                            onSubmitted: (_) {
+                              _finishLogin();
+                            },
                             suffix: IconButton(
                               onPressed: () {
                                 setState(() {
@@ -650,11 +679,13 @@ class _AuthScreenState extends State<AuthScreen> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: AnimatedTap(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius:
+                            BorderRadius.circular(20),
                         pressedScale: 0.98,
                         onTap: _openForgotPassword,
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(
+                          padding:
+                              const EdgeInsets.symmetric(
                             horizontal: 4,
                             vertical: 8,
                           ),
@@ -665,7 +696,8 @@ class _AuthScreenState extends State<AuthScreen> {
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: primaryText,
-                              decoration: TextDecoration.underline,
+                              decoration:
+                                  TextDecoration.underline,
                             ),
                           ),
                         ),
@@ -679,32 +711,36 @@ class _AuthScreenState extends State<AuthScreen> {
                     const Spacer(),
 
                     AnimatedTap(
-                      borderRadius: BorderRadius.circular(50),
+                      borderRadius:
+                          BorderRadius.circular(50),
                       onTap: _isLoading
                           ? () {}
-                          : _passwordStep
+                          : (_passwordStep
                               ? _finishLogin
-                              : _continueToPassword,
+                              : _continueToPassword),
                       child: Container(
                         width: double.infinity,
                         height: buttonHeight,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: buttonBackground,
-                          borderRadius: BorderRadius.circular(50),
+                          borderRadius:
+                              BorderRadius.circular(50),
                         ),
                         child: _isLoading
                             ? SizedBox(
                                 width: 22,
                                 height: 22,
-                                child: CircularProgressIndicator(
+                                child:
+                                    CircularProgressIndicator(
                                   strokeWidth: 2,
                                   color: buttonText,
                                 ),
                               )
                             : AnimatedSwitcher(
-                                duration:
-                                    const Duration(milliseconds: 200),
+                                duration: const Duration(
+                                  milliseconds: 200,
+                                ),
                                 child: Text(
                                   _passwordStep
                                       ? l10n.text('authFinish')
@@ -732,7 +768,8 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                         ),
                         Padding(
-                          padding: const EdgeInsets.symmetric(
+                          padding:
+                              const EdgeInsets.symmetric(
                             horizontal: 14,
                           ),
                           child: Text(
@@ -757,7 +794,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     SizedBox(height: compact ? 12 : 17),
 
                     AnimatedTap(
-                      borderRadius: BorderRadius.circular(50),
+                      borderRadius:
+                          BorderRadius.circular(50),
                       onTap: _openRegistration,
                       child: Container(
                         width: double.infinity,
@@ -765,7 +803,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: background,
-                          borderRadius: BorderRadius.circular(50),
+                          borderRadius:
+                              BorderRadius.circular(50),
                           border: Border.all(
                             color: borderColor,
                             width: 1.3,
@@ -798,17 +837,14 @@ class _AuthScreenState extends State<AuthScreen> {
 class _AuthInputField extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
-
   final String hint;
   final IconData icon;
   final Color background;
   final Color textColor;
   final Color hintColor;
   final double height;
-
   final bool obscureText;
   final Widget? suffix;
-
   final TextInputType keyboardType;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -834,7 +870,9 @@ class _AuthInputField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: height,
-      padding: const EdgeInsets.symmetric(horizontal: 19),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 19,
+      ),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(50),

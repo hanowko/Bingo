@@ -56,8 +56,7 @@ class ApiService {
       if (response.statusCode < 200 ||
           response.statusCode >= 300) {
         throw ApiException(
-          (data['error'] ?? 'HTTP_${response.statusCode}')
-              .toString(),
+          (data['error'] ?? 'HTTP_${response.statusCode}').toString(),
         );
       }
 
@@ -103,8 +102,7 @@ class ApiService {
       if (response.statusCode < 200 ||
           response.statusCode >= 300) {
         throw ApiException(
-          (data['error'] ?? 'HTTP_${response.statusCode}')
-              .toString(),
+          (data['error'] ?? 'HTTP_${response.statusCode}').toString(),
         );
       }
 
@@ -129,7 +127,14 @@ class ApiService {
       return trimmed.toLowerCase();
     }
 
-    return trimmed.replaceAll(RegExp(r'[\s()-]'), '');
+    var phone = trimmed.replaceAll(RegExp(r'[\s()-]'), '');
+
+    // Российский номер без плюса: 79991234567 -> +79991234567.
+    if (phone.startsWith('7')) {
+      phone = '+$phone';
+    }
+
+    return phone;
   }
 
   static Future<void> _saveToken(
@@ -214,7 +219,7 @@ class ApiService {
     await _saveToken(response);
   }
 
-  // Вход по никнейму, email или телефону.
+  // Старый вход без кода. Оставлен для совместимости.
   static Future<void> login({
     required String identifier,
     required String password,
@@ -224,6 +229,36 @@ class ApiService {
       {
         'identifier': _normalizeContact(identifier),
         'password': password,
+      },
+    );
+
+    await _saveToken(response);
+  }
+
+  // Первый этап входа: проверка пароля и отправка кода.
+  static Future<void> startLogin({
+    required String identifier,
+    required String password,
+  }) async {
+    await _post(
+      '/api/auth/login/start',
+      {
+        'identifier': _normalizeContact(identifier),
+        'password': password,
+      },
+    );
+  }
+
+  // Второй этап входа: проверка кода и сохранение токена.
+  static Future<void> verifyLogin({
+    required String identifier,
+    required String code,
+  }) async {
+    final response = await _post(
+      '/api/auth/login/verify',
+      {
+        'identifier': _normalizeContact(identifier),
+        'code': code.trim(),
       },
     );
 
@@ -340,6 +375,27 @@ class ApiService {
         return en
             ? 'The SMS provider could not deliver the code.'
             : 'SMS-сервис не смог отправить код.';
+
+      case 'TELEGRAM_BRIDGE_NOT_CONFIGURED':
+        return en
+            ? 'Telegram delivery is not configured on the server.'
+            : 'На сервере не настроена отправка кодов через Telegram.';
+
+      case 'TELEGRAM_BRIDGE_SECRET_REJECTED':
+        return en
+            ? 'Telegram bridge authentication failed. Check the shared secret.'
+            : 'Telegram-мост отклонил секретный ключ. Проверьте, что на обоих серверах указан один и тот же ключ.';
+
+      case 'TELEGRAM_USER_NOT_LINKED':
+        return en
+            ? 'Open @BingoAuthBot, press Start and share your phone number first.'
+            : 'Сначала откройте @BingoAuthBot, нажмите Start и поделитесь номером телефона.';
+
+      case 'TELEGRAM_BRIDGE_UNAVAILABLE':
+      case 'TELEGRAM_BRIDGE_DELIVERY_FAILED':
+        return en
+            ? 'Could not send the Telegram code. Try again later.'
+            : 'Не удалось отправить код через Telegram. Попробуйте позже.';
 
       case 'INVALID_VERIFICATION_DATA':
       case 'INVALID_CODE':
