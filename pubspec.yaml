@@ -1,5 +1,5 @@
 
-name: bingo
+name: Bingo
 description: "Bingo messenger"
 publish_to: 'none'
 
@@ -30,6 +30,7 @@ flutter:
 
   assets:
     - assets/images/maskots/
+    - assets/images/profile_test.webp
     - assets/l10n/
 
   fonts:

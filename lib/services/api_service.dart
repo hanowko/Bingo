@@ -1,8 +1,11 @@
+
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'session_store.dart';
 
 class ApiException implements Exception {
   final String code;
@@ -129,7 +132,8 @@ class ApiService {
 
     var phone = trimmed.replaceAll(RegExp(r'[\s()-]'), '');
 
-    // Российский номер без плюса: 79991234567 -> +79991234567.
+    // Российский номер без плюса:
+    // 79991234567 -> +79991234567.
     if (phone.startsWith('7')) {
       phone = '+$phone';
     }
@@ -137,6 +141,8 @@ class ApiService {
     return phone;
   }
 
+  // Сохранение токена и ника после успешного входа
+  // или завершения регистрации.
   static Future<void> _saveToken(
     Map<String, dynamic> response,
   ) async {
@@ -149,6 +155,11 @@ class ApiService {
     final preferences = await SharedPreferences.getInstance();
 
     await preferences.setString(_tokenKey, token);
+
+    await SessionStore.saveFromAuthResponse(
+      response,
+      token,
+    );
   }
 
   static Future<String?> getToken() async {
@@ -157,10 +168,13 @@ class ApiService {
     return preferences.getString(_tokenKey);
   }
 
+  // Полный выход: удаляем токен и сохранённый ник.
   static Future<void> clearToken() async {
     final preferences = await SharedPreferences.getInstance();
 
     await preferences.remove(_tokenKey);
+
+    await SessionStore.clearNickname();
   }
 
   // Начало регистрации.
@@ -219,7 +233,7 @@ class ApiService {
     await _saveToken(response);
   }
 
-  // Старый вход без кода. Оставлен для совместимости.
+  // Вход по логину, почте или телефону и паролю.
   static Future<void> login({
     required String identifier,
     required String password,
