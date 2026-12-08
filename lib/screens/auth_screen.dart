@@ -67,8 +67,8 @@ class _AuthScreenState extends State<AuthScreen> {
     if (_loginController.text.trim().isEmpty) {
       _showMessage(
         widget.isEnglish
-            ? 'Enter your username, phone or email'
-            : 'Введите никнейм, телефон или почту',
+            ? 'Enter phone or email'
+            : 'Введите ваш телефон или почту',
       );
       return;
     }
@@ -239,8 +239,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       child: Image.asset(
                         _passwordStep
-                            ? 'assets/images/maskots/maskot_login1.png'
-                            : 'assets/images/maskots/mascot_login.png',
+                            ? 'assets/images/maskots/maskot_3.png'
+                            : 'assets/images/maskots/maskot_2.png',
                         fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) {
                           return Icon(
@@ -307,12 +307,6 @@ class _AuthScreenState extends State<AuthScreen> {
                         : (compact ? 20 : 28),
                   ),
 
-                  // =====================================
-                  // ЕДИНСТВЕННОЕ ПОЛЕ ВВОДА
-                  // Не переносим его в Stack при открытии
-                  // клавиатуры — сохраняем FocusNode.
-                  // =====================================
-
                   if (!_passwordStep)
                     _InputField(
                       key: const ValueKey('login_field'),
@@ -320,8 +314,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       controller: _loginController,
                       focusNode: _loginFocusNode,
                       hint: isEnglish
-                          ? 'Username, phone or email'
-                          : 'Никнейм, телефон или почта',
+                          ? 'Phone or email'
+                          : 'Телефон или почта',
                       icon: Icons.person_outline_rounded,
                       background: fieldBackground,
                       textColor: primaryText,

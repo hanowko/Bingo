@@ -232,7 +232,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   child: _reveal(
                     Center(
                       child: Image.asset(
-                        'assets/images/maskots/mascot_welcome.png',
+                        'assets/images/maskots/maskot_1.png',
                         fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) {
                           return Icon(
