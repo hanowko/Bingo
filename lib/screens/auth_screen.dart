@@ -1,6 +1,9 @@
 
 import 'package:flutter/material.dart';
 
+import '../core/utils/animated_tap.dart';
+import 'registration_screen.dart';
+
 class AuthScreen extends StatefulWidget {
   final bool isDark;
   final bool isEnglish;
@@ -431,12 +434,16 @@ class _AuthScreenState extends State<AuthScreen> {
                     SizedBox(height: compact ? 12 : 17),
 
                     // Регистрация
-                    GestureDetector(
+                    AnimatedTap(
+                      borderRadius: BorderRadius.circular(50),
                       onTap: () {
-                        _showMessage(
-                          isEnglish
-                              ? 'Registration will be added soon'
-                              : 'Регистрация будет добавлена позже',
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => RegistrationScreen(
+                              isDark: isDark,
+                              isEnglish: isEnglish,
+                            ),
+                          ),
                         );
                       },
                       child: Container(
