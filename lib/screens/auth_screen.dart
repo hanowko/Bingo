@@ -1,10 +1,10 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
 import '../core/utils/animated_tap.dart';
 import '../l10n/app_localizations.dart';
+import '../services/api_service.dart';
 import '../widgets/inline_field_message.dart';
 import 'forgot_password_screen.dart';
 import 'registration_screen.dart';
@@ -33,6 +33,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   bool _passwordStep = false;
   bool _passwordVisible = false;
+  bool _isLoading = false;
 
   String? _loginError;
   String? _passwordError;
@@ -51,6 +52,16 @@ class _AuthScreenState extends State<AuthScreen> {
     if (login.isEmpty) return friendLabel;
 
     return login[0].toUpperCase() + login.substring(1);
+  }
+
+  bool get _isEnglish =>
+      Localizations.localeOf(context).languageCode == 'en';
+
+  String _errorText(ApiException error) {
+    return ApiService.errorMessage(
+      error,
+      english: _isEnglish,
+    );
   }
 
   @override
@@ -81,7 +92,7 @@ class _AuthScreenState extends State<AuthScreen> {
     });
 
     _errorTimer = Timer(
-      const Duration(seconds: 4),
+      const Duration(seconds: 5),
       () {
         if (!mounted) return;
 
@@ -96,7 +107,9 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  void _clearFieldError({required bool loginField}) {
+  void _clearFieldError({
+    required bool loginField,
+  }) {
     final hasError = loginField
         ? _loginError != null
         : _passwordError != null;
@@ -114,7 +127,9 @@ class _AuthScreenState extends State<AuthScreen> {
     });
   }
 
-  bool _validateLoginIdentifier(AppLocalizations l10n) {
+  bool _validateLoginIdentifier(
+    AppLocalizations l10n,
+  ) {
     final value = _loginController.text.trim();
 
     if (value.isEmpty) {
@@ -137,13 +152,16 @@ class _AuthScreenState extends State<AuthScreen> {
         return false;
       }
     } else if (RegExp(r'^[+\d\s()-]+$').hasMatch(value)) {
-      final digitCount =
-          value.replaceAll(RegExp(r'\D'), '').length;
+      final normalized =
+          value.replaceAll(RegExp(r'[\s()-]'), '');
 
-      if (digitCount < 7) {
+      if (!RegExp(r'^\+[1-9]\d{7,14}$')
+          .hasMatch(normalized)) {
         _setFieldError(
           loginField: true,
-          message: l10n.text('authPhoneInvalid'),
+          message: _isEnglish
+              ? 'Enter the phone number with + and country code.'
+              : 'Введите номер с + и кодом страны.',
         );
         return false;
       }
@@ -173,8 +191,10 @@ class _AuthScreenState extends State<AuthScreen> {
     });
   }
 
-  void _finishLogin() {
+  Future<void> _finishLogin() async {
     final l10n = AppLocalizations.of(context);
+
+    if (_isLoading) return;
 
     if (_passwordController.text.isEmpty) {
       _setFieldError(
@@ -186,11 +206,57 @@ class _AuthScreenState extends State<AuthScreen> {
 
     FocusScope.of(context).unfocus();
 
-    // Настоящая проверка данных будет выполняться backend.
-    _setFieldError(
-      loginField: false,
-      message: l10n.text('authServerUnavailable'),
-    );
+    _errorTimer?.cancel();
+
+    setState(() {
+      _isLoading = true;
+      _passwordError = null;
+    });
+
+    try {
+      await ApiService.login(
+        identifier: _loginController.text.trim(),
+        password: _passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _passwordError = null;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _isEnglish
+                ? 'Login successful. Authorization token saved.'
+                : 'Вход выполнен. Авторизация сохранена.',
+          ),
+        ),
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+
+      _setFieldError(
+        loginField: false,
+        message: _errorText(error),
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      _setFieldError(
+        loginField: false,
+        message: _isEnglish
+            ? 'Could not sign in. Try again.'
+            : 'Не удалось выполнить вход. Попробуйте ещё раз.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   void _back() {
@@ -220,7 +286,9 @@ class _AuthScreenState extends State<AuthScreen> {
           animation,
           secondaryAnimation,
         ) {
-          return ForgotPasswordScreen(isDark: widget.isDark);
+          return ForgotPasswordScreen(
+            isDark: widget.isDark,
+          );
         },
         transitionsBuilder: (
           context,
@@ -242,6 +310,39 @@ class _AuthScreenState extends State<AuthScreen> {
               ).animate(curved),
               child: child,
             ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _openRegistration() {
+    FocusScope.of(context).unfocus();
+
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 300),
+        pageBuilder: (
+          context,
+          animation,
+          secondaryAnimation,
+        ) {
+          return RegistrationScreen(
+            isDark: widget.isDark,
+          );
+        },
+        transitionsBuilder: (
+          context,
+          animation,
+          secondaryAnimation,
+          child,
+        ) {
+          return FadeTransition(
+            opacity: CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            ),
+            child: child,
           );
         },
       ),
@@ -314,7 +415,6 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               child: Column(
                 children: [
-                  // Кнопка назад.
                   Align(
                     alignment: Alignment.centerLeft,
                     child: AnimatedTap(
@@ -353,7 +453,6 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   ),
 
-                  // Маскот.
                   Expanded(
                     flex: keyboardOpen ? 2 : 5,
                     child: Padding(
@@ -382,7 +481,11 @@ class _AuthScreenState extends State<AuthScreen> {
                               : 'assets/images/maskots/maskot_2.png',
                           key: ValueKey(_passwordStep),
                           fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) {
+                          errorBuilder: (
+                            context,
+                            error,
+                            stackTrace,
+                          ) {
                             return Icon(
                               Icons.chat_bubble_rounded,
                               key: ValueKey(
@@ -397,7 +500,6 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   ),
 
-                  // Заголовок.
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
                     child: Text(
@@ -415,7 +517,6 @@ class _AuthScreenState extends State<AuthScreen> {
 
                   SizedBox(height: gap),
 
-                  // Приветствие.
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 230),
                     child: Text(
@@ -466,7 +567,6 @@ class _AuthScreenState extends State<AuthScreen> {
                         : (compact ? 20 : 28),
                   ),
 
-                  // Поля авторизации.
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
                     switchInCurve: Curves.easeOutCubic,
@@ -511,7 +611,8 @@ class _AuthScreenState extends State<AuthScreen> {
                             textColor: primaryText,
                             hintColor: secondaryText,
                             obscureText: !_passwordVisible,
-                            keyboardType: TextInputType.visiblePassword,
+                            keyboardType:
+                                TextInputType.visiblePassword,
                             onChanged: (_) {
                               _clearFieldError(loginField: false);
                             },
@@ -534,7 +635,6 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                   ),
 
-                  // Подсказка или ошибка под полем.
                   InlineFieldMessage(
                     helper: _passwordStep
                         ? l10n.text('authPasswordHelper')
@@ -545,7 +645,6 @@ class _AuthScreenState extends State<AuthScreen> {
                     fontSize: compact ? 12 : 13,
                   ),
 
-                  // Забыли пароль?
                   if (_passwordStep) ...[
                     const SizedBox(height: 4),
                     Align(
@@ -574,18 +673,18 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   ],
 
-                  // Поведение при открытой клавиатуре.
                   if (keyboardOpen) ...[
                     SizedBox(height: bottomKeyboardSpace),
                   ] else ...[
                     const Spacer(),
 
-                    // Основная кнопка.
                     AnimatedTap(
                       borderRadius: BorderRadius.circular(50),
-                      onTap: _passwordStep
-                          ? _finishLogin
-                          : _continueToPassword,
+                      onTap: _isLoading
+                          ? () {}
+                          : _passwordStep
+                              ? _finishLogin
+                              : _continueToPassword,
                       child: Container(
                         width: double.infinity,
                         height: buttonHeight,
@@ -594,27 +693,36 @@ class _AuthScreenState extends State<AuthScreen> {
                           color: buttonBackground,
                           borderRadius: BorderRadius.circular(50),
                         ),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          child: Text(
-                            _passwordStep
-                                ? l10n.text('authFinish')
-                                : l10n.text('authContinue'),
-                            key: ValueKey(_passwordStep),
-                            style: TextStyle(
-                              fontFamily: 'Montserrat',
-                              fontSize: compact ? 17 : 18,
-                              fontWeight: FontWeight.w700,
-                              color: buttonText,
-                            ),
-                          ),
-                        ),
+                        child: _isLoading
+                            ? SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: buttonText,
+                                ),
+                              )
+                            : AnimatedSwitcher(
+                                duration:
+                                    const Duration(milliseconds: 200),
+                                child: Text(
+                                  _passwordStep
+                                      ? l10n.text('authFinish')
+                                      : l10n.text('authContinue'),
+                                  key: ValueKey(_passwordStep),
+                                  style: TextStyle(
+                                    fontFamily: 'Montserrat',
+                                    fontSize: compact ? 17 : 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: buttonText,
+                                  ),
+                                ),
+                              ),
                       ),
                     ),
 
                     SizedBox(height: compact ? 12 : 17),
 
-                    // Разделитель.
                     Row(
                       children: [
                         Expanded(
@@ -648,40 +756,9 @@ class _AuthScreenState extends State<AuthScreen> {
 
                     SizedBox(height: compact ? 12 : 17),
 
-                    // Регистрация.
                     AnimatedTap(
                       borderRadius: BorderRadius.circular(50),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          PageRouteBuilder<void>(
-                            transitionDuration:
-                                const Duration(milliseconds: 300),
-                            pageBuilder: (
-                              context,
-                              animation,
-                              secondaryAnimation,
-                            ) {
-                              return RegistrationScreen(
-                                isDark: isDark,
-                              );
-                            },
-                            transitionsBuilder: (
-                              context,
-                              animation,
-                              secondaryAnimation,
-                              child,
-                            ) {
-                              return FadeTransition(
-                                opacity: CurvedAnimation(
-                                  parent: animation,
-                                  curve: Curves.easeOutCubic,
-                                ),
-                                child: child,
-                              );
-                            },
-                          ),
-                        );
-                      },
+                      onTap: _openRegistration,
                       child: Container(
                         width: double.infinity,
                         height: buttonHeight,

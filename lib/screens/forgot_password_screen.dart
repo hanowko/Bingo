@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -6,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../core/utils/animated_tap.dart';
 import '../l10n/app_localizations.dart';
+import '../services/api_service.dart';
 import '../widgets/inline_field_message.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -21,7 +21,8 @@ class ForgotPasswordScreen extends StatefulWidget {
       _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState
+    extends State<ForgotPasswordScreen> {
   final TextEditingController _contactController =
       TextEditingController();
 
@@ -42,14 +43,26 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   // 0 — контакт
   // 1 — код
   // 2 — новый пароль
-  // Проверка кода будет доступна после подключения backend.
   int _currentStep = 0;
 
   bool _passwordVisible = false;
   bool _repeatPasswordVisible = false;
+  bool _isLoading = false;
 
   String? _fieldError;
+  String? _verificationToken;
+
   Timer? _errorTimer;
+
+  bool get _isEnglish =>
+      Localizations.localeOf(context).languageCode == 'en';
+
+  String _errorText(ApiException error) {
+    return ApiService.errorMessage(
+      error,
+      english: _isEnglish,
+    );
+  }
 
   @override
   void dispose() {
@@ -76,7 +89,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     });
 
     _errorTimer = Timer(
-      const Duration(seconds: 4),
+      const Duration(seconds: 5),
       () {
         if (!mounted) return;
 
@@ -112,10 +125,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         return false;
       }
     } else {
-      if (!RegExp(r'^\+?[\d\s()-]{7,}$')
-              .hasMatch(value) ||
-          value.replaceAll(RegExp(r'\D'), '').length < 7) {
-        _setError(l10n.text('resetPhoneInvalid'));
+      final normalized =
+          value.replaceAll(RegExp(r'[\s()-]'), '');
+
+      if (!RegExp(r'^\+[1-9]\d{7,14}$')
+          .hasMatch(normalized)) {
+        _setError(
+          _isEnglish
+              ? 'Enter a phone number with + and country code.'
+              : 'Введите номер телефона с + и кодом страны.',
+        );
         return false;
       }
     }
@@ -123,9 +142,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return true;
   }
 
-  void _nextStep() {
+  Future<void> _nextStep() async {
+    if (_isLoading) return;
+
     final l10n = AppLocalizations.of(context);
 
+    // Этап 1. Запрос кода.
     if (_currentStep == 0) {
       if (!_validateContact(l10n)) return;
 
@@ -133,51 +155,166 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       _errorTimer?.cancel();
 
       setState(() {
+        _isLoading = true;
         _fieldError = null;
-        _currentStep = 1;
       });
+
+      try {
+        await ApiService.startPasswordReset(
+          contact: _contactController.text.trim(),
+        );
+
+        if (!mounted) return;
+
+        setState(() {
+          _currentStep = 1;
+          _fieldError = null;
+        });
+      } on ApiException catch (error) {
+        if (!mounted) return;
+
+        _setError(_errorText(error));
+      } catch (_) {
+        if (!mounted) return;
+
+        _setError(
+          _isEnglish
+              ? 'Could not send the confirmation code.'
+              : 'Не удалось отправить код подтверждения.',
+        );
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
+      }
 
       return;
     }
 
+    // Этап 2. Проверка кода.
     if (_currentStep == 1) {
-      if (!RegExp(r'^\d{6}$')
-          .hasMatch(_codeController.text.trim())) {
+      final code = _codeController.text.trim();
+
+      if (!RegExp(r'^\d{6}$').hasMatch(code)) {
         _setError(l10n.text('resetCodeInvalid'));
         return;
       }
 
-      // Любые шесть цифр не считаются подтверждённым кодом.
       FocusScope.of(context).unfocus();
+      _errorTimer?.cancel();
 
-      _setError(
-        l10n.text('resetVerificationUnavailable'),
-      );
+      setState(() {
+        _isLoading = true;
+        _fieldError = null;
+      });
+
+      try {
+        final token = await ApiService.verifyPasswordReset(
+          contact: _contactController.text.trim(),
+          code: code,
+        );
+
+        if (!mounted) return;
+
+        setState(() {
+          _verificationToken = token;
+          _currentStep = 2;
+          _fieldError = null;
+        });
+      } on ApiException catch (error) {
+        if (!mounted) return;
+
+        _setError(_errorText(error));
+      } catch (_) {
+        if (!mounted) return;
+
+        _setError(
+          _isEnglish
+              ? 'Could not verify the code.'
+              : 'Не удалось проверить код.',
+        );
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
+      }
 
       return;
     }
 
+    // Этап 3. Сохранение нового пароля.
     if (_currentStep == 2) {
-      if (_passwordController.text.length < 8) {
-        _setError(
-          l10n.text('resetPasswordTooShort'),
-        );
+      final password = _passwordController.text;
+
+      if (password.length < 8) {
+        _setError(l10n.text('resetPasswordTooShort'));
         return;
       }
 
-      if (_passwordController.text !=
-          _repeatPasswordController.text) {
+      if (password != _repeatPasswordController.text) {
+        _setError(l10n.text('resetPasswordsMismatch'));
+        return;
+      }
+
+      if (_verificationToken == null) {
         _setError(
-          l10n.text('resetPasswordsMismatch'),
+          _isEnglish
+              ? 'Verify the confirmation code first.'
+              : 'Сначала подтверди код.',
         );
         return;
       }
 
       FocusScope.of(context).unfocus();
+      _errorTimer?.cancel();
 
-      _setError(
-        l10n.text('resetServerUnavailable'),
-      );
+      setState(() {
+        _isLoading = true;
+        _fieldError = null;
+      });
+
+      try {
+        await ApiService.completePasswordReset(
+          verificationToken: _verificationToken!,
+          password: password,
+        );
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _isEnglish
+                  ? 'Your password has been changed.'
+                  : 'Пароль успешно изменён.',
+            ),
+          ),
+        );
+
+        Navigator.of(context).pop();
+      } on ApiException catch (error) {
+        if (!mounted) return;
+
+        _setError(_errorText(error));
+      } catch (_) {
+        if (!mounted) return;
+
+        _setError(
+          _isEnglish
+              ? 'Could not change the password.'
+              : 'Не удалось изменить пароль.',
+        );
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
+      }
     }
   }
 
@@ -189,10 +326,41 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       setState(() {
         _currentStep--;
         _fieldError = null;
+
+        if (_currentStep < 2) {
+          _verificationToken = null;
+        }
       });
     } else {
       Navigator.of(context).maybePop();
     }
+  }
+
+  String _maskedContact(String contact) {
+    final value = contact.trim();
+
+    if (value.contains('@')) {
+      final parts = value.split('@');
+
+      if (parts.length != 2 || parts[1].isEmpty) {
+        return '***';
+      }
+
+      final local = parts[0];
+      final visible = local.isEmpty ? '' : local[0];
+
+      return '$visible***@${parts[1]}';
+    }
+
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+
+    if (digits.length < 4) return '***';
+
+    final prefix = value.startsWith('+') && digits.isNotEmpty
+        ? '+${digits[0]}'
+        : '';
+
+    return '$prefix *** *** **${digits.substring(digits.length - 2)}';
   }
 
   @override
@@ -265,7 +433,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
               child: Column(
                 children: [
-                  // Кнопка назад.
                   Align(
                     alignment: Alignment.centerLeft,
                     child: AnimatedTap(
@@ -304,7 +471,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     ),
                   ),
 
-                  // Маскот на всех этапах восстановления пароля.
                   Expanded(
                     flex: keyboardOpen ? 2 : 4,
                     child: Center(
@@ -324,14 +490,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         },
                         child: Image.asset(
                           'assets/images/maskots/maskot_4.webp',
-                          key: ValueKey('reset-mascot-$_currentStep'),
+                          key: ValueKey(
+                            'reset-mascot-$_currentStep',
+                          ),
                           width: compact ? 190 : 230,
                           height: keyboardOpen
                               ? (compact ? 105 : 125)
                               : (compact ? 175 : 220),
                           fit: BoxFit.contain,
                           filterQuality: FilterQuality.high,
-                          errorBuilder: (context, error, stackTrace) {
+                          errorBuilder: (
+                            context,
+                            error,
+                            stackTrace,
+                          ) {
                             return Icon(
                               Icons.lock_reset_rounded,
                               size: compact ? 86 : 112,
@@ -343,7 +515,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     ),
                   ),
 
-                  // Заголовок.
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
                     child: Text(
@@ -361,7 +532,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                   SizedBox(height: compact ? 8 : 12),
 
-                  // Описание этапа.
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
                     child: Text(
@@ -381,7 +551,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                   SizedBox(height: keyboardOpen ? 12 : 24),
 
-                  // Поля с анимированным переключением.
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
                     transitionBuilder: (child, animation) {
@@ -406,23 +575,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     ),
                   ),
 
-                  // Подсказка или ошибка.
                   InlineFieldMessage(
                     helper: _currentStep == 0
                         ? l10n.text('resetContactHelper')
                         : _currentStep == 1
-                            ? l10n.text('resetCodeHelper')
+                            ? _isEnglish
+                                ? 'Enter the 6-digit code sent to your email or phone.'
+                                : 'Введите код из 6 цифр, отправленный на почту или телефон.'
                             : l10n.text('resetPasswordHelper'),
                     error: _fieldError,
                     fontSize: compact ? 12 : 13,
                     textAlign: TextAlign.center,
                   ),
 
-                  // Уведомление о недоступности проверки.
                   if (_currentStep == 1) ...[
                     const SizedBox(height: 8),
                     Text(
-                      l10n.text('resetVerificationUnavailable'),
+                      _maskedContact(_contactController.text),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: 'Montserrat',
@@ -433,16 +602,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     ),
                   ],
 
-                  // Работа с клавиатурой.
                   if (keyboardOpen) ...[
                     SizedBox(height: bottomKeyboardSpace),
                   ] else ...[
                     const Spacer(),
 
-                    // Основная кнопка.
                     AnimatedTap(
                       borderRadius: BorderRadius.circular(50),
-                      onTap: _nextStep,
+                      onTap: _isLoading ? () {} : _nextStep,
                       child: Container(
                         width: double.infinity,
                         height: buttonHeight,
@@ -451,29 +618,38 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           color: buttonBackground,
                           borderRadius: BorderRadius.circular(50),
                         ),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          child: Text(
-                            _currentStep == 0
-                                ? l10n.text('resetSendCode')
-                                : _currentStep == 1
-                                    ? l10n.text('resetVerifyCode')
-                                    : l10n.text('resetSavePassword'),
-                            key: ValueKey(_currentStep),
-                            style: TextStyle(
-                              fontFamily: 'Montserrat',
-                              fontSize: compact ? 17 : 18,
-                              fontWeight: FontWeight.w700,
-                              color: buttonText,
-                            ),
-                          ),
-                        ),
+                        child: _isLoading
+                            ? SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: buttonText,
+                                ),
+                              )
+                            : AnimatedSwitcher(
+                                duration:
+                                    const Duration(milliseconds: 200),
+                                child: Text(
+                                  _currentStep == 0
+                                      ? l10n.text('resetSendCode')
+                                      : _currentStep == 1
+                                          ? l10n.text('resetVerifyCode')
+                                          : l10n.text('resetSavePassword'),
+                                  key: ValueKey(_currentStep),
+                                  style: TextStyle(
+                                    fontFamily: 'Montserrat',
+                                    fontSize: compact ? 17 : 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: buttonText,
+                                  ),
+                                ),
+                              ),
                       ),
                     ),
 
                     SizedBox(height: compact ? 12 : 17),
 
-                    // Возврат к авторизации.
                     AnimatedTap(
                       borderRadius: BorderRadius.circular(30),
                       onTap: () {
@@ -515,7 +691,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     required Color primaryText,
     required Color secondaryText,
   }) {
-    // Ввод почты или телефона.
     if (_currentStep == 0) {
       return _ResetInputField(
         key: key,
@@ -533,7 +708,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       );
     }
 
-    // Ввод кода.
     if (_currentStep == 1) {
       return _ResetInputField(
         key: key,
@@ -555,7 +729,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       );
     }
 
-    // Новый пароль и повтор пароля.
     return Column(
       key: key,
       children: [
