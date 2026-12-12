@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/theme/app_theme.dart';
 import 'l10n/app_localizations.dart';
@@ -19,6 +22,9 @@ class _BingoAppState extends State<BingoApp> {
   final GlobalKey<NavigatorState> _navigatorKey =
       GlobalKey<NavigatorState>();
 
+  static const String _themeKey = 'bingo_theme_mode';
+  static const String _localeKey = 'bingo_locale';
+
   ThemeMode _themeMode = ThemeMode.dark;
   Locale _locale = const Locale('ru');
 
@@ -37,12 +43,90 @@ class _BingoAppState extends State<BingoApp> {
   }
 
   Future<void> _restoreSession() async {
+    // Restore UI preferences independently of authentication.
     try {
-      final token = await ApiService.getToken();
+      final preferences =
+          await SharedPreferences.getInstance();
 
-      await SessionStore.restoreFromToken(token);
+      final savedTheme =
+          preferences.getString(_themeKey);
+
+      final savedLocale =
+          preferences.getString(_localeKey);
+
+      if (savedTheme == 'light') {
+        _themeMode = ThemeMode.light;
+      } else if (savedTheme == 'dark') {
+        _themeMode = ThemeMode.dark;
+      }
+
+      if (savedLocale == 'en') {
+        _locale = const Locale('en');
+      } else if (savedLocale == 'ru') {
+        _locale = const Locale('ru');
+      }
     } catch (_) {
-      await SessionStore.clearNickname();
+      // Defaults are used when preferences cannot be read.
+    }
+
+    String? token;
+
+    try {
+      token = await ApiService.getToken();
+
+      if (token == null || token.isEmpty) {
+        await SessionStore.clearNickname();
+      } else {
+        try {
+          // A locally stored token does not prove that the
+          // session is still valid. Ask the backend.
+          final response =
+              await ApiService.getCurrentUser();
+
+          final user = response['user'];
+
+          if (user is! Map) {
+            throw const ApiException(
+              'INVALID_SERVER_RESPONSE',
+            );
+          }
+
+          final nickname = (
+            user['displayName'] ??
+            user['username'] ??
+            ''
+          ).toString().trim();
+
+          if (nickname.isEmpty) {
+            throw const ApiException(
+              'INVALID_SERVER_RESPONSE',
+            );
+          }
+
+          await SessionStore.saveNickname(nickname);
+        } on ApiException catch (error) {
+          if (error.code == 'AUTH_REQUIRED' ||
+              error.code == 'INVALID_OR_EXPIRED_TOKEN' ||
+              error.code == 'USER_NOT_FOUND') {
+            await ApiService.clearToken();
+          } else {
+            // Network outage or server error:
+            // preserve the cached nickname, but do not claim
+            // that the server verified the session.
+            await SessionStore.restoreFromToken(token);
+          }
+        } catch (_) {
+          await SessionStore.restoreFromToken(token);
+        }
+      }
+    } catch (_) {
+      // Do not crash the welcome screen if local storage
+      // or session restoration fails.
+      try {
+        await SessionStore.clearNickname();
+      } catch (_) {
+        // Nothing else can be restored.
+      }
     }
 
     if (!mounted) return;
@@ -51,6 +135,20 @@ class _BingoAppState extends State<BingoApp> {
       _activeNickname = SessionStore.nickname.value;
       _sessionReady = true;
     });
+  }
+
+  Future<void> _savePreference(
+    String key,
+    String value,
+  ) async {
+    try {
+      final preferences =
+          await SharedPreferences.getInstance();
+
+      await preferences.setString(key, value);
+    } catch (_) {
+      // The UI preference still changes for this session.
+    }
   }
 
   void _handleSessionChanged() {
@@ -97,6 +195,13 @@ class _BingoAppState extends State<BingoApp> {
           ? ThemeMode.dark
           : ThemeMode.light;
     });
+
+    unawaited(
+      _savePreference(
+        _themeKey,
+        isDark ? 'dark' : 'light',
+      ),
+    );
   }
 
   void _toggleLanguage(bool isEnglish) {
@@ -105,6 +210,13 @@ class _BingoAppState extends State<BingoApp> {
           ? const Locale('en')
           : const Locale('ru');
     });
+
+    unawaited(
+      _savePreference(
+        _localeKey,
+        isEnglish ? 'en' : 'ru',
+      ),
+    );
   }
 
   WelcomeScreen _welcomeScreen() {

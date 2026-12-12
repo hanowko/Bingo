@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,15 +19,63 @@ class ApiException implements Exception {
 class ApiService {
   ApiService._();
 
-  static const String baseUrl = 'http://d2.linterna.cloud:4053';
+  static const String baseUrl = String.fromEnvironment(
+    'BINGO_API_URL',
+    defaultValue: 'http://d2.linterna.cloud:4053',
+  );
 
   static const String _tokenKey = 'bingo_auth_token';
   static const Duration _timeout = Duration(seconds: 20);
 
+  static const FlutterSecureStorage _secureStorage =
+      FlutterSecureStorage();
+
   static final http.Client _client = http.Client();
 
   static Uri _uri(String path) {
-    return Uri.parse('$baseUrl$path');
+    final normalizedBase = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
+
+    return Uri.parse('$normalizedBase$path');
+  }
+
+  static Map<String, dynamic> _decodeResponse(
+    http.Response response,
+  ) {
+    if (response.body.isEmpty) {
+      return <String, dynamic>{};
+    }
+
+    final dynamic decoded = jsonDecode(response.body);
+
+    if (decoded is! Map) {
+      throw const ApiException('INVALID_SERVER_RESPONSE');
+    }
+
+    return Map<String, dynamic>.from(decoded);
+  }
+
+  static String _serverError(
+    Map<String, dynamic> data,
+    int statusCode,
+  ) {
+    return (data['error'] ?? 'HTTP_$statusCode').toString();
+  }
+
+  static bool _isAuthenticationError(String code) {
+    return code == 'AUTH_REQUIRED' ||
+        code == 'INVALID_OR_EXPIRED_TOKEN' ||
+        code == 'SESSION_REVOKED';
+  }
+
+  static Future<void> _clearTokenAfterRevocation() async {
+    try {
+      await clearToken();
+    } catch (_) {
+      // Ошибка очистки локального хранилища не должна
+      // подменять исходную ошибку авторизации сервера.
+    }
   }
 
   static Future<Map<String, dynamic>> _post(
@@ -45,21 +94,20 @@ class ApiService {
           )
           .timeout(_timeout);
 
-      final dynamic decoded = response.body.isEmpty
-          ? <String, dynamic>{}
-          : jsonDecode(response.body);
-
-      if (decoded is! Map) {
-        throw const ApiException('INVALID_SERVER_RESPONSE');
-      }
-
-      final data = Map<String, dynamic>.from(decoded);
+      final data = _decodeResponse(response);
 
       if (response.statusCode < 200 ||
           response.statusCode >= 300) {
-        throw ApiException(
-          (data['error'] ?? 'HTTP_${response.statusCode}').toString(),
+        final code = _serverError(
+          data,
+          response.statusCode,
         );
+
+        if (_isAuthenticationError(code)) {
+          await _clearTokenAfterRevocation();
+        }
+
+        throw ApiException(code);
       }
 
       return data;
@@ -91,21 +139,20 @@ class ApiService {
           )
           .timeout(_timeout);
 
-      final dynamic decoded = response.body.isEmpty
-          ? <String, dynamic>{}
-          : jsonDecode(response.body);
-
-      if (decoded is! Map) {
-        throw const ApiException('INVALID_SERVER_RESPONSE');
-      }
-
-      final data = Map<String, dynamic>.from(decoded);
+      final data = _decodeResponse(response);
 
       if (response.statusCode < 200 ||
           response.statusCode >= 300) {
-        throw ApiException(
-          (data['error'] ?? 'HTTP_${response.statusCode}').toString(),
+        final code = _serverError(
+          data,
+          response.statusCode,
         );
+
+        if (_isAuthenticationError(code)) {
+          await _clearTokenAfterRevocation();
+        }
+
+        throw ApiException(code);
       }
 
       return data;
@@ -122,6 +169,13 @@ class ApiService {
     }
   }
 
+  /// Нормализация контакта:
+  /// - email приводится к нижнему регистру;
+  /// - международный телефон очищается от пробелов и скобок;
+  /// - никнейм остаётся никнеймом.
+  ///
+  /// Нельзя автоматически добавлять + к любой строке,
+  /// начинающейся с цифры 7: никнейм "7ivan" не телефон.
   static String _normalizeContact(String value) {
     final trimmed = value.trim();
 
@@ -129,31 +183,44 @@ class ApiService {
       return trimmed.toLowerCase();
     }
 
-    var phone = trimmed.replaceAll(RegExp(r'[\s()-]'), '');
-
-    // Российский номер без плюса:
-    // 79991234567 -> +79991234567.
-    if (phone.startsWith('7')) {
-      phone = '+$phone';
+    if (trimmed.startsWith('+')) {
+      return trimmed.replaceAll(
+        RegExp(r'[\s()-]'),
+        '',
+      );
     }
 
-    return phone;
+    return trimmed;
   }
 
-  // Сохранение токена и ника после успешного входа
-  // или завершения регистрации.
   static Future<void> _saveToken(
     Map<String, dynamic> response,
   ) async {
-    final token = response['token'];
+    final dynamic rawToken = response['token'];
 
-    if (token is! String || token.isEmpty) {
+    if (rawToken is! String || rawToken.trim().isEmpty) {
       throw const ApiException('TOKEN_NOT_RECEIVED');
     }
 
-    final preferences = await SharedPreferences.getInstance();
+    final token = rawToken.trim();
 
-    await preferences.setString(_tokenKey, token);
+    try {
+      await _secureStorage.write(
+        key: _tokenKey,
+        value: token,
+      );
+    } catch (_) {
+      throw const ApiException('SECURE_STORAGE_UNAVAILABLE');
+    }
+
+    // Удаляем ранее использовавшуюся копию токена из
+    // SharedPreferences после успешной записи в secure storage.
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.remove(_tokenKey);
+    } catch (_) {
+      // Защищённая копия уже записана.
+    }
 
     await SessionStore.saveFromAuthResponse(
       response,
@@ -161,23 +228,80 @@ class ApiService {
     );
   }
 
+  /// Получает токен из защищённого хранилища.
+  ///
+  /// При первом запуске после обновления пытается перенести
+  /// токен из старого SharedPreferences.
   static Future<String?> getToken() async {
-    final preferences = await SharedPreferences.getInstance();
+    String? token;
 
-    return preferences.getString(_tokenKey);
+    try {
+      token = await _secureStorage.read(key: _tokenKey);
+    } catch (_) {
+      throw const ApiException('SECURE_STORAGE_UNAVAILABLE');
+    }
+
+    if (token != null && token.isNotEmpty) {
+      return token;
+    }
+
+    // Миграция старой версии приложения.
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final legacyToken = preferences.getString(_tokenKey);
+
+      if (legacyToken == null || legacyToken.isEmpty) {
+        return null;
+      }
+
+      try {
+        await _secureStorage.write(
+          key: _tokenKey,
+          value: legacyToken,
+        );
+      } catch (_) {
+        throw const ApiException('SECURE_STORAGE_UNAVAILABLE');
+      }
+
+      await preferences.remove(_tokenKey);
+
+      return legacyToken;
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      throw const ApiException('SECURE_STORAGE_UNAVAILABLE');
+    }
   }
 
-  // Полный выход: удаляем токен и сохранённый ник.
+  /// Удаляет токен и локальные данные пользователя.
   static Future<void> clearToken() async {
-    final preferences = await SharedPreferences.getInstance();
+    Object? storageError;
 
-    await preferences.remove(_tokenKey);
+    try {
+      await _secureStorage.delete(key: _tokenKey);
+    } catch (error) {
+      storageError = error;
+    }
 
-    await SessionStore.clearNickname();
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.remove(_tokenKey);
+    } catch (error) {
+      storageError ??= error;
+    }
+
+    try {
+      await SessionStore.clearNickname();
+    } catch (error) {
+      storageError ??= error;
+    }
+
+    if (storageError != null) {
+      throw const ApiException('SECURE_STORAGE_UNAVAILABLE');
+    }
   }
 
-  // Начало регистрации.
-  // Сервер отправляет код на email или телефон.
+  /// Начало регистрации.
   static Future<void> startRegistration({
     required String nickname,
     required String contact,
@@ -191,8 +315,7 @@ class ApiService {
     );
   }
 
-  // Проверка кода регистрации.
-  // Сервер возвращает временный verificationToken.
+  /// Проверка кода регистрации.
   static Future<String> verifyRegistration({
     required String nickname,
     required String contact,
@@ -207,7 +330,7 @@ class ApiService {
       },
     );
 
-    final token = response['verificationToken'];
+    final dynamic token = response['verificationToken'];
 
     if (token is! String || token.isEmpty) {
       throw const ApiException('TOKEN_NOT_RECEIVED');
@@ -216,7 +339,7 @@ class ApiService {
     return token;
   }
 
-  // Создание аккаунта после подтверждения контакта.
+  /// Завершение регистрации и сохранение JWT.
   static Future<void> completeRegistration({
     required String verificationToken,
     required String password,
@@ -232,7 +355,7 @@ class ApiService {
     await _saveToken(response);
   }
 
-  // Вход по логину, почте или телефону и паролю.
+  /// Вход по никнейму, email или международному телефону.
   static Future<void> login({
     required String identifier,
     required String password,
@@ -248,37 +371,23 @@ class ApiService {
     await _saveToken(response);
   }
 
-  // Первый этап входа: проверка пароля и отправка кода.
+  /// Двухэтапный вход через OTP в текущем backend
+  /// не реализован. Не отправляем запросы на отсутствующие endpoint.
   static Future<void> startLogin({
     required String identifier,
     required String password,
   }) async {
-    await _post(
-      '/api/auth/login/start',
-      {
-        'identifier': _normalizeContact(identifier),
-        'password': password,
-      },
-    );
+    throw const ApiException('LOGIN_OTP_NOT_SUPPORTED');
   }
 
-  // Второй этап входа: проверка кода и сохранение токена.
   static Future<void> verifyLogin({
     required String identifier,
     required String code,
   }) async {
-    final response = await _post(
-      '/api/auth/login/verify',
-      {
-        'identifier': _normalizeContact(identifier),
-        'code': code.trim(),
-      },
-    );
-
-    await _saveToken(response);
+    throw const ApiException('LOGIN_OTP_NOT_SUPPORTED');
   }
 
-  // Запрос кода для сброса пароля.
+  /// Начало восстановления пароля.
   static Future<void> startPasswordReset({
     required String contact,
   }) async {
@@ -290,7 +399,7 @@ class ApiService {
     );
   }
 
-  // Проверка кода сброса пароля.
+  /// Проверка кода восстановления.
   static Future<String> verifyPasswordReset({
     required String contact,
     required String code,
@@ -303,7 +412,7 @@ class ApiService {
       },
     );
 
-    final token = response['verificationToken'];
+    final dynamic token = response['verificationToken'];
 
     if (token is! String || token.isEmpty) {
       throw const ApiException('TOKEN_NOT_RECEIVED');
@@ -312,7 +421,7 @@ class ApiService {
     return token;
   }
 
-  // Установка нового пароля.
+  /// Установка нового пароля.
   static Future<void> completePasswordReset({
     required String verificationToken,
     required String password,
@@ -326,7 +435,7 @@ class ApiService {
     );
   }
 
-  // Получение профиля текущего пользователя.
+  /// Получение данных текущего пользователя.
   static Future<Map<String, dynamic>> getCurrentUser() async {
     final token = await getToken();
 
@@ -340,7 +449,7 @@ class ApiService {
     );
   }
 
-  // Перевод ошибок сервера на язык приложения.
+  /// Перевод кодов backend в сообщения приложения.
   static String errorMessage(
     ApiException error, {
     required bool english,
@@ -369,6 +478,12 @@ class ApiService {
             ? 'Too many codes requested. Try again later.'
             : 'Слишком часто запрашивается код. Попробуйте позже.';
 
+      case 'LOGIN_RATE_LIMIT':
+      case 'RATE_LIMITED':
+        return en
+            ? 'Too many requests. Try again later.'
+            : 'Слишком много запросов. Попробуйте позже.';
+
       case 'EMAIL_DELIVERY_NOT_CONFIGURED':
         return en
             ? 'Email delivery is not configured on the server.'
@@ -388,27 +503,6 @@ class ApiService {
         return en
             ? 'The SMS provider could not deliver the code.'
             : 'SMS-сервис не смог отправить код.';
-
-      case 'TELEGRAM_BRIDGE_NOT_CONFIGURED':
-        return en
-            ? 'Telegram delivery is not configured on the server.'
-            : 'На сервере не настроена отправка кодов через Telegram.';
-
-      case 'TELEGRAM_BRIDGE_SECRET_REJECTED':
-        return en
-            ? 'Telegram bridge authentication failed. Check the shared secret.'
-            : 'Telegram-мост отклонил секретный ключ. Проверьте, что на обоих серверах указан один и тот же ключ.';
-
-      case 'TELEGRAM_USER_NOT_LINKED':
-        return en
-            ? 'Open @BingoAuthBot, press Start and share your phone number first.'
-            : 'Сначала откройте @BingoAuthBot, нажмите Start и поделитесь номером телефона.';
-
-      case 'TELEGRAM_BRIDGE_UNAVAILABLE':
-      case 'TELEGRAM_BRIDGE_DELIVERY_FAILED':
-        return en
-            ? 'Could not send the Telegram code. Try again later.'
-            : 'Не удалось отправить код через Telegram. Попробуйте позже.';
 
       case 'INVALID_VERIFICATION_DATA':
       case 'INVALID_CODE':
@@ -436,8 +530,8 @@ class ApiService {
       case 'PASSWORD_RULE':
       case 'PASSWORD_TOO_SHORT':
         return en
-            ? 'Password must contain at least 8 characters.'
-            : 'Пароль должен содержать минимум 8 символов.';
+            ? 'Password must contain 8–128 characters.'
+            : 'Пароль должен содержать от 8 до 128 символов.';
 
       case 'INVALID_CREDENTIALS':
         return en
@@ -451,9 +545,55 @@ class ApiService {
 
       case 'AUTH_REQUIRED':
       case 'INVALID_OR_EXPIRED_TOKEN':
+      case 'SESSION_REVOKED':
         return en
             ? 'Your session has expired. Sign in again.'
             : 'Сессия истекла. Войдите в аккаунт снова.';
+
+      case 'AUTH_CHECK_UNAVAILABLE':
+        return en
+            ? 'The server cannot verify your session right now. Try again.'
+            : 'Сервер пока не может проверить сессию. Попробуйте позже.';
+
+      case 'SECURE_STORAGE_UNAVAILABLE':
+        return en
+            ? 'Secure storage is unavailable. Check your device and browser security settings.'
+            : 'Защищённое хранилище недоступно. Проверьте настройки безопасности устройства или браузера.';
+
+      case 'LOGIN_OTP_NOT_SUPPORTED':
+        return en
+            ? 'One-time-code login is not implemented on the server.'
+            : 'Вход по одноразовому коду пока не реализован на сервере.';
+
+      case 'INVALID_USER_ID':
+        return en
+            ? 'The selected user is invalid.'
+            : 'Выбран некорректный пользователь.';
+
+      case 'INVALID_CONVERSATION_ID':
+        return en
+            ? 'The conversation does not exist.'
+            : 'Такой диалог не существует.';
+
+      case 'INVALID_MESSAGE_CURSOR':
+        return en
+            ? 'Invalid message history cursor.'
+            : 'Некорректный параметр загрузки истории сообщений.';
+
+      case 'NOT_A_MEMBER':
+        return en
+            ? 'You are not a member of this conversation.'
+            : 'Вы не являетесь участником этого диалога.';
+
+      case 'MESSAGE_LENGTH':
+        return en
+            ? 'Message must contain between 1 and 5000 characters.'
+            : 'Сообщение должно содержать от 1 до 5000 символов.';
+
+      case 'SEARCH_QUERY_TOO_LONG':
+        return en
+            ? 'Search query is too long.'
+            : 'Слишком длинный поисковый запрос.';
 
       case 'REQUEST_TIMEOUT':
         return en
