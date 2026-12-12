@@ -1,10 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/theme/app_theme.dart';
 import 'l10n/app_localizations.dart';
-import 'screens/test_home_screen.dart';
+import 'screens/feed_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/api_service.dart';
 import 'services/session_store.dart';
@@ -116,15 +115,10 @@ class _BingoAppState extends State<BingoApp> {
     );
   }
 
-  TestHomeScreen _homeScreen(String nickname) {
-    return TestHomeScreen(
+  FeedScreen _homeScreen(String nickname) {
+    return FeedScreen(
       nickname: nickname,
-      isDark: _themeMode == ThemeMode.dark,
-      onThemeChanged: _toggleTheme,
-      onLanguageChanged: _toggleLanguage,
-      onLogout: () async {
-        await ApiService.clearToken();
-      },
+      onLogout: ApiService.clearToken,
     );
   }
 
@@ -143,17 +137,22 @@ class _BingoAppState extends State<BingoApp> {
       navigatorKey: _navigatorKey,
       title: 'Bingo',
       debugShowCheckedModeBanner: false,
+
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: _themeMode,
+
       locale: _locale,
+
       supportedLocales: AppLocalizations.supportedLocales,
+
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+
       home: !_sessionReady
           ? const Scaffold(
               body: Center(

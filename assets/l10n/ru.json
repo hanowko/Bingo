@@ -1,4 +1,3 @@
-
 {
   "back": "Назад",
   "continue": "Продолжить",
@@ -85,5 +84,75 @@
   "resetBackToLogin": "Вернуться ко входу",
   "resetChangeContact": "Изменить контактные данные",
   "authFriend": "друг",
-  "registrationPasswordTooShort": "Пароль должен содержать минимум 8 символов"
+  "registrationPasswordTooShort": "Пароль должен содержать минимум 8 символов",
+
+  "feedChoose": "Выберите ленту",
+  "feedScopeHome": "Главная",
+  "feedScopeFollowing": "Подписки",
+  "feedScopePopular": "Популярное",
+
+  "feedCreatePostTooltip": "Создать публикацию",
+  "feedNotificationsTooltip": "Уведомления",
+
+  "feedStoryMine": "Моя история",
+  "feedStoryAlina": "Алина",
+  "feedStoryAlinaInitial": "А",
+  "feedStoryDanya": "Даня",
+  "feedStoryDanyaInitial": "Д",
+  "feedStoryCat": "Котик",
+  "feedStoryCatInitial": "К",
+  "feedStoryRinat": "Ринат",
+  "feedStoryRinatInitial": "Р",
+  "feedStoryMaria": "Мария",
+  "feedStoryMariaInitial": "М",
+  "feedStoryCreateUnavailable": "Создание историй появится в следующем обновлении.",
+  "feedStoryPreview": "Просмотр историй будет доступен после подключения серверной части.",
+
+  "feedPostAlinaAuthor": "Алина",
+  "feedPostAlinaInitial": "А",
+  "feedPostAlinaTime": "сегодня в 14:32",
+  "feedPostAlinaText": "Сегодня отличный день, наконец-то выходные! ✨",
+
+  "feedPostDanyaAuthor": "Даня",
+  "feedPostDanyaInitial": "Д",
+  "feedPostDanyaTime": "сегодня в 13:17",
+  "feedPostDanyaText": "Немного прогулялся, чтобы проветрить голову.",
+
+  "feedPostRinatAuthor": "Ринат",
+  "feedPostRinatInitial": "Р",
+  "feedPostRinatTime": "вчера в 20:45",
+  "feedPostRinatText": "Иногда для хорошего вечера больше ничего и не нужно.",
+
+  "feedVisibilityPublic": "Публичная публикация — видна всем пользователям",
+
+  "feedPostOptions": "Действия с публикацией",
+  "feedSave": "Сохранить в закладки",
+  "feedRemoveSaved": "Убрать из закладок",
+  "feedSaved": "Публикация сохранена.",
+  "feedRemovedSaved": "Публикация удалена из закладок.",
+  "feedHide": "Скрыть публикацию",
+  "feedHidden": "Публикация скрыта.",
+  "feedReport": "Пожаловаться",
+  "feedReportUnavailable": "Отправка жалоб появится после подключения сервера.",
+  "feedShareUnavailable": "Репосты появятся после подключения серверной части.",
+
+  "feedCreateTitle": "Новая публикация",
+  "feedCreateHint": "Что хотите рассказать?",
+  "feedPublish": "Опубликовать",
+  "feedJustNow": "только что",
+  "feedPhotoUnavailable": "Загрузка фотографий появится после подключения файлового сервиса.",
+
+  "feedCommentsTitle": "Комментарии",
+  "feedCommentsEmpty": "Пока нет комментариев. Будьте первым!",
+  "feedCommentHint": "Написать комментарий...",
+
+  "feedNotificationsEmptyTitle": "Уведомлений пока нет",
+  "feedNotificationsEmptyText": "Здесь появятся реакции, комментарии и новые подписки.",
+
+  "feedLogout": "Выйти из аккаунта",
+  "feedLogoutTitle": "Выйти из аккаунта?",
+  "feedLogoutText": "Вы вернётесь на экран приветствия.",
+  "feedCancel": "Отмена",
+  "feedLogoutConfirm": "Выйти",
+  "feedLogoutFailed": "Не удалось выйти из аккаунта. Попробуйте ещё раз."
 }
