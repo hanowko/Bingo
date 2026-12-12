@@ -111,12 +111,12 @@
   "feedPostAlinaAuthor": "Alina",
   "feedPostAlinaInitial": "A",
   "feedPostAlinaTime": "Today, 14:32",
-  "feedPostAlinaText": "A beautiful day. Finally, it's the weekend! ✨",
+  "feedPostAlinaText": "A little cosplay for your feed ✨",
 
   "feedPostDanyaAuthor": "Danya",
   "feedPostDanyaInitial": "D",
   "feedPostDanyaTime": "Today, 13:17",
-  "feedPostDanyaText": "Went for a little walk to clear my head.",
+  "feedPostDanyaText": "A short break by the campfire 🔥",
 
   "feedPostRinatAuthor": "Rinat",
   "feedPostRinatInitial": "R",
@@ -154,5 +154,23 @@
   "feedLogoutText": "You will return to the welcome screen.",
   "feedCancel": "Cancel",
   "feedLogoutConfirm": "Log out",
-  "feedLogoutFailed": "Could not log out. Please try again."
+  "feedLogoutFailed": "Could not log out. Please try again.",
+
+  "feedTabFeed": "Feed",
+  "feedTabCommunities": "Communities",
+  "feedTabChats": "Chats",
+  "feedTabProfile": "Profile",
+
+  "logoutScreenTitle": "Leaving already?",
+  "logoutScreenSubtitle": "Bingo will be here when you want to come back.",
+  "logoutScreenButton": "Log out",
+  "logoutScreenStay": "Stay in Bingo",
+  "logoutScreenLoading": "Signing out...",
+  "logoutScreenError": "Could not log out. Please try again.",
+
+  "createPostPageTitle": "New post",
+  "createPostPageHint": "What would you like to share?",
+  "createPostPagePhoto": "Add a photo",
+  "createPostPagePublish": "Publish",
+  "createPostPagePhotoUnavailable": "Photo uploads will be available after the file service is connected."
 }

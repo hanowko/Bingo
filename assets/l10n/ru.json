@@ -111,12 +111,12 @@
   "feedPostAlinaAuthor": "Алина",
   "feedPostAlinaInitial": "А",
   "feedPostAlinaTime": "сегодня в 14:32",
-  "feedPostAlinaText": "Сегодня отличный день, наконец-то выходные! ✨",
+  "feedPostAlinaText": "Немного косплея в ленту ✨",
 
   "feedPostDanyaAuthor": "Даня",
   "feedPostDanyaInitial": "Д",
   "feedPostDanyaTime": "сегодня в 13:17",
-  "feedPostDanyaText": "Немного прогулялся, чтобы проветрить голову.",
+  "feedPostDanyaText": "Небольшой привал у костра 🔥",
 
   "feedPostRinatAuthor": "Ринат",
   "feedPostRinatInitial": "Р",
@@ -154,5 +154,23 @@
   "feedLogoutText": "Вы вернётесь на экран приветствия.",
   "feedCancel": "Отмена",
   "feedLogoutConfirm": "Выйти",
-  "feedLogoutFailed": "Не удалось выйти из аккаунта. Попробуйте ещё раз."
+  "feedLogoutFailed": "Не удалось выйти из аккаунта. Попробуйте ещё раз.",
+
+  "feedTabFeed": "Лента",
+  "feedTabCommunities": "Сообщества",
+  "feedTabChats": "Чаты",
+  "feedTabProfile": "Профиль",
+
+  "logoutScreenTitle": "Уже уходишь?",
+  "logoutScreenSubtitle": "Bingo будет ждать тебя. Ты сможешь вернуться в любой момент.",
+  "logoutScreenButton": "Выйти из аккаунта",
+  "logoutScreenStay": "Остаться в Bingo",
+  "logoutScreenLoading": "Выполняем выход...",
+  "logoutScreenError": "Не удалось выйти из аккаунта. Попробуй ещё раз.",
+
+  "createPostPageTitle": "Новая публикация",
+  "createPostPageHint": "Чем хочешь поделиться?",
+  "createPostPagePhoto": "Добавить фотографию",
+  "createPostPagePublish": "Опубликовать",
+  "createPostPagePhotoUnavailable": "Загрузка фотографий появится после подключения файлового сервиса."
 }

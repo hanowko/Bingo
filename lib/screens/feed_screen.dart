@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../core/utils/animated_tap.dart';
+import '../core/utils/responsive.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/bingo_background_pattern.dart';
+
+import 'create_post_screen.dart';
+import 'logout_screen.dart';
 
 class FeedScreen extends StatefulWidget {
   final String nickname;
@@ -26,8 +31,7 @@ class _FeedScreenState extends State<FeedScreen> {
   AppLocalizations get _l10n =>
       AppLocalizations.of(context);
 
-  bool get _isEnglish =>
-      Localizations.localeOf(context).languageCode == 'en';
+  String _t(String key) => _l10n.text(key);
 
   bool get _isDark =>
       Theme.of(context).brightness == Brightness.dark;
@@ -56,8 +60,6 @@ class _FeedScreenState extends State<FeedScreen> {
       ? const Color(0xFF29292E)
       : const Color(0xFFE5E5EA);
 
-  String _t(String key) => _l10n.text(key);
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -72,12 +74,14 @@ class _FeedScreenState extends State<FeedScreen> {
         initials: _t('feedPostAlinaInitial'),
         time: _t('feedPostAlinaTime'),
         text: _t('feedPostAlinaText'),
-        likes: 24,
+        likes: 4200,
         commentsCount: 8,
-        shares: 1,
-        artwork: _PostArtwork.city,
+        shares: 557,
+        imageAsset: 'assets/images/cosplay_duo.webp',
+        imageAspectRatio: 0.80,
         avatarColor: const Color(0xFF414B5A),
       ),
+
       _FeedPost(
         author: _t('feedPostDanyaAuthor'),
         initials: _t('feedPostDanyaInitial'),
@@ -86,9 +90,11 @@ class _FeedScreenState extends State<FeedScreen> {
         likes: 128,
         commentsCount: 12,
         shares: 6,
-        artwork: _PostArtwork.mountains,
+        imageAsset: 'assets/images/game_camp.webp',
+        imageAspectRatio: 1.50,
         avatarColor: const Color(0xFF4A4149),
       ),
+
       _FeedPost(
         author: _t('feedPostRinatAuthor'),
         initials: _t('feedPostRinatInitial'),
@@ -97,7 +103,8 @@ class _FeedScreenState extends State<FeedScreen> {
         likes: 57,
         commentsCount: 4,
         shares: 2,
-        artwork: null,
+        imageAsset: null,
+        imageAspectRatio: 1.50,
         avatarColor: const Color(0xFF3D4A45),
       ),
     ];
@@ -115,20 +122,69 @@ class _FeedScreenState extends State<FeedScreen> {
     return result;
   }
 
+  // ============================================================
+  // MAIN BUILD
+  // ============================================================
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(),
-
-            Expanded(
-              child: _buildFeed(),
+      body: Stack(
+        children: [
+          // Декоративный фон.
+          Positioned.fill(
+            child: BingoBackgroundPattern(
+              isDark: _isDark,
             ),
-          ],
-        ),
+          ),
+
+          Column(
+            children: [
+              // Верхняя панель и истории на сплошном фоне.
+              Container(
+                width: double.infinity,
+                color: _isDark
+                    ? const Color(0xFF0D0D10)
+                    : Colors.white,
+                child: SafeArea(
+                  bottom: false,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildHeader(),
+
+                      _buildStories(),
+
+                      Divider(
+                        height: 1,
+                        color: _divider,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Основная лента с декоративным узором.
+              Expanded(
+                child: SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: _buildFeed(),
+                ),
+              ),
+
+              // Нижняя навигация.
+              Container(
+                color: _background,
+                child: SafeArea(
+                  top: false,
+                  child: _buildBottomNavigation(),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -138,12 +194,14 @@ class _FeedScreenState extends State<FeedScreen> {
   // ============================================================
 
   Widget _buildHeader() {
+    final responsive = Responsive(context);
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        17,
-        7,
-        15,
-        8,
+      padding: EdgeInsets.fromLTRB(
+        responsive.s(17),
+        responsive.s(7),
+        responsive.s(15),
+        responsive.s(8),
       ),
       child: Row(
         children: [
@@ -151,7 +209,7 @@ class _FeedScreenState extends State<FeedScreen> {
             'Bingo',
             style: TextStyle(
               fontFamily: 'Montserrat',
-              fontSize: 26,
+              fontSize: responsive.s(26),
               fontWeight: FontWeight.w800,
               letterSpacing: -1,
               color: _primaryText,
@@ -167,7 +225,7 @@ class _FeedScreenState extends State<FeedScreen> {
               padding: const EdgeInsets.all(5),
               child: Icon(
                 Icons.keyboard_arrow_down_rounded,
-                size: 23,
+                size: responsive.s(23),
                 color: _primaryText,
               ),
             ),
@@ -181,7 +239,7 @@ class _FeedScreenState extends State<FeedScreen> {
             onTap: _showCreatePost,
           ),
 
-          const SizedBox(width: 9),
+          SizedBox(width: responsive.s(9)),
 
           _headerButton(
             icon: Icons.notifications_none_rounded,
@@ -198,21 +256,23 @@ class _FeedScreenState extends State<FeedScreen> {
     required String tooltip,
     required VoidCallback onTap,
   }) {
+    final responsive = Responsive(context);
+
     return Tooltip(
       message: tooltip,
       child: AnimatedTap(
         onTap: onTap,
         borderRadius: BorderRadius.circular(50),
         child: Container(
-          width: 42,
-          height: 42,
+          width: responsive.s(42),
+          height: responsive.s(42),
           decoration: BoxDecoration(
             color: _secondarySurface,
             shape: BoxShape.circle,
           ),
           child: Icon(
             icon,
-            size: 23,
+            size: responsive.s(23),
             color: _primaryText,
           ),
         ),
@@ -229,13 +289,6 @@ class _FeedScreenState extends State<FeedScreen> {
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 12),
       children: [
-        _buildStories(),
-
-        Divider(
-          height: 1,
-          color: _divider,
-        ),
-
         for (final post in _visiblePosts)
           _buildPost(post),
       ],
@@ -322,16 +375,18 @@ class _FeedScreenState extends State<FeedScreen> {
     required VoidCallback onTap,
     bool isMine = false,
   }) {
+    final responsive = Responsive(context);
+
     return SizedBox(
-      width: 70,
+      width: responsive.s(70),
       child: AnimatedTap(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Column(
           children: [
             SizedBox(
-              width: 59,
-              height: 59,
+              width: responsive.s(59),
+              height: responsive.s(59),
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -356,11 +411,11 @@ class _FeedScreenState extends State<FeedScreen> {
                       alignment: Alignment.center,
                       child: Text(
                         initials,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Montserrat',
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
-                          fontSize: 21,
+                          fontSize: responsive.s(21),
                         ),
                       ),
                     ),
@@ -371,8 +426,8 @@ class _FeedScreenState extends State<FeedScreen> {
                       right: -1,
                       bottom: -1,
                       child: Container(
-                        width: 21,
-                        height: 21,
+                        width: responsive.s(21),
+                        height: responsive.s(21),
                         decoration: BoxDecoration(
                           color: _isDark
                               ? const Color(0xFFF5F5F7)
@@ -385,7 +440,7 @@ class _FeedScreenState extends State<FeedScreen> {
                         ),
                         child: Icon(
                           Icons.add_rounded,
-                          size: 16,
+                          size: responsive.s(16),
                           color: _isDark
                               ? Colors.black
                               : Colors.white,
@@ -406,7 +461,7 @@ class _FeedScreenState extends State<FeedScreen> {
               style: TextStyle(
                 fontFamily: 'Montserrat',
                 color: _primaryText,
-                fontSize: 9.5,
+                fontSize: responsive.s(9.5),
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -417,29 +472,31 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   // ============================================================
-  // POST
+  // POSTS
   // ============================================================
 
   Widget _buildPost(_FeedPost post) {
+    final responsive = Responsive(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            15,
-            12,
-            10,
-            6,
+          padding: EdgeInsets.fromLTRB(
+            responsive.s(15),
+            responsive.s(12),
+            responsive.s(10),
+            responsive.s(6),
           ),
           child: Row(
             children: [
               _avatar(
                 initials: post.initials,
                 color: post.avatarColor,
-                size: 38,
+                size: responsive.s(38),
               ),
 
-              const SizedBox(width: 10),
+              SizedBox(width: responsive.s(10)),
 
               Expanded(
                 child: Column(
@@ -450,7 +507,7 @@ class _FeedScreenState extends State<FeedScreen> {
                       style: TextStyle(
                         fontFamily: 'Montserrat',
                         color: _primaryText,
-                        fontSize: 13,
+                        fontSize: responsive.s(13),
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -464,7 +521,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           style: TextStyle(
                             fontFamily: 'Montserrat',
                             color: _secondaryText,
-                            fontSize: 10.5,
+                            fontSize: responsive.s(10.5),
                           ),
                         ),
 
@@ -475,7 +532,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           child: Icon(
                             Icons.public_rounded,
                             color: _secondaryText,
-                            size: 12,
+                            size: responsive.s(12),
                           ),
                         ),
                       ],
@@ -492,7 +549,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   child: Icon(
                     Icons.more_horiz_rounded,
                     color: _secondaryText,
-                    size: 21,
+                    size: responsive.s(21),
                   ),
                 ),
               ),
@@ -501,49 +558,65 @@ class _FeedScreenState extends State<FeedScreen> {
         ),
 
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            16,
-            1,
-            16,
-            9,
+          padding: EdgeInsets.fromLTRB(
+            responsive.s(16),
+            responsive.s(1),
+            responsive.s(16),
+            responsive.s(9),
           ),
           child: Text(
             post.text,
             style: TextStyle(
               fontFamily: 'Montserrat',
               color: _primaryText,
-              fontSize: 13,
+              fontSize: responsive.s(13),
               height: 1.4,
               fontWeight: FontWeight.w400,
             ),
           ),
         ),
 
-        if (post.artwork != null)
+        if (post.imageAsset != null)
           Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
+            padding: EdgeInsets.symmetric(
+              horizontal: responsive.s(14),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(
+                responsive.s(13),
+              ),
               child: AspectRatio(
-                aspectRatio: 1.58,
-                child: CustomPaint(
-                  painter: post.artwork == _PostArtwork.city
-                      ? const _CityArtworkPainter()
-                      : const _MountainArtworkPainter(),
-                  child: const SizedBox.expand(),
+                aspectRatio: post.imageAspectRatio,
+                child: Image.asset(
+                  post.imageAsset!,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (
+                    context,
+                    error,
+                    stackTrace,
+                  ) {
+                    return Container(
+                      color: _secondarySurface,
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.image_not_supported_outlined,
+                        size: 35,
+                        color: _secondaryText,
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
           ),
 
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            15,
-            8,
-            14,
-            9,
+          padding: EdgeInsets.fromLTRB(
+            responsive.s(15),
+            responsive.s(8),
+            responsive.s(14),
+            responsive.s(9),
           ),
           child: Row(
             children: [
@@ -551,7 +624,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 icon: post.isLiked
                     ? Icons.favorite_rounded
                     : Icons.favorite_border_rounded,
-                label: post.likes.toString(),
+                label: _formatCount(post.likes),
                 color: post.isLiked
                     ? const Color(0xFFE85B70)
                     : _primaryText,
@@ -563,7 +636,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 },
               ),
 
-              const SizedBox(width: 6),
+              SizedBox(width: responsive.s(6)),
 
               _postAction(
                 icon: Icons.mode_comment_outlined,
@@ -571,11 +644,11 @@ class _FeedScreenState extends State<FeedScreen> {
                 onTap: () => _showComments(post),
               ),
 
-              const SizedBox(width: 6),
+              SizedBox(width: responsive.s(6)),
 
               _postAction(
                 icon: Icons.shortcut_rounded,
-                label: post.shares.toString(),
+                label: _formatCount(post.shares),
                 onTap: () {
                   _showNotice(
                     _t('feedShareUnavailable'),
@@ -599,8 +672,8 @@ class _FeedScreenState extends State<FeedScreen> {
                 },
                 borderRadius: BorderRadius.circular(25),
                 child: Container(
-                  width: 37,
-                  height: 34,
+                  width: responsive.s(37),
+                  height: responsive.s(34),
                   decoration: BoxDecoration(
                     color: _secondarySurface,
                     borderRadius: BorderRadius.circular(23),
@@ -610,7 +683,7 @@ class _FeedScreenState extends State<FeedScreen> {
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,
                     color: _primaryText,
-                    size: 18,
+                    size: responsive.s(18),
                   ),
                 ),
               ),
@@ -657,13 +730,15 @@ class _FeedScreenState extends State<FeedScreen> {
     required VoidCallback onTap,
     Color? color,
   }) {
+    final responsive = Responsive(context);
+
     return AnimatedTap(
       onTap: onTap,
       borderRadius: BorderRadius.circular(25),
       child: Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 10,
+        height: responsive.s(34),
+        padding: EdgeInsets.symmetric(
+          horizontal: responsive.s(10),
         ),
         decoration: BoxDecoration(
           color: _secondarySurface,
@@ -675,22 +750,128 @@ class _FeedScreenState extends State<FeedScreen> {
             Icon(
               icon,
               color: color ?? _primaryText,
-              size: 18,
+              size: responsive.s(18),
             ),
 
-            const SizedBox(width: 5),
+            SizedBox(width: responsive.s(5)),
 
             Text(
               label,
               style: TextStyle(
                 fontFamily: 'Montserrat',
                 color: color ?? _primaryText,
-                fontSize: 10.5,
+                fontSize: responsive.s(10.5),
                 fontWeight: FontWeight.w500,
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // BOTTOM NAVIGATION
+  // ============================================================
+
+  Widget _buildBottomNavigation() {
+    final responsive = Responsive(context);
+
+    final items = [
+      _NavItem(
+        Icons.home_rounded,
+        _t('feedTabFeed'),
+      ),
+      _NavItem(
+        Icons.groups_rounded,
+        _t('feedTabCommunities'),
+      ),
+      _NavItem(
+        Icons.chat_bubble_outline_rounded,
+        _t('feedTabChats'),
+      ),
+      _NavItem(
+        Icons.person_outline_rounded,
+        _t('feedTabProfile'),
+      ),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: _background.withValues(alpha: 0.97),
+        border: Border(
+          top: BorderSide(
+            color: _divider,
+            width: 0.7,
+          ),
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        responsive.s(8),
+        responsive.s(7),
+        responsive.s(8),
+        responsive.s(7),
+      ),
+      child: Row(
+        children: List.generate(items.length, (index) {
+          final selected = index == 0;
+
+          return Expanded(
+            child: AnimatedTap(
+              // Остальные вкладки пока намеренно не открываются.
+              onTap: null,
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  vertical: responsive.s(3),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      items[index].icon,
+                      size: responsive.s(23),
+                      color: selected
+                          ? _primaryText
+                          : _secondaryText,
+                    ),
+
+                    SizedBox(height: responsive.s(4)),
+
+                    Text(
+                      items[index].label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: responsive.s(9.5),
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: selected
+                            ? _primaryText
+                            : _secondaryText,
+                      ),
+                    ),
+
+                    SizedBox(height: responsive.s(3)),
+
+                    AnimatedContainer(
+                      duration: const Duration(
+                        milliseconds: 180,
+                      ),
+                      width: selected ? responsive.s(27) : 0,
+                      height: 2,
+                      decoration: BoxDecoration(
+                        color: _primaryText,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
       ),
     );
   }
@@ -733,7 +914,7 @@ class _FeedScreenState extends State<FeedScreen> {
     if (!mounted || result == null) return;
 
     if (result == 'logout') {
-      await _confirmLogout();
+      await _openLogoutScreen();
       return;
     }
 
@@ -823,29 +1004,43 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   // ============================================================
-  // CREATE POST
+  // CREATE POST PAGE
   // ============================================================
 
   Future<void> _showCreatePost() async {
-    final result = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
-      builder: (sheetContext) {
-        return _CreatePostSheet(
-          l10n: _l10n,
-          isDark: _isDark,
-          onAttachmentTap: () {
-            if (!mounted) return;
+    final result = await Navigator.of(context).push<String>(
+      PageRouteBuilder<String>(
+        transitionDuration: const Duration(milliseconds: 260),
+        pageBuilder: (
+          context,
+          animation,
+          secondaryAnimation,
+        ) {
+          return const CreatePostScreen();
+        },
+        transitionsBuilder: (
+          context,
+          animation,
+          secondaryAnimation,
+          child,
+        ) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
 
-            _showNotice(
-              _t('feedPhotoUnavailable'),
-            );
-          },
-        );
-      },
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.035, 0),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
     );
 
     if (!mounted || result == null) return;
@@ -865,7 +1060,8 @@ class _FeedScreenState extends State<FeedScreen> {
           likes: 0,
           commentsCount: 0,
           shares: 0,
-          artwork: null,
+          imageAsset: null,
+          imageAspectRatio: 1.5,
           avatarColor: const Color(0xFF34343A),
         ),
       );
@@ -891,6 +1087,8 @@ class _FeedScreenState extends State<FeedScreen> {
           isDark: _isDark,
           initialComments: List<String>.from(post.comments),
           onSend: (text) {
+            if (!mounted) return;
+
             setState(() {
               post.comments.add(
                 '${widget.nickname}: $text',
@@ -927,35 +1125,46 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   // ============================================================
-  // LOGOUT
+  // LOGOUT PAGE
   // ============================================================
 
-  Future<void> _confirmLogout() async {
-    final confirmed = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
-      builder: (_) {
-        return _ConfirmLogoutSheet(
-          l10n: _l10n,
-          isDark: _isDark,
-        );
-      },
+  Future<void> _openLogoutScreen() async {
+    await Navigator.of(context).push<void>(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 280),
+        pageBuilder: (
+          context,
+          animation,
+          secondaryAnimation,
+        ) {
+          return LogoutScreen(
+            onLogout: widget.onLogout,
+          );
+        },
+        transitionsBuilder: (
+          context,
+          animation,
+          secondaryAnimation,
+          child,
+        ) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.035, 0),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
     );
-
-    if (!mounted || confirmed != true) return;
-
-    try {
-      await widget.onLogout();
-    } catch (_) {
-      if (!mounted) return;
-
-      _showNotice(
-        _t('feedLogoutFailed'),
-      );
-    }
   }
 
   // ============================================================
@@ -990,6 +1199,77 @@ class _FeedScreenState extends State<FeedScreen> {
       trimmed.runes.first,
     ).toUpperCase();
   }
+
+  String _formatCount(int value) {
+    if (value >= 1000) {
+      final formatted = (value / 1000).toStringAsFixed(
+        value >= 10000 ? 0 : 1,
+      );
+
+      return '${formatted.replaceAll('.', ',')}K';
+    }
+
+    return value.toString();
+  }
+}
+
+// ============================================================
+// DATA
+// ============================================================
+
+class _NavItem {
+  final IconData icon;
+  final String label;
+
+  const _NavItem(
+    this.icon,
+    this.label,
+  );
+}
+
+class _StoryData {
+  final String name;
+  final String initials;
+  final Color color;
+
+  const _StoryData({
+    required this.name,
+    required this.initials,
+    required this.color,
+  });
+}
+
+class _FeedPost {
+  final String author;
+  final String initials;
+  final String time;
+  final String text;
+
+  final String? imageAsset;
+  final double imageAspectRatio;
+  final Color avatarColor;
+
+  final List<String> comments = [];
+
+  int likes;
+  int commentsCount;
+  int shares;
+
+  bool isLiked = false;
+  bool isSaved = false;
+
+  _FeedPost({
+    required this.author,
+    required this.initials,
+    required this.time,
+    required this.text,
+    required this.likes,
+    required this.commentsCount,
+    required this.shares,
+    required this.imageAsset,
+    required this.imageAspectRatio,
+    required this.avatarColor,
+  });
 }
 
 // ============================================================
@@ -1152,220 +1432,6 @@ class _BingoActionSheet extends StatelessWidget {
 
                 const SizedBox(height: 8),
               ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================
-// CREATE POST SHEET
-// ============================================================
-
-class _CreatePostSheet extends StatefulWidget {
-  final AppLocalizations l10n;
-  final bool isDark;
-  final VoidCallback onAttachmentTap;
-
-  const _CreatePostSheet({
-    required this.l10n,
-    required this.isDark,
-    required this.onAttachmentTap,
-  });
-
-  @override
-  State<_CreatePostSheet> createState() =>
-      _CreatePostSheetState();
-}
-
-class _CreatePostSheetState extends State<_CreatePostSheet> {
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _controller = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-
-    super.dispose();
-  }
-
-  void _publish() {
-    final value = _controller.text.trim();
-
-    if (value.isEmpty) return;
-
-    Navigator.of(context).pop(value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = widget.isDark;
-
-    final background = isDark
-        ? const Color(0xFF19191D)
-        : Colors.white;
-
-    final fieldBackground = isDark
-        ? const Color(0xFF25252A)
-        : const Color(0xFFF1F1F4);
-
-    final primary = isDark
-        ? const Color(0xFFF5F5F7)
-        : const Color(0xFF202027);
-
-    final secondary = isDark
-        ? const Color(0xFF96969E)
-        : const Color(0xFF777780);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(25),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            19,
-            12,
-            19,
-            MediaQuery.viewInsetsOf(context).bottom + 17,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 35,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: secondary.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 19),
-
-              Text(
-                widget.l10n.text('feedCreateTitle'),
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: primary,
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              TextField(
-                controller: _controller,
-                autofocus: true,
-                minLines: 4,
-                maxLines: 8,
-                textCapitalization: TextCapitalization.sentences,
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  color: primary,
-                  fontSize: 13,
-                  height: 1.45,
-                ),
-                decoration: InputDecoration(
-                  hintText: widget.l10n.text(
-                    'feedCreateHint',
-                  ),
-                  hintStyle: TextStyle(
-                    fontFamily: 'Montserrat',
-                    color: secondary,
-                    fontSize: 13,
-                  ),
-                  filled: true,
-                  fillColor: fieldBackground,
-                  contentPadding: const EdgeInsets.all(15),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(17),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(17),
-                    borderSide: BorderSide.none,
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(17),
-                    borderSide: BorderSide(
-                      color: secondary.withValues(alpha: 0.5),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 13),
-
-              Row(
-                children: [
-                  AnimatedTap(
-                    onTap: widget.onAttachmentTap,
-                    borderRadius: BorderRadius.circular(30),
-                    child: Container(
-                      width: 43,
-                      height: 43,
-                      decoration: BoxDecoration(
-                        color: fieldBackground,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.image_outlined,
-                        color: primary,
-                        size: 21,
-                      ),
-                    ),
-                  ),
-
-                  const Spacer(),
-
-                  SizedBox(
-                    height: 43,
-                    child: FilledButton(
-                      onPressed: _publish,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: isDark
-                            ? const Color(0xFFF5F5F7)
-                            : const Color(0xFF25252B),
-                        foregroundColor: isDark
-                            ? Colors.black
-                            : Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 23,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                      ),
-                      child: Text(
-                        widget.l10n.text('feedPublish'),
-                        style: const TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         ),
@@ -1705,451 +1771,5 @@ class _BingoInfoSheet extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-// ============================================================
-// LOGOUT CONFIRMATION SHEET
-// ============================================================
-
-class _ConfirmLogoutSheet extends StatelessWidget {
-  final AppLocalizations l10n;
-  final bool isDark;
-
-  const _ConfirmLogoutSheet({
-    required this.l10n,
-    required this.isDark,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final background = isDark
-        ? const Color(0xFF19191D)
-        : Colors.white;
-
-    final secondarySurface = isDark
-        ? const Color(0xFF25252A)
-        : const Color(0xFFF1F1F4);
-
-    final primary = isDark
-        ? const Color(0xFFF5F5F7)
-        : const Color(0xFF202027);
-
-    final secondary = isDark
-        ? const Color(0xFF96969E)
-        : const Color(0xFF777780);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(25),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            19,
-            12,
-            19,
-            20,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 35,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: secondary.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 22),
-
-              Text(
-                l10n.text('feedLogoutTitle'),
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  color: primary,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              Text(
-                l10n.text('feedLogoutText'),
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  color: secondary,
-                  fontSize: 12,
-                  height: 1.5,
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: _sheetButton(
-                      context: context,
-                      label: l10n.text('feedCancel'),
-                      background: secondarySurface,
-                      foreground: primary,
-                      result: false,
-                    ),
-                  ),
-
-                  const SizedBox(width: 10),
-
-                  Expanded(
-                    child: _sheetButton(
-                      context: context,
-                      label: l10n.text('feedLogoutConfirm'),
-                      background: isDark
-                          ? const Color(0xFFF5F5F7)
-                          : const Color(0xFF25252B),
-                      foreground: isDark
-                          ? Colors.black
-                          : Colors.white,
-                      result: true,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _sheetButton({
-    required BuildContext context,
-    required String label,
-    required Color background,
-    required Color foreground,
-    required bool result,
-  }) {
-    return AnimatedTap(
-      onTap: () {
-        Navigator.of(context).pop(result);
-      },
-      borderRadius: BorderRadius.circular(30),
-      child: Container(
-        height: 47,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(30),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'Montserrat',
-            color: foreground,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================
-// FEED MODELS
-// ============================================================
-
-class _StoryData {
-  final String name;
-  final String initials;
-  final Color color;
-
-  const _StoryData({
-    required this.name,
-    required this.initials,
-    required this.color,
-  });
-}
-
-enum _PostArtwork {
-  city,
-  mountains,
-}
-
-class _FeedPost {
-  final String author;
-  final String initials;
-  final String time;
-  final String text;
-  final int shares;
-  final _PostArtwork? artwork;
-  final Color avatarColor;
-
-  final List<String> comments = [];
-
-  int likes;
-  int commentsCount;
-
-  bool isLiked = false;
-  bool isSaved = false;
-
-  _FeedPost({
-    required this.author,
-    required this.initials,
-    required this.time,
-    required this.text,
-    required this.likes,
-    required this.commentsCount,
-    required this.shares,
-    required this.artwork,
-    required this.avatarColor,
-  });
-}
-
-// ============================================================
-// PLACEHOLDER ARTWORK: CITY
-// ============================================================
-
-class _CityArtworkPainter extends CustomPainter {
-  const _CityArtworkPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF242B3B),
-            Color(0xFF596071),
-            Color(0xFF24252C),
-          ],
-          stops: [0, 0.58, 1],
-        ).createShader(rect),
-    );
-
-    canvas.drawCircle(
-      Offset(
-        size.width * 0.78,
-        size.height * 0.22,
-      ),
-      size.height * 0.075,
-      Paint()
-        ..color = const Color(0xFFB9BAC0).withValues(
-          alpha: 0.8,
-        ),
-    );
-
-    final distant = Paint()
-      ..color = const Color(0xFF30323B);
-
-    final near = Paint()
-      ..color = const Color(0xFF17191F);
-
-    final buildings = <Rect>[
-      Rect.fromLTWH(
-        size.width * 0.02,
-        size.height * 0.47,
-        size.width * 0.13,
-        size.height * 0.53,
-      ),
-      Rect.fromLTWH(
-        size.width * 0.17,
-        size.height * 0.35,
-        size.width * 0.12,
-        size.height * 0.65,
-      ),
-      Rect.fromLTWH(
-        size.width * 0.32,
-        size.height * 0.43,
-        size.width * 0.15,
-        size.height * 0.57,
-      ),
-      Rect.fromLTWH(
-        size.width * 0.51,
-        size.height * 0.25,
-        size.width * 0.14,
-        size.height * 0.75,
-      ),
-      Rect.fromLTWH(
-        size.width * 0.69,
-        size.height * 0.40,
-        size.width * 0.13,
-        size.height * 0.60,
-      ),
-      Rect.fromLTWH(
-        size.width * 0.85,
-        size.height * 0.32,
-        size.width * 0.15,
-        size.height * 0.68,
-      ),
-    ];
-
-    for (var i = 0; i < buildings.length; i++) {
-      final building = buildings[i];
-
-      canvas.drawRect(
-        building,
-        i.isEven ? distant : near,
-      );
-
-      final windowPaint = Paint()
-        ..color = const Color(0xFFE5CDA0).withValues(
-          alpha: 0.72,
-        );
-
-      for (var row = 0; row < 7; row++) {
-        for (var column = 0; column < 3; column++) {
-          if ((row + column + i) % 3 == 0) {
-            continue;
-          }
-
-          final x = building.left +
-              5 +
-              column * (building.width - 12) / 3;
-
-          final y = building.top + 9 + row * 13.0;
-
-          if (y + 4 < building.bottom) {
-            canvas.drawRect(
-              Rect.fromLTWH(
-                x,
-                y,
-                3.2,
-                4.5,
-              ),
-              windowPaint,
-            );
-          }
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(
-    covariant _CityArtworkPainter oldDelegate,
-  ) {
-    return false;
-  }
-}
-
-// ============================================================
-// PLACEHOLDER ARTWORK: MOUNTAINS
-// ============================================================
-
-class _MountainArtworkPainter extends CustomPainter {
-  const _MountainArtworkPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF303B4C),
-            Color(0xFF73717C),
-            Color(0xFF2A3038),
-          ],
-        ).createShader(rect),
-    );
-
-    canvas.drawCircle(
-      Offset(
-        size.width * 0.76,
-        size.height * 0.24,
-      ),
-      size.height * 0.065,
-      Paint()
-        ..color = const Color(0xFFD8D5D0).withValues(
-          alpha: 0.8,
-        ),
-    );
-
-    final farMountain = Path()
-      ..moveTo(0, size.height * 0.76)
-      ..lineTo(
-        size.width * 0.24,
-        size.height * 0.28,
-      )
-      ..lineTo(
-        size.width * 0.42,
-        size.height * 0.66,
-      )
-      ..lineTo(
-        size.width * 0.63,
-        size.height * 0.34,
-      )
-      ..lineTo(
-        size.width,
-        size.height * 0.78,
-      )
-      ..lineTo(
-        size.width,
-        size.height,
-      )
-      ..lineTo(0, size.height)
-      ..close();
-
-    canvas.drawPath(
-      farMountain,
-      Paint()..color = const Color(0xFF343A43),
-    );
-
-    final nearMountain = Path()
-      ..moveTo(0, size.height * 0.83)
-      ..lineTo(
-        size.width * 0.34,
-        size.height * 0.53,
-      )
-      ..lineTo(
-        size.width * 0.56,
-        size.height * 0.88,
-      )
-      ..lineTo(
-        size.width * 0.78,
-        size.height * 0.57,
-      )
-      ..lineTo(
-        size.width,
-        size.height * 0.83,
-      )
-      ..lineTo(
-        size.width,
-        size.height,
-      )
-      ..lineTo(0, size.height)
-      ..close();
-
-    canvas.drawPath(
-      nearMountain,
-      Paint()..color = const Color(0xFF1C2229),
-    );
-  }
-
-  @override
-  bool shouldRepaint(
-    covariant _MountainArtworkPainter oldDelegate,
-  ) {
-    return false;
   }
 }
