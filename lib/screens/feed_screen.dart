@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../core/utils/animated_tap.dart';
@@ -6,8 +7,10 @@ import '../l10n/app_localizations.dart';
 import '../widgets/bingo_background_pattern.dart';
 
 import 'chats_screen.dart';
+import 'communities_screen.dart';
 import 'create_post_screen.dart';
 import 'logout_screen.dart';
+import 'profile_screen.dart';
 
 class FeedScreen extends StatefulWidget {
   final String nickname;
@@ -772,7 +775,13 @@ class _FeedScreenState extends State<FeedScreen> {
 
           return Expanded(
             child: AnimatedTap(
-              onTap: index == 2 ? _openChatsScreen : null,
+              onTap: index == 1
+                  ? _openCommunitiesScreen
+                  : index == 2
+                      ? _openChatsScreen
+                      : index == 3
+                          ? _openProfileScreen
+                          : null,
               borderRadius: BorderRadius.circular(16),
               child: Padding(
                 padding: EdgeInsets.symmetric(
@@ -826,6 +835,49 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   // ============================================================
+  // OPEN COMMUNITIES
+  // ============================================================
+
+  Future<void> _openCommunitiesScreen() async {
+    await Navigator.of(context).push<void>(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(
+          milliseconds: 260,
+        ),
+        pageBuilder: (
+          context,
+          animation,
+          secondaryAnimation,
+        ) {
+          return const CommunitiesScreen();
+        },
+        transitionsBuilder: (
+          context,
+          animation,
+          secondaryAnimation,
+          child,
+        ) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.035, 0),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // ============================================================
   // OPEN CHATS
   // ============================================================
 
@@ -841,6 +893,53 @@ class _FeedScreenState extends State<FeedScreen> {
           secondaryAnimation,
         ) {
           return const ChatsScreen();
+        },
+        transitionsBuilder: (
+          context,
+          animation,
+          secondaryAnimation,
+          child,
+        ) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.035, 0),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // ============================================================
+  // OPEN PROFILE
+  // ============================================================
+
+  Future<void> _openProfileScreen() async {
+    await Navigator.of(context).push<void>(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(
+          milliseconds: 260,
+        ),
+        pageBuilder: (
+          context,
+          animation,
+          secondaryAnimation,
+        ) {
+          return ProfileScreen(
+            profile: ProfileData(
+              nickname: widget.nickname,
+            ),
+          );
         },
         transitionsBuilder: (
           context,

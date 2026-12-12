@@ -224,5 +224,21 @@
   "chatsTimeKatya": "23:55",
   "chatsTimeLinterra": "23:51",
   "chatsTimeRinat": "22:15",
-  "chatsTimeStickers": "21:35"
+  "chatsTimeStickers": "21:35",
+
+  "profileTitle": "Профиль",
+  "profileShareTooltip": "Поделиться профилем",
+  "profileSettingsTooltip": "Настройки",
+  "profileEditButton": "Редактировать профиль",
+  "profileVerifiedTooltip": "Подтверждённый аккаунт",
+  "profilePublications": "Публикации",
+  "profileFriends": "Друзья",
+  "profileSubscriptions": "Подписки",
+  "profilePostsTab": "Публикации",
+  "profileTaggedTab": "Отметки",
+  "profileEmptyPostsTitle": "Пока нет публикаций",
+  "profileEmptyPostsText": "Здесь появятся ваши публикации.",
+  "profileEmptyTaggedTitle": "Пока нет отметок",
+  "profileEmptyTaggedText": "Здесь появятся публикации, в которых вас отметили.",
+  "profileEditorUnavailable": "Редактирование профиля станет доступно после подключения серверной части."
 }

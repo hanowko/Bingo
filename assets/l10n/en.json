@@ -224,5 +224,22 @@
   "chatsTimeKatya": "23:55",
   "chatsTimeLinterra": "23:51",
   "chatsTimeRinat": "22:15",
-  "chatsTimeStickers": "21:35"
+  "chatsTimeStickers": "21:35",
+
+  "profileTitle": "Profile",
+  "profileShareTooltip": "Share profile",
+  "profileSettingsTooltip": "Settings",
+  "profileEditButton": "Edit profile",
+  "profileVerifiedTooltip": "Verified account",
+  "profilePublications": "Posts",
+  "profileFriends": "Friends",
+  "profileSubscriptions": "Following",
+  "profilePostsTab": "Posts",
+  "profileTaggedTab": "Tagged",
+  "profileEmptyPostsTitle": "No posts yet",
+  "profileEmptyPostsText": "Your posts will appear here.",
+  "profileEmptyTaggedTitle": "No tagged posts yet",
+  "profileEmptyTaggedText": "Posts you're tagged in will appear here.",
+  "profileEditorUnavailable": "Profile editing will be available after server integration."
+
 }
