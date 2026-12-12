@@ -5,6 +5,7 @@ import '../core/utils/responsive.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/bingo_background_pattern.dart';
 
+import 'chats_screen.dart';
 import 'create_post_screen.dart';
 import 'logout_screen.dart';
 
@@ -81,7 +82,6 @@ class _FeedScreenState extends State<FeedScreen> {
         imageAspectRatio: 0.80,
         avatarColor: const Color(0xFF414B5A),
       ),
-
       _FeedPost(
         author: _t('feedPostDanyaAuthor'),
         initials: _t('feedPostDanyaInitial'),
@@ -94,7 +94,6 @@ class _FeedScreenState extends State<FeedScreen> {
         imageAspectRatio: 1.50,
         avatarColor: const Color(0xFF4A4149),
       ),
-
       _FeedPost(
         author: _t('feedPostRinatAuthor'),
         initials: _t('feedPostRinatInitial'),
@@ -132,16 +131,13 @@ class _FeedScreenState extends State<FeedScreen> {
       backgroundColor: _background,
       body: Stack(
         children: [
-          // Декоративный фон.
           Positioned.fill(
             child: BingoBackgroundPattern(
               isDark: _isDark,
             ),
           ),
-
           Column(
             children: [
-              // Верхняя панель и истории на сплошном фоне.
               Container(
                 width: double.infinity,
                 color: _isDark
@@ -153,9 +149,7 @@ class _FeedScreenState extends State<FeedScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _buildHeader(),
-
                       _buildStories(),
-
                       Divider(
                         height: 1,
                         color: _divider,
@@ -164,8 +158,6 @@ class _FeedScreenState extends State<FeedScreen> {
                   ),
                 ),
               ),
-
-              // Основная лента с декоративным узором.
               Expanded(
                 child: SafeArea(
                   top: false,
@@ -173,8 +165,6 @@ class _FeedScreenState extends State<FeedScreen> {
                   child: _buildFeed(),
                 ),
               ),
-
-              // Нижняя навигация.
               Container(
                 color: _background,
                 child: SafeArea(
@@ -215,9 +205,7 @@ class _FeedScreenState extends State<FeedScreen> {
               color: _primaryText,
             ),
           ),
-
           const SizedBox(width: 3),
-
           AnimatedTap(
             onTap: _showFeedOptions,
             borderRadius: BorderRadius.circular(30),
@@ -230,17 +218,13 @@ class _FeedScreenState extends State<FeedScreen> {
               ),
             ),
           ),
-
           const Spacer(),
-
           _headerButton(
             icon: Icons.add_rounded,
             tooltip: _t('feedCreatePostTooltip'),
             onTap: _showCreatePost,
           ),
-
           SizedBox(width: responsive.s(9)),
-
           _headerButton(
             icon: Icons.notifications_none_rounded,
             tooltip: _t('feedNotificationsTooltip'),
@@ -351,7 +335,6 @@ class _FeedScreenState extends State<FeedScreen> {
               );
             },
           ),
-
           for (final story in stories)
             _buildStory(
               name: story.name,
@@ -420,7 +403,6 @@ class _FeedScreenState extends State<FeedScreen> {
                       ),
                     ),
                   ),
-
                   if (isMine)
                     Positioned(
                       right: -1,
@@ -450,9 +432,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 ],
               ),
             ),
-
             const SizedBox(height: 5),
-
             Text(
               name,
               maxLines: 1,
@@ -495,9 +475,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 color: post.avatarColor,
                 size: responsive.s(38),
               ),
-
               SizedBox(width: responsive.s(10)),
-
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -511,9 +489,7 @@ class _FeedScreenState extends State<FeedScreen> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-
                     const SizedBox(height: 2),
-
                     Row(
                       children: [
                         Text(
@@ -524,9 +500,7 @@ class _FeedScreenState extends State<FeedScreen> {
                             fontSize: responsive.s(10.5),
                           ),
                         ),
-
                         const SizedBox(width: 5),
-
                         Tooltip(
                           message: _t('feedVisibilityPublic'),
                           child: Icon(
@@ -540,7 +514,6 @@ class _FeedScreenState extends State<FeedScreen> {
                   ],
                 ),
               ),
-
               AnimatedTap(
                 onTap: () => _showPostOptions(post),
                 borderRadius: BorderRadius.circular(30),
@@ -556,7 +529,6 @@ class _FeedScreenState extends State<FeedScreen> {
             ],
           ),
         ),
-
         Padding(
           padding: EdgeInsets.fromLTRB(
             responsive.s(16),
@@ -575,7 +547,6 @@ class _FeedScreenState extends State<FeedScreen> {
             ),
           ),
         ),
-
         if (post.imageAsset != null)
           Padding(
             padding: EdgeInsets.symmetric(
@@ -610,7 +581,6 @@ class _FeedScreenState extends State<FeedScreen> {
               ),
             ),
           ),
-
         Padding(
           padding: EdgeInsets.fromLTRB(
             responsive.s(15),
@@ -635,17 +605,13 @@ class _FeedScreenState extends State<FeedScreen> {
                   });
                 },
               ),
-
               SizedBox(width: responsive.s(6)),
-
               _postAction(
                 icon: Icons.mode_comment_outlined,
                 label: post.commentsCount.toString(),
                 onTap: () => _showComments(post),
               ),
-
               SizedBox(width: responsive.s(6)),
-
               _postAction(
                 icon: Icons.shortcut_rounded,
                 label: _formatCount(post.shares),
@@ -655,15 +621,12 @@ class _FeedScreenState extends State<FeedScreen> {
                   );
                 },
               ),
-
               const Spacer(),
-
               AnimatedTap(
                 onTap: () {
                   setState(() {
                     post.isSaved = !post.isSaved;
                   });
-
                   _showNotice(
                     post.isSaved
                         ? _t('feedSaved')
@@ -690,7 +653,6 @@ class _FeedScreenState extends State<FeedScreen> {
             ],
           ),
         ),
-
         Divider(
           height: 1,
           color: _divider,
@@ -752,9 +714,7 @@ class _FeedScreenState extends State<FeedScreen> {
               color: color ?? _primaryText,
               size: responsive.s(18),
             ),
-
             SizedBox(width: responsive.s(5)),
-
             Text(
               label,
               style: TextStyle(
@@ -778,14 +738,8 @@ class _FeedScreenState extends State<FeedScreen> {
     final responsive = Responsive(context);
 
     final items = [
-      _NavItem(
-        Icons.home_rounded,
-        _t('feedTabFeed'),
-      ),
-      _NavItem(
-        Icons.groups_rounded,
-        _t('feedTabCommunities'),
-      ),
+      _NavItem(Icons.home_rounded, _t('feedTabFeed')),
+      _NavItem(Icons.groups_rounded, _t('feedTabCommunities')),
       _NavItem(
         Icons.chat_bubble_outline_rounded,
         _t('feedTabChats'),
@@ -818,8 +772,7 @@ class _FeedScreenState extends State<FeedScreen> {
 
           return Expanded(
             child: AnimatedTap(
-              // Остальные вкладки пока намеренно не открываются.
-              onTap: null,
+              onTap: index == 2 ? _openChatsScreen : null,
               borderRadius: BorderRadius.circular(16),
               child: Padding(
                 padding: EdgeInsets.symmetric(
@@ -835,9 +788,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           ? _primaryText
                           : _secondaryText,
                     ),
-
                     SizedBox(height: responsive.s(4)),
-
                     Text(
                       items[index].label,
                       maxLines: 1,
@@ -852,9 +803,7 @@ class _FeedScreenState extends State<FeedScreen> {
                             : _secondaryText,
                       ),
                     ),
-
                     SizedBox(height: responsive.s(3)),
-
                     AnimatedContainer(
                       duration: const Duration(
                         milliseconds: 180,
@@ -872,6 +821,49 @@ class _FeedScreenState extends State<FeedScreen> {
             ),
           );
         }),
+      ),
+    );
+  }
+
+  // ============================================================
+  // OPEN CHATS
+  // ============================================================
+
+  Future<void> _openChatsScreen() async {
+    await Navigator.of(context).push<void>(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(
+          milliseconds: 260,
+        ),
+        pageBuilder: (
+          context,
+          animation,
+          secondaryAnimation,
+        ) {
+          return const ChatsScreen();
+        },
+        transitionsBuilder: (
+          context,
+          animation,
+          secondaryAnimation,
+          child,
+        ) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.035, 0),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
       ),
     );
   }
@@ -961,7 +953,6 @@ class _FeedScreenState extends State<FeedScreen> {
         setState(() {
           post.isSaved = !post.isSaved;
         });
-
         _showNotice(
           post.isSaved
               ? _t('feedSaved')
@@ -973,7 +964,6 @@ class _FeedScreenState extends State<FeedScreen> {
         setState(() {
           _posts.remove(post);
         });
-
         _showNotice(_t('feedHidden'));
         break;
 
@@ -1356,9 +1346,7 @@ class _BingoActionSheet extends StatelessWidget {
                   ),
                 ),
               ),
-
               const SizedBox(height: 19),
-
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 5,
@@ -1373,9 +1361,7 @@ class _BingoActionSheet extends StatelessWidget {
                   ),
                 ),
               ),
-
               const SizedBox(height: 15),
-
               for (final action in actions) ...[
                 AnimatedTap(
                   onTap: () {
@@ -1402,9 +1388,7 @@ class _BingoActionSheet extends StatelessWidget {
                               ? const Color(0xFFE36A78)
                               : primary,
                         ),
-
                         const SizedBox(width: 13),
-
                         Expanded(
                           child: Text(
                             action.label,
@@ -1418,7 +1402,6 @@ class _BingoActionSheet extends StatelessWidget {
                             ),
                           ),
                         ),
-
                         if (action.selected)
                           Icon(
                             Icons.check_rounded,
@@ -1429,7 +1412,6 @@ class _BingoActionSheet extends StatelessWidget {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 8),
               ],
             ],
@@ -1477,7 +1459,6 @@ class _CommentsSheetState extends State<_CommentsSheet> {
   @override
   void dispose() {
     _controller.dispose();
-
     super.dispose();
   }
 
@@ -1543,9 +1524,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                   ),
                 ),
               ),
-
               const SizedBox(height: 19),
-
               Text(
                 widget.l10n.text('feedCommentsTitle'),
                 style: TextStyle(
@@ -1555,16 +1534,12 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                   color: primary,
                 ),
               ),
-
               const SizedBox(height: 15),
-
               Expanded(
                 child: _comments.isEmpty
                     ? Center(
                         child: Text(
-                          widget.l10n.text(
-                            'feedCommentsEmpty',
-                          ),
+                          widget.l10n.text('feedCommentsEmpty'),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontFamily: 'Montserrat',
@@ -1597,15 +1572,14 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                         },
                       ),
               ),
-
               const SizedBox(height: 12),
-
               Row(
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _controller,
-                      textCapitalization: TextCapitalization.sentences,
+                      textCapitalization:
+                          TextCapitalization.sentences,
                       style: TextStyle(
                         fontFamily: 'Montserrat',
                         fontSize: 12,
@@ -1634,9 +1608,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                       onSubmitted: (_) => _send(),
                     ),
                   ),
-
                   const SizedBox(width: 7),
-
                   AnimatedTap(
                     onTap: _send,
                     borderRadius: BorderRadius.circular(40),
@@ -1722,9 +1694,7 @@ class _BingoInfoSheet extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-
               const SizedBox(height: 24),
-
               Container(
                 width: 64,
                 height: 64,
@@ -1740,9 +1710,7 @@ class _BingoInfoSheet extends StatelessWidget {
                   color: primary,
                 ),
               ),
-
               const SizedBox(height: 17),
-
               Text(
                 title,
                 textAlign: TextAlign.center,
@@ -1753,9 +1721,7 @@ class _BingoInfoSheet extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-
               const SizedBox(height: 8),
-
               Text(
                 description,
                 textAlign: TextAlign.center,
