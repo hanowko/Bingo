@@ -1,9 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/utils/animated_tap.dart';
+import '../core/utils/main_tab_navigation.dart';
 import '../core/utils/responsive.dart';
 import '../l10n/app_localizations.dart';
+import '../services/session_store.dart';
 import '../widgets/bingo_background_pattern.dart';
+
+import 'chats_screen.dart';
+import 'profile_screen.dart';
 
 class CommunitiesScreen extends StatefulWidget {
   const CommunitiesScreen({super.key});
@@ -208,7 +215,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               isDark: _isDark,
             ),
           ),
-
           Column(
             children: [
               Container(
@@ -232,7 +238,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                   ),
                 ),
               ),
-
               Expanded(
                 child: SafeArea(
                   top: false,
@@ -240,7 +245,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                   child: _buildContent(),
                 ),
               ),
-
               Container(
                 color: _background,
                 child: SafeArea(
@@ -284,7 +288,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               ),
             ),
           ),
-
           _headerButton(
             icon: Icons.add_rounded,
             tooltip: _t('communitiesCreateTooltip'),
@@ -511,14 +514,10 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               });
             },
           ),
-
           const SizedBox(height: 12),
-
           _buildMyCommunities(joined),
-
           const SizedBox(height: 21),
         ],
-
         _buildSectionTitle(
           _selectedCategory == 'subscriptions'
               ? _t('communitiesSubscriptionsTitle')
@@ -528,9 +527,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                       ? _t('communitiesGroupsTitle')
                       : _t('communitiesRecommendedTitle'),
         ),
-
         const SizedBox(height: 12),
-
         if (visible.isEmpty)
           _buildEmptyState()
         else
@@ -562,7 +559,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
             ),
           ),
         ),
-
         if (trailing != null)
           AnimatedTap(
             onTap: onTrailingTap,
@@ -632,9 +628,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 5),
-
                   Text(
                     _communityName(community),
                     maxLines: 1,
@@ -696,9 +690,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                     size: responsive.s(25),
                   ),
                 ),
-
                 SizedBox(width: responsive.s(11)),
-
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -718,7 +710,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                               ),
                             ),
                           ),
-
                           if (community.isVerified) ...[
                             const SizedBox(width: 4),
                             Icon(
@@ -729,9 +720,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                           ],
                         ],
                       ),
-
                       const SizedBox(height: 4),
-
                       Text(
                         '${_typeLabel(community.kind)} · '
                         '${_formatMembers(community.members)} '
@@ -747,7 +736,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                     ],
                   ),
                 ),
-
                 Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: responsive.s(13),
@@ -756,9 +744,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               ],
             ),
           ),
-
           SizedBox(height: responsive.s(11)),
-
           Text(
             _communityDescription(community),
             maxLines: 2,
@@ -770,9 +756,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               height: 1.45,
             ),
           ),
-
           SizedBox(height: responsive.s(12)),
-
           SizedBox(
             width: double.infinity,
             child: _membershipButton(community),
@@ -872,9 +856,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               color: _secondaryText,
             ),
           ),
-
           SizedBox(height: responsive.s(16)),
-
           Text(
             _t('communitiesEmptyTitle'),
             textAlign: TextAlign.center,
@@ -885,9 +867,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               fontWeight: FontWeight.w700,
             ),
           ),
-
           SizedBox(height: responsive.s(7)),
-
           Text(
             _t('communitiesEmptyDescription'),
             textAlign: TextAlign.center,
@@ -1013,6 +993,46 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   }
 
   // ============================================================
+  // MAIN TAB NAVIGATION
+  // ============================================================
+
+  void _goToHomeTab() {
+    MainTabNavigation.goHome(context);
+  }
+
+  void _openChatsTab() {
+    unawaited(
+      MainTabNavigation.switchTo(
+        context,
+        const ChatsScreen(),
+      ),
+    );
+  }
+
+  void _openProfileTab() {
+    final savedNickname =
+        SessionStore.nickname.value?.trim();
+
+    final nickname = savedNickname != null &&
+            savedNickname.isNotEmpty
+        ? savedNickname
+        : (_l10n.locale.languageCode == 'en'
+            ? 'User'
+            : 'Пользователь');
+
+    unawaited(
+      MainTabNavigation.switchTo(
+        context,
+        ProfileScreen(
+          profile: ProfileData(
+            nickname: nickname,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
   // BOTTOM NAVIGATION
   // ============================================================
 
@@ -1061,8 +1081,12 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
           return Expanded(
             child: AnimatedTap(
               onTap: index == 0
-                  ? () => Navigator.of(context).maybePop()
-                  : null,
+                  ? _goToHomeTab
+                  : index == 2
+                      ? _openChatsTab
+                      : index == 3
+                          ? _openProfileTab
+                          : null,
               borderRadius: BorderRadius.circular(16),
               child: Padding(
                 padding: EdgeInsets.symmetric(
@@ -1078,9 +1102,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                           ? _primaryText
                           : _secondaryText,
                     ),
-
                     SizedBox(height: responsive.s(4)),
-
                     Text(
                       items[index].label,
                       maxLines: 1,
@@ -1095,9 +1117,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                             : _secondaryText,
                       ),
                     ),
-
                     SizedBox(height: responsive.s(3)),
-
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
                       width: selected ? responsive.s(27) : 0,
@@ -1232,9 +1252,7 @@ class _CreateCommunitySheetState
                   ),
                 ),
               ),
-
               SizedBox(height: responsive.s(20)),
-
               Text(
                 _t('communitiesCreateTitle'),
                 style: TextStyle(
@@ -1244,27 +1262,19 @@ class _CreateCommunitySheetState
                   fontWeight: FontWeight.w700,
                 ),
               ),
-
               SizedBox(height: responsive.s(15)),
-
               _buildLabel(_t('communitiesNameLabel')),
-
               const SizedBox(height: 7),
-
               _buildTextField(
                 controller: _nameController,
                 hint: _t('communitiesNameHint'),
                 maxLength: 40,
               ),
-
               SizedBox(height: responsive.s(13)),
-
               _buildLabel(
                 _t('communitiesDescriptionLabel'),
               ),
-
               const SizedBox(height: 7),
-
               _buildTextField(
                 controller: _descriptionController,
                 hint: _t('communitiesDescriptionHint'),
@@ -1272,13 +1282,9 @@ class _CreateCommunitySheetState
                 minLines: 2,
                 maxLines: 4,
               ),
-
               SizedBox(height: responsive.s(15)),
-
               _buildLabel(_t('communitiesKindLabel')),
-
               const SizedBox(height: 8),
-
               Row(
                 children: [
                   Expanded(
@@ -1288,9 +1294,7 @@ class _CreateCommunitySheetState
                       icon: Icons.groups_outlined,
                     ),
                   ),
-
                   const SizedBox(width: 9),
-
                   Expanded(
                     child: _kindButton(
                       kind: _CommunityKind.channel,
@@ -1300,7 +1304,6 @@ class _CreateCommunitySheetState
                   ),
                 ],
               ),
-
               if (_error != null) ...[
                 const SizedBox(height: 9),
                 Text(
@@ -1312,9 +1315,7 @@ class _CreateCommunitySheetState
                   ),
                 ),
               ],
-
               SizedBox(height: responsive.s(18)),
-
               SizedBox(
                 width: double.infinity,
                 height: responsive.s(48),
@@ -1448,9 +1449,7 @@ class _CreateCommunitySheetState
               size: 17,
               color: _primaryText,
             ),
-
             const SizedBox(width: 6),
-
             Flexible(
               child: Text(
                 label,
@@ -1546,9 +1545,7 @@ class _CommunityDetailsSheet extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-
               const SizedBox(height: 23),
-
               Container(
                 width: 72,
                 height: 72,
@@ -1562,9 +1559,7 @@ class _CommunityDetailsSheet extends StatelessWidget {
                   size: 35,
                 ),
               ),
-
               const SizedBox(height: 15),
-
               Text(
                 name,
                 textAlign: TextAlign.center,
@@ -1575,9 +1570,7 @@ class _CommunityDetailsSheet extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-
               const SizedBox(height: 6),
-
               Text(
                 '$typeLabel · $membersLabel',
                 textAlign: TextAlign.center,
@@ -1587,9 +1580,7 @@ class _CommunityDetailsSheet extends StatelessWidget {
                   fontSize: 11,
                 ),
               ),
-
               const SizedBox(height: 14),
-
               Text(
                 description.isEmpty
                     ? _emptyDescription(context)
@@ -1602,9 +1593,7 @@ class _CommunityDetailsSheet extends StatelessWidget {
                   fontSize: 12,
                 ),
               ),
-
               const SizedBox(height: 22),
-
               SizedBox(
                 width: double.infinity,
                 height: 47,
@@ -1634,9 +1623,7 @@ class _CommunityDetailsSheet extends StatelessWidget {
                   ),
                 ),
               ),
-
               const SizedBox(height: 6),
-
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
                 child: Text(

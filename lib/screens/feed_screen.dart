@@ -1,7 +1,7 @@
-
 import 'package:flutter/material.dart';
 
 import '../core/utils/animated_tap.dart';
+import '../core/utils/main_tab_navigation.dart';
 import '../core/utils/responsive.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/bingo_background_pattern.dart';
@@ -84,6 +84,7 @@ class _FeedScreenState extends State<FeedScreen> {
         imageAsset: 'assets/images/cosplay_duo.webp',
         imageAspectRatio: 0.80,
         avatarColor: const Color(0xFF414B5A),
+        isFromFollowing: true,
       ),
       _FeedPost(
         author: _t('feedPostDanyaAuthor'),
@@ -96,6 +97,7 @@ class _FeedScreenState extends State<FeedScreen> {
         imageAsset: 'assets/images/game_camp.webp',
         imageAspectRatio: 1.50,
         avatarColor: const Color(0xFF4A4149),
+        isFromFollowing: false,
       ),
       _FeedPost(
         author: _t('feedPostRinatAuthor'),
@@ -108,12 +110,19 @@ class _FeedScreenState extends State<FeedScreen> {
         imageAsset: null,
         imageAspectRatio: 1.50,
         avatarColor: const Color(0xFF3D4A45),
+        isFromFollowing: true,
       ),
     ];
   }
 
   List<_FeedPost> get _visiblePosts {
-    final result = List<_FeedPost>.from(_posts);
+    final result = _posts.where((post) {
+      if (_feedScope == 'following') {
+        return post.isFromFollowing;
+      }
+
+      return true;
+    }).toList();
 
     if (_feedScope == 'popular') {
       result.sort(
@@ -835,134 +844,30 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   // ============================================================
-  // OPEN COMMUNITIES
+  // MAIN TAB NAVIGATION
   // ============================================================
 
-  Future<void> _openCommunitiesScreen() async {
-    await Navigator.of(context).push<void>(
-      PageRouteBuilder<void>(
-        transitionDuration: const Duration(
-          milliseconds: 260,
-        ),
-        pageBuilder: (
-          context,
-          animation,
-          secondaryAnimation,
-        ) {
-          return const CommunitiesScreen();
-        },
-        transitionsBuilder: (
-          context,
-          animation,
-          secondaryAnimation,
-          child,
-        ) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          );
-
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.035, 0),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
-            ),
-          );
-        },
-      ),
+  Future<void> _openCommunitiesScreen() {
+    return MainTabNavigation.switchTo(
+      context,
+      const CommunitiesScreen(),
     );
   }
 
-  // ============================================================
-  // OPEN CHATS
-  // ============================================================
-
-  Future<void> _openChatsScreen() async {
-    await Navigator.of(context).push<void>(
-      PageRouteBuilder<void>(
-        transitionDuration: const Duration(
-          milliseconds: 260,
-        ),
-        pageBuilder: (
-          context,
-          animation,
-          secondaryAnimation,
-        ) {
-          return const ChatsScreen();
-        },
-        transitionsBuilder: (
-          context,
-          animation,
-          secondaryAnimation,
-          child,
-        ) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          );
-
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.035, 0),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
-            ),
-          );
-        },
-      ),
+  Future<void> _openChatsScreen() {
+    return MainTabNavigation.switchTo(
+      context,
+      const ChatsScreen(),
     );
   }
 
-  // ============================================================
-  // OPEN PROFILE
-  // ============================================================
-
-  Future<void> _openProfileScreen() async {
-    await Navigator.of(context).push<void>(
-      PageRouteBuilder<void>(
-        transitionDuration: const Duration(
-          milliseconds: 260,
+  Future<void> _openProfileScreen() {
+    return MainTabNavigation.switchTo(
+      context,
+      ProfileScreen(
+        profile: ProfileData(
+          nickname: widget.nickname,
         ),
-        pageBuilder: (
-          context,
-          animation,
-          secondaryAnimation,
-        ) {
-          return ProfileScreen(
-            profile: ProfileData(
-              nickname: widget.nickname,
-            ),
-          );
-        },
-        transitionsBuilder: (
-          context,
-          animation,
-          secondaryAnimation,
-          child,
-        ) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-          );
-
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.035, 0),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
-            ),
-          );
-        },
       ),
     );
   }
@@ -1152,6 +1057,7 @@ class _FeedScreenState extends State<FeedScreen> {
           imageAsset: null,
           imageAspectRatio: 1.5,
           avatarColor: const Color(0xFF34343A),
+          isFromFollowing: false,
         ),
       );
 
@@ -1183,7 +1089,7 @@ class _FeedScreenState extends State<FeedScreen> {
                 '${widget.nickname}: $text',
               );
 
-              post.commentsCount = post.comments.length;
+              post.commentsCount += 1;
             });
           },
         );
@@ -1295,7 +1201,10 @@ class _FeedScreenState extends State<FeedScreen> {
         value >= 10000 ? 0 : 1,
       );
 
-      return '${formatted.replaceAll('.', ',')}K';
+      final decimalSeparator =
+          _l10n.locale.languageCode == 'en' ? '.' : ',';
+
+      return '${formatted.replaceAll('.', decimalSeparator)}K';
     }
 
     return value.toString();
@@ -1340,6 +1249,8 @@ class _FeedPost {
 
   final List<String> comments = [];
 
+  final bool isFromFollowing;
+
   int likes;
   int commentsCount;
   int shares;
@@ -1358,6 +1269,7 @@ class _FeedPost {
     required this.imageAsset,
     required this.imageAspectRatio,
     required this.avatarColor,
+    required this.isFromFollowing,
   });
 }
 

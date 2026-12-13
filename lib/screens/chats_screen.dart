@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 
 import '../core/utils/animated_tap.dart';
+import '../core/utils/main_tab_navigation.dart';
 import '../core/utils/responsive.dart';
 import '../l10n/app_localizations.dart';
 import '../services/api_service.dart';
@@ -356,10 +357,15 @@ class _ChatsScreenState extends State<ChatsScreen> {
       );
   }
 
+  // ============================================================
+  // MAIN TAB NAVIGATION
+  // ============================================================
+
   void _openProfile() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => ProfileScreen(
+    unawaited(
+      MainTabNavigation.switchTo(
+        context,
+        ProfileScreen(
           profile: ProfileData(
             nickname: _currentUserName,
           ),
@@ -369,12 +375,21 @@ class _ChatsScreenState extends State<ChatsScreen> {
   }
 
   void _openCommunities() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => const CommunitiesScreen(),
+    unawaited(
+      MainTabNavigation.switchTo(
+        context,
+        const CommunitiesScreen(),
       ),
     );
   }
+
+  void _openHome() {
+    MainTabNavigation.goHome(context);
+  }
+
+  // ============================================================
+  // MAIN BUILD
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
@@ -542,9 +557,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                           Icons.home_rounded,
                           _t('feedTabFeed'),
                           false,
-                          () {
-                            Navigator.of(context).maybePop();
-                          },
+                          _openHome,
                         ),
                         _navItem(
                           Icons.groups_rounded,

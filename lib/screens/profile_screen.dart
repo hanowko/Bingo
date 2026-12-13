@@ -1,7 +1,9 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
 import '../core/utils/animated_tap.dart';
+import '../core/utils/main_tab_navigation.dart';
 import '../core/utils/responsive.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/bingo_background_pattern.dart';
@@ -898,6 +900,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // ============================================================
+  // MAIN TAB NAVIGATION
+  // ============================================================
+
+  VoidCallback? _navigationCallback(int index) {
+    switch (index) {
+      case 0:
+        return () {
+          MainTabNavigation.goHome(context);
+        };
+
+      case 1:
+        return _openCommunities;
+
+      case 2:
+        return _openChats;
+
+      default:
+        return null;
+    }
+  }
+
+  void _openCommunities() {
+    unawaited(
+      MainTabNavigation.switchTo(
+        context,
+        const CommunitiesScreen(),
+      ),
+    );
+  }
+
+  void _openChats() {
+    unawaited(
+      MainTabNavigation.switchTo(
+        context,
+        const ChatsScreen(),
+      ),
+    );
+  }
+
+  // ============================================================
   // BOTTOM NAVIGATION
   // ============================================================
 
@@ -994,37 +1036,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           );
         }),
-      ),
-    );
-  }
-
-  VoidCallback? _navigationCallback(int index) {
-    switch (index) {
-      case 0:
-        return () {
-          Navigator.of(context).maybePop();
-        };
-      case 1:
-        return _openCommunities;
-      case 2:
-        return _openChats;
-      default:
-        return null;
-    }
-  }
-
-  Future<void> _openCommunities() async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => const CommunitiesScreen(),
-      ),
-    );
-  }
-
-  Future<void> _openChats() async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => const ChatsScreen(),
       ),
     );
   }
