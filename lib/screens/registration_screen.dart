@@ -11,20 +11,28 @@ import '../widgets/inline_field_message.dart';
 class RegistrationScreen extends StatefulWidget {
   final bool isDark;
 
-  const RegistrationScreen({super.key, required this.isDark});
+  const RegistrationScreen({
+    super.key,
+    required this.isDark,
+  });
 
   @override
-  State<RegistrationScreen> createState() => _RegistrationScreenState();
+  State<RegistrationScreen> createState() =>
+      _RegistrationScreenState();
 }
 
 class _RegistrationScreenState extends State<RegistrationScreen> {
-  final TextEditingController _nicknameController = TextEditingController();
+  final TextEditingController _nicknameController =
+      TextEditingController();
 
-  final TextEditingController _contactController = TextEditingController();
+  final TextEditingController _contactController =
+      TextEditingController();
 
-  final TextEditingController _codeController = TextEditingController();
+  final TextEditingController _codeController =
+      TextEditingController();
 
-  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _passwordController =
+      TextEditingController();
 
   final FocusNode _nicknameFocus = FocusNode();
   final FocusNode _contactFocus = FocusNode();
@@ -46,12 +54,19 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
   Timer? _errorTimer;
 
+  AppLocalizations get _l10n => AppLocalizations.of(context);
+
+  String _t(String key) => _l10n.text(key);
+
   bool get _isEmail => _contactController.text.trim().contains('@');
 
-  bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
+  bool get _isDark => widget.isDark;
 
   String _errorText(ApiException error) {
-    return ApiService.errorMessage(error, english: _isEnglish);
+    return ApiService.errorMessage(
+      error,
+      english: _l10n.locale.languageCode == 'en',
+    );
   }
 
   int get _activeIndicatorStep {
@@ -159,7 +174,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
       _contactController.value = TextEditingValue(
         text: normalized,
-        selection: TextSelection.collapsed(offset: normalized.length),
+        selection: TextSelection.collapsed(
+          offset: normalized.length,
+        ),
       );
     }
   }
@@ -191,50 +208,48 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     return '$prefix *** *** **${digits.substring(digits.length - 2)}';
   }
 
-  bool _validateNickname(AppLocalizations l10n) {
+  bool _validateNickname() {
     final nickname = _nicknameController.text.trim();
 
     if (nickname.length < 3 || nickname.length > 32) {
-      _setFieldError(
-        _isEnglish
-            ? 'Nickname must contain 3–32 characters.'
-            : 'Никнейм должен содержать от 3 до 32 символов.',
-      );
+      _setFieldError(_t('registrationNicknameLengthError'));
       return false;
     }
 
     if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(nickname)) {
-      _setFieldError(l10n.text('registrationNicknameInvalidError'));
+      _setFieldError(_t('registrationNicknameInvalidError'));
       return false;
     }
 
     return true;
   }
 
-  bool _validateContact(AppLocalizations l10n) {
+  bool _validateContact() {
     final value = _contactController.text.trim();
 
     if (value.isEmpty) {
-      _setFieldError(l10n.text('registrationContactRequiredError'));
+      _setFieldError(_t('registrationContactRequiredError'));
       return false;
     }
 
     if (_isEmail) {
-      final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+      final emailPattern = RegExp(
+        r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+      );
 
       if (!emailPattern.hasMatch(value)) {
-        _setFieldError(l10n.text('registrationEmailInvalidError'));
+        _setFieldError(_t('registrationEmailInvalidError'));
         return false;
       }
     } else {
-      final normalized = value.replaceAll(RegExp(r'[\s()-]'), '');
+      final normalized = value.replaceAll(
+        RegExp(r'[\s()-]'),
+        '',
+      );
 
-      if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(normalized)) {
-        _setFieldError(
-          _isEnglish
-              ? 'Enter a phone number with + and country code.'
-              : 'Введите номер телефона с + и кодом страны.',
-        );
+      if (!RegExp(r'^\+[1-9]\d{7,14}$')
+          .hasMatch(normalized)) {
+        _setFieldError(_t('registrationPhoneInvalidError'));
         return false;
       }
     }
@@ -269,16 +284,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       });
     } on ApiException catch (error) {
       if (!mounted) return;
-
       _setFieldError(_errorText(error));
     } catch (_) {
       if (!mounted) return;
-
-      _setFieldError(
-        _isEnglish
-            ? 'Could not send the confirmation code.'
-            : 'Не удалось отправить код подтверждения.',
-      );
+      _setFieldError(_t('registrationSendCodeFailed'));
     } finally {
       if (mounted) {
         setState(() {
@@ -291,10 +300,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   Future<void> _nextStep() async {
     if (_isLoading) return;
 
-    final l10n = AppLocalizations.of(context);
-
     if (_currentStep == 0) {
-      if (!_validateNickname(l10n)) return;
+      if (!_validateNickname()) return;
 
       FocusScope.of(context).unfocus();
       _errorTimer?.cancel();
@@ -308,7 +315,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     }
 
     if (_currentStep == 1) {
-      if (!_validateContact(l10n)) return;
+      if (!_validateContact()) return;
 
       FocusScope.of(context).unfocus();
       _errorTimer?.cancel();
@@ -325,7 +332,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       final code = _codeController.text.trim();
 
       if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-        _setFieldError(l10n.text('registrationCodeLengthError'));
+        _setFieldError(_t('registrationCodeLengthError'));
         return;
       }
 
@@ -353,16 +360,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         });
       } on ApiException catch (error) {
         if (!mounted) return;
-
         _setFieldError(_errorText(error));
       } catch (_) {
         if (!mounted) return;
-
-        _setFieldError(
-          _isEnglish
-              ? 'Could not verify the code.'
-              : 'Не удалось проверить код.',
-        );
+        _setFieldError(_t('registrationVerifyCodeFailed'));
       } finally {
         if (mounted) {
           setState(() {
@@ -378,16 +379,12 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       final password = _passwordController.text;
 
       if (password.length < 8) {
-        _setFieldError(l10n.text('registrationPasswordTooShort'));
+        _setFieldError(_t('registrationPasswordTooShort'));
         return;
       }
 
       if (_verificationToken == null) {
-        _setFieldError(
-          _isEnglish
-              ? 'Confirm your contact first.'
-              : 'Сначала подтверди контактные данные.',
-        );
+        _setFieldError(_t('registrationConfirmContactFirst'));
         return;
       }
 
@@ -408,27 +405,17 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              _isEnglish
-                  ? 'Account created successfully. You can sign in.'
-                  : 'Аккаунт успешно создан. Теперь можно войти.',
-            ),
+            content: Text(_t('registrationAccountCreated')),
           ),
         );
 
         Navigator.of(context).pop();
       } on ApiException catch (error) {
         if (!mounted) return;
-
         _setFieldError(_errorText(error));
       } catch (_) {
         if (!mounted) return;
-
-        _setFieldError(
-          _isEnglish
-              ? 'Could not create the account.'
-              : 'Не удалось создать аккаунт.',
-        );
+        _setFieldError(_t('registrationCreateAccountFailed'));
       } finally {
         if (mounted) {
           setState(() {
@@ -476,31 +463,29 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     });
   }
 
-  String _fieldHint(AppLocalizations l10n) {
+  String _fieldHint() {
     switch (_currentStep) {
       case 0:
-        return l10n.text('registrationNicknameHint');
+        return _t('registrationNicknameHint');
       case 1:
-        return l10n.text('registrationContactHint');
+        return _t('registrationContactHint');
       case 3:
-        return l10n.text('registrationCodeHint');
+        return _t('registrationCodeHint');
       default:
-        return l10n.text('registrationPasswordHint');
+        return _t('registrationPasswordHint');
     }
   }
 
-  String _fieldHelper(AppLocalizations l10n) {
+  String _fieldHelper() {
     switch (_currentStep) {
       case 0:
-        return l10n.text('registrationNicknameHelper');
+        return _t('registrationNicknameHelper');
       case 1:
-        return l10n.text('registrationContactHelper');
+        return _t('registrationContactHelper');
       case 3:
-        return _isEnglish
-            ? 'Enter the 6-digit code sent to your email or phone.'
-            : 'Введите 6-значный код, отправленный на вашу почту или телефон.';
+        return _t('registrationCodeHelper');
       default:
-        return l10n.text('registrationPasswordHelper');
+        return _t('registrationPasswordHelper');
     }
   }
 
@@ -519,28 +504,31 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final isDark = widget.isDark;
+    final l10n = _l10n;
 
-    final background = isDark ? const Color(0xFF050505) : Colors.white;
+    final background = _isDark
+        ? const Color(0xFF050505)
+        : Colors.white;
 
-    final primaryText = isDark
-        ? const Color(0xFFF5F5F5)
+    final primaryText = _isDark
+        ? const Color(0xFFF5F5F7)
         : const Color(0xFF29292E);
 
-    final secondaryText = isDark
+    final secondaryText = _isDark
         ? const Color(0xFFAAAAAF)
         : const Color(0xFF777780);
 
-    final fieldBackground = isDark
+    final fieldBackground = _isDark
         ? const Color(0xFF202023)
-        : const Color(0xFFF0EFF4);
+        : const Color(0xFFF1F1F4);
 
-    final buttonBackground = isDark
-        ? const Color(0xFFF3F3F5)
+    final buttonBackground = _isDark
+        ? Colors.white
         : const Color(0xFF303036);
 
-    final buttonText = isDark ? const Color(0xFF252529) : Colors.white;
+    final buttonText = _isDark
+        ? const Color(0xFF252529)
+        : Colors.white;
 
     return Scaffold(
       backgroundColor: background,
@@ -552,21 +540,26 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
             final keyboardHeight = media.viewInsets.bottom;
             final keyboardOpen = keyboardHeight > 0;
-
             final compact = constraints.maxHeight < 700;
 
-            final horizontalPadding = constraints.maxWidth >= 600 ? 48.0 : 24.0;
+            final horizontalPadding = constraints.maxWidth >= 600
+                ? 48.0
+                : 24.0;
 
             final buttonHeight = compact ? 54.0 : 58.0;
             final fieldHeight = compact ? 58.0 : 66.0;
             final titleSize = compact ? 27.0 : 30.0;
             final titleGap = compact ? 8.0 : 12.0;
 
-            final bottomKeyboardSpace = keyboardOpen && _currentStep != 2
-                ? (keyboardHeight - media.viewPadding.bottom)
-                      .clamp(0.0, constraints.maxHeight * 0.65)
-                      .toDouble()
-                : 0.0;
+            final bottomKeyboardSpace =
+                keyboardOpen && _currentStep != 2
+                    ? (keyboardHeight - media.viewPadding.bottom)
+                        .clamp(
+                          0.0,
+                          constraints.maxHeight * 0.65,
+                        )
+                        .toDouble()
+                    : 0.0;
 
             return Padding(
               padding: EdgeInsets.symmetric(
@@ -582,7 +575,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       onTap: _back,
                       child: Container(
                         height: 40,
-                        padding: const EdgeInsets.symmetric(horizontal: 13),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                        ),
                         decoration: BoxDecoration(
                           color: fieldBackground,
                           borderRadius: BorderRadius.circular(40),
@@ -680,11 +675,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     duration: const Duration(milliseconds: 220),
                     child: Text(
                       _currentStep == 2
-                          ? l10n.text('registrationConfirmSubtitle')
+                          ? _t('registrationConfirmSubtitle')
                           : _currentStep == 3
-                          ? l10n.text('registrationCodeStepSubtitle')
-                          : l10n.text('registrationSubtitle'),
-                      key: ValueKey('registration_subtitle_$_currentStep'),
+                              ? _t('registrationCodeStepSubtitle')
+                              : _t('registrationSubtitle'),
+                      key: ValueKey(
+                        'registration_subtitle_$_currentStep',
+                      ),
                       textAlign: TextAlign.center,
                       maxLines: 3,
                       style: TextStyle(
@@ -697,7 +694,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     ),
                   ),
 
-                  SizedBox(height: keyboardOpen ? 10 : (compact ? 17 : 25)),
+                  SizedBox(
+                    height: keyboardOpen
+                        ? 10
+                        : (compact ? 17 : 25),
+                  ),
 
                   if (_currentStep != 2)
                     AnimatedSwitcher(
@@ -720,19 +721,20 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         height: fieldHeight,
                         controller: _currentController,
                         focusNode: _currentFocus,
-                        hint: _fieldHint(l10n),
+                        hint: _fieldHint(),
                         icon: _fieldIcon(),
                         background: fieldBackground,
                         textColor: primaryText,
                         hintColor: secondaryText,
-                        obscureText: _currentStep == 4 && !_passwordVisible,
+                        obscureText:
+                            _currentStep == 4 && !_passwordVisible,
                         keyboardType: _currentStep == 1
                             ? TextInputType.emailAddress
                             : _currentStep == 3
-                            ? TextInputType.number
-                            : _currentStep == 4
-                            ? TextInputType.visiblePassword
-                            : TextInputType.text,
+                                ? TextInputType.number
+                                : _currentStep == 4
+                                    ? TextInputType.visiblePassword
+                                    : TextInputType.text,
                         inputFormatters: _currentStep == 3
                             ? [
                                 FilteringTextInputFormatter.digitsOnly,
@@ -757,7 +759,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             ? IconButton(
                                 onPressed: () {
                                   setState(() {
-                                    _passwordVisible = !_passwordVisible;
+                                    _passwordVisible =
+                                        !_passwordVisible;
                                   });
                                 },
                                 icon: Icon(
@@ -774,7 +777,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                   if (_currentStep != 2)
                     InlineFieldMessage(
-                      helper: _fieldHelper(l10n),
+                      helper: _fieldHelper(),
                       error: _fieldError,
                       fontSize: compact ? 12 : 13,
                       textAlign: TextAlign.center,
@@ -803,8 +806,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           const SizedBox(height: 14),
                           Text(
                             _isEmail
-                                ? l10n.text('registrationConfirmStopEmail')
-                                : l10n.text('registrationConfirmStopPhone'),
+                                ? _t('registrationConfirmStopEmail')
+                                : _t('registrationConfirmStopPhone'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: 'Montserrat',
@@ -827,13 +830,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            _isEnglish
-                                ? _isEmail
-                                      ? 'A 6-digit confirmation code will be sent to this email address.'
-                                      : 'A Telegram message with a 6-digit confirmation code will be sent to this number.'
-                                : _isEmail
-                                ? 'На эту почту будет отправлен код подтверждения из 6 цифр.'
-                                : 'В Telegram на этот номер будет отправлено сообщение с кодом подтверждения из 6 цифр.',
+                            _isEmail
+                                ? _t('registrationCodeWillSendEmail')
+                                : _t('registrationCodeWillSendPhone'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: 'Montserrat',
@@ -857,7 +856,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           vertical: 9,
                         ),
                         child: Text(
-                          l10n.text('registrationChangeContact'),
+                          _t('registrationChangeContact'),
                           style: TextStyle(
                             fontFamily: 'Montserrat',
                             fontSize: 13,
@@ -895,8 +894,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       onTap: _isLoading
                           ? () {}
                           : _currentStep == 2
-                          ? _continueAfterConfirmation
-                          : _nextStep,
+                              ? _continueAfterConfirmation
+                              : _nextStep,
                       child: Container(
                         width: double.infinity,
                         height: buttonHeight,
@@ -906,7 +905,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           borderRadius: BorderRadius.circular(50),
                           boxShadow: [
                             BoxShadow(
-                              color: buttonBackground.withValues(alpha: 0.14),
+                              color: buttonBackground.withValues(
+                                alpha: 0.14,
+                              ),
                               blurRadius: 16,
                               offset: const Offset(0, 5),
                             ),
@@ -922,15 +923,17 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                 ),
                               )
                             : AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 200),
+                                duration: const Duration(
+                                  milliseconds: 200,
+                                ),
                                 child: Text(
                                   _currentStep == 2
-                                      ? l10n.text('registrationEnterCode')
+                                      ? _t('registrationEnterCode')
                                       : _currentStep == 3
-                                      ? l10n.text('registrationConfirmCode')
-                                      : _currentStep == 4
-                                      ? l10n.text('registrationCreateAccount')
-                                      : l10n.text('continue'),
+                                          ? _t('registrationConfirmCode')
+                                          : _currentStep == 4
+                                              ? _t('registrationCreateAccount')
+                                              : _t('continue'),
                                   key: ValueKey(_currentStep),
                                   style: TextStyle(
                                     fontFamily: 'Montserrat',
@@ -964,7 +967,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               color: secondaryText,
                             ),
                             children: [
-                              TextSpan(text: l10n.text('alreadyHaveAccount')),
+                              TextSpan(
+                                text: l10n.text('alreadyHaveAccount'),
+                              ),
                               TextSpan(
                                 text: l10n.text('logIn'),
                                 style: TextStyle(

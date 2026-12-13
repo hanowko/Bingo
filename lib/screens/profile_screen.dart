@@ -12,6 +12,7 @@ import '../services/api_service.dart';
 import '../services/profile_api_service.dart';
 import '../services/session_store.dart';
 import '../widgets/bingo_background_pattern.dart';
+
 import 'chats_screen.dart';
 import 'communities_screen.dart';
 
@@ -50,13 +51,20 @@ class ProfilePost {
   final String imageUrl;
   final String? caption;
 
-  const ProfilePost({required this.id, required this.imageUrl, this.caption});
+  const ProfilePost({
+    required this.id,
+    required this.imageUrl,
+    this.caption,
+  });
 }
 
 class ProfileScreen extends StatefulWidget {
   final ProfileData profile;
 
-  const ProfileScreen({super.key, required this.profile});
+  const ProfileScreen({
+    super.key,
+    required this.profile,
+  });
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -64,25 +72,34 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final ImagePicker _picker = ImagePicker();
+
   late ProfileData _profile;
+
   bool _showTagged = false;
   bool _uploadingAvatar = false;
   bool _uploadingCover = false;
 
   AppLocalizations get _l10n => AppLocalizations.of(context);
+
   String _t(String key) => _l10n.text(key);
+
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
-  bool get _isEnglish => _l10n.locale.languageCode == 'en';
 
   Color get _background =>
-      _isDark ? const Color(0xFF050505) : const Color(0xFFF8F8FC);
-  Color get _surface => _isDark ? const Color(0xFF19191D) : Colors.white;
+      _isDark ? const Color(0xFF050505) : const Color(0xFFF8F8F8);
+
+  Color get _surface =>
+      _isDark ? const Color(0xFF19191D) : Colors.white;
+
   Color get _secondarySurface =>
       _isDark ? const Color(0xFF25252A) : const Color(0xFFF0F0F4);
+
   Color get _primaryText =>
       _isDark ? const Color(0xFFF5F5F7) : const Color(0xFF202027);
+
   Color get _secondaryText =>
       _isDark ? const Color(0xFF96969E) : const Color(0xFF777780);
+
   Color get _divider =>
       _isDark ? const Color(0xFF29292E) : const Color(0xFFE5E5EA);
 
@@ -92,23 +109,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+
     _profile = widget.profile;
+
     unawaited(_loadProfile());
   }
 
   Future<void> _loadProfile() async {
     try {
       final user = await ProfileApiService.getCurrentProfile();
+
       await _syncSessionName(user);
+
       if (!mounted) return;
-      setState(() => _profile = _profileFromUser(user));
+
+      setState(() {
+        _profile = _profileFromUser(user);
+      });
     } catch (error) {
-      if (mounted) _showNotice(_profileErrorText(error));
+      if (mounted) {
+        _showNotice(_profileErrorText(error));
+      }
     }
   }
 
-  Future<void> _syncSessionName(Map<String, dynamic> user) async {
+  Future<void> _syncSessionName(
+    Map<String, dynamic> user,
+  ) async {
     final value = user['displayName'] ?? user['display_name'];
+
     if (value is! String || value.trim().isEmpty) return;
 
     try {
@@ -130,7 +159,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       username: username is String && username.trim().isNotEmpty
           ? username.trim()
           : _profile.username,
-      bio: bio is String && bio.trim().isNotEmpty ? bio.trim() : null,
+      bio: bio is String && bio.trim().isNotEmpty
+          ? bio.trim()
+          : null,
       avatarUrl: ProfileApiService.resolveMediaUrl(
         user['avatarUrl'] ?? user['avatar_url'],
       ),
@@ -153,12 +184,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
       backgroundColor: _background,
       body: Stack(
         children: [
-          Positioned.fill(child: BingoBackgroundPattern(isDark: _isDark)),
+          Positioned.fill(
+            child: BingoBackgroundPattern(isDark: _isDark),
+          ),
           Column(
             children: [
-              SafeArea(bottom: false, child: _buildTopBar()),
-              Expanded(child: _buildContent()),
-              SafeArea(top: false, child: _buildBottomNavigation()),
+              SafeArea(
+                bottom: false,
+                child: _buildTopBar(),
+              ),
+              Expanded(
+                child: _buildContent(),
+              ),
+              SafeArea(
+                top: false,
+                child: _buildBottomNavigation(),
+              ),
             ],
           ),
         ],
@@ -166,11 +207,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // ============================================================
+  // TOP BAR
+  // ============================================================
+
   Widget _buildTopBar() {
     final r = Responsive(context);
+
     return Container(
-      color: _isDark ? const Color(0xFF0D0D10) : Colors.white,
-      padding: EdgeInsets.fromLTRB(r.s(10), r.s(4), r.s(10), r.s(5)),
+      color: _isDark
+          ? const Color(0xFF0D0D10)
+          : Colors.white,
+      padding: EdgeInsets.fromLTRB(
+        r.s(10),
+        r.s(4),
+        r.s(10),
+        r.s(5),
+      ),
       child: Row(
         children: [
           AnimatedTap(
@@ -198,15 +251,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ),
-          _topAction(Icons.ios_share_rounded, _t('profileShareTooltip')),
-          _topAction(Icons.settings_outlined, _t('profileSettingsTooltip')),
+          _topAction(
+            Icons.ios_share_rounded,
+            _t('profileShareTooltip'),
+          ),
+          _topAction(
+            Icons.settings_outlined,
+            _t('profileSettingsTooltip'),
+          ),
         ],
       ),
     );
   }
 
-  Widget _topAction(IconData icon, String tooltip) {
+  Widget _topAction(
+    IconData icon,
+    String tooltip,
+  ) {
     final r = Responsive(context);
+
     return Tooltip(
       message: tooltip,
       child: AnimatedTap(
@@ -215,42 +278,66 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: SizedBox(
           width: r.s(39),
           height: r.s(43),
-          child: Icon(icon, size: r.s(20), color: _primaryText),
+          child: Icon(
+            icon,
+            size: r.s(20),
+            color: _secondaryText.withValues(alpha: 0.55),
+          ),
         ),
       ),
     );
   }
 
+  // ============================================================
+  // CONTENT
+  // ============================================================
+
   Widget _buildContent() {
     return CustomScrollView(
       physics: const BouncingScrollPhysics(),
       slivers: [
-        SliverToBoxAdapter(child: _buildProfileSummary()),
-        SliverToBoxAdapter(child: _buildTabs()),
+        SliverToBoxAdapter(
+          child: _buildProfileSummary(),
+        ),
+        SliverToBoxAdapter(
+          child: _buildTabs(),
+        ),
         if (_visiblePosts.isEmpty)
-          SliverToBoxAdapter(child: _buildEmptyState())
+          SliverToBoxAdapter(
+            child: _buildEmptyState(),
+          )
         else
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(3, 3, 3, 12),
             sliver: SliverGrid(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate:
+                  const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 3,
                 mainAxisSpacing: 3,
                 crossAxisSpacing: 3,
               ),
               delegate: SliverChildBuilderDelegate(
-                (context, index) => _buildPostTile(_visiblePosts[index]),
+                (context, index) {
+                  return _buildPostTile(_visiblePosts[index]);
+                },
                 childCount: _visiblePosts.length,
               ),
             ),
           ),
-        const SliverToBoxAdapter(child: SizedBox(height: 15)),
+        const SliverToBoxAdapter(
+          child: SizedBox(height: 15),
+        ),
       ],
     );
   }
 
+  // ============================================================
+  // PROFILE SUMMARY
+  // ============================================================
+
   Widget _buildProfileSummary() {
     final r = Responsive(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -266,12 +353,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 height: r.s(140),
                 child: _buildCover(),
               ),
-              Positioned(left: r.s(29), top: r.s(87), child: _buildAvatar()),
+              Positioned(
+                left: r.s(29),
+                top: r.s(87),
+                child: _buildAvatar(),
+              ),
             ],
           ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(r.s(17), r.s(3), r.s(17), 0),
+          padding: EdgeInsets.fromLTRB(
+            r.s(17),
+            r.s(3),
+            r.s(17),
+            0,
+          ),
           child: Align(
             alignment: Alignment.centerRight,
             child: AnimatedTap(
@@ -279,7 +375,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               borderRadius: BorderRadius.circular(13),
               child: Container(
                 height: r.s(39),
-                padding: EdgeInsets.symmetric(horizontal: r.s(17)),
+                padding: EdgeInsets.symmetric(
+                  horizontal: r.s(17),
+                ),
                 decoration: BoxDecoration(
                   color: _secondarySurface,
                   borderRadius: BorderRadius.circular(13),
@@ -299,7 +397,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(r.s(18), r.s(12), r.s(18), 0),
+          padding: EdgeInsets.fromLTRB(
+            r.s(18),
+            r.s(12),
+            r.s(18),
+            0,
+          ),
           child: Row(
             children: [
               Flexible(
@@ -322,7 +425,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   message: _t('profileVerifiedTooltip'),
                   child: Icon(
                     Icons.verified_rounded,
-                    color: const Color(0xFF4798E8),
+                    color: _secondaryText,
                     size: r.s(18),
                   ),
                 ),
@@ -330,10 +433,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               if (_profile.isDeveloper) ...[
                 SizedBox(width: r.s(5)),
                 Tooltip(
-                  message: _isEnglish ? 'Bingo developer' : 'Разработчик Bingo',
+                  message: _t('profileDeveloperTooltip'),
                   child: Icon(
                     Icons.verified_rounded,
-                    color: const Color(0xFF4798E8),
+                    color: _secondaryText,
                     size: r.s(18),
                   ),
                 ),
@@ -343,7 +446,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         if (_hasText(_profile.username))
           Padding(
-            padding: EdgeInsets.fromLTRB(r.s(18), r.s(4), r.s(18), 0),
+            padding: EdgeInsets.fromLTRB(
+              r.s(18),
+              r.s(4),
+              r.s(18),
+              0,
+            ),
             child: Text(
               '@${_profile.username!.replaceFirst('@', '')}',
               style: TextStyle(
@@ -356,7 +464,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         if (_hasText(_profile.bio))
           Padding(
-            padding: EdgeInsets.fromLTRB(r.s(18), r.s(9), r.s(18), 0),
+            padding: EdgeInsets.fromLTRB(
+              r.s(18),
+              r.s(9),
+              r.s(18),
+              0,
+            ),
             child: Text(
               _profile.bio!,
               style: TextStyle(
@@ -374,11 +487,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  bool _hasText(String? value) => value != null && value.trim().isNotEmpty;
+  bool _hasText(String? value) {
+    return value != null && value.trim().isNotEmpty;
+  }
+
+  // ============================================================
+  // COVER
+  // ============================================================
 
   Widget _buildCover() {
     return GestureDetector(
-      onTap: _uploadingCover ? null : () => _pickAndUploadImage('cover'),
+      onTap: _uploadingCover
+          ? null
+          : () => _pickAndUploadImage('cover'),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(17),
         child: Stack(
@@ -389,8 +510,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _profile.coverUrl!,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => _buildCoverFallback(),
-                loadingBuilder: (_, child, progress) =>
-                    progress == null ? child : _buildCoverFallback(),
+                loadingBuilder: (_, child, progress) {
+                  return progress == null
+                      ? child
+                      : _buildCoverFallback();
+                },
               )
             else
               _buildCoverFallback(),
@@ -411,7 +535,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF343744), Color(0xFF242630), Color(0xFF191B24)],
+          colors: [
+            Color(0xFF343438),
+            Color(0xFF242428),
+            Color(0xFF19191D),
+          ],
         ),
       ),
       child: Stack(
@@ -445,10 +573,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // ============================================================
+  // AVATAR
+  // ============================================================
+
   Widget _buildAvatar() {
     final r = Responsive(context);
+
     return GestureDetector(
-      onTap: _uploadingAvatar ? null : () => _pickAndUploadImage('avatar'),
+      onTap: _uploadingAvatar
+          ? null
+          : () => _pickAndUploadImage('avatar'),
       child: Container(
         width: r.s(105),
         height: r.s(105),
@@ -456,7 +591,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         decoration: BoxDecoration(
           color: _surface,
           shape: BoxShape.circle,
-          border: Border.all(color: _surface, width: 2),
+          border: Border.all(
+            color: _surface,
+            width: 2,
+          ),
         ),
         child: ClipOval(
           child: Stack(
@@ -474,7 +612,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 alignment: Alignment.bottomRight,
                 child: Padding(
                   padding: const EdgeInsets.all(3),
-                  child: _imageEditControl(_uploadingAvatar, compact: true),
+                  child: _imageEditControl(
+                    _uploadingAvatar,
+                    compact: true,
+                  ),
                 ),
               ),
             ],
@@ -484,7 +625,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _imageEditControl(bool loading, {bool compact = false}) {
+  Widget _imageEditControl(
+    bool loading, {
+    bool compact = false,
+  }) {
     return Container(
       width: compact ? 25 : 31,
       height: compact ? 25 : 31,
@@ -517,9 +661,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildAvatarFallback() {
     final r = Responsive(context);
     final value = _profile.nickname.trim();
+
     final initial = value.isEmpty
         ? '?'
         : String.fromCharCode(value.runes.first).toUpperCase();
+
     return Container(
       color: const Color(0xFF34343A),
       alignment: Alignment.center,
@@ -535,16 +681,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // ============================================================
+  // STATISTICS
+  // ============================================================
+
   Widget _buildStatistics() {
-    final publications = _profile.publicationsCount ?? _profile.posts.length;
+    final publications =
+        _profile.publicationsCount ?? _profile.posts.length;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 15),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 5),
+        padding: const EdgeInsets.symmetric(
+          vertical: 13,
+          horizontal: 5,
+        ),
         decoration: BoxDecoration(
           color: _surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: _divider, width: 0.7),
+          border: Border.all(
+            color: _divider,
+            width: 0.7,
+          ),
         ),
         child: Row(
           children: [
@@ -574,8 +732,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildStatistic(String value, String label) {
+  Widget _buildStatistic(
+    String value,
+    String label,
+  ) {
     final r = Responsive(context);
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -605,27 +767,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildStatisticDivider() =>
-      Container(width: 1, height: 32, color: _divider);
+  Widget _buildStatisticDivider() {
+    return Container(
+      width: 1,
+      height: 32,
+      color: _divider,
+    );
+  }
+
+  // ============================================================
+  // PROFILE TABS
+  // ============================================================
 
   Widget _buildTabs() {
     final r = Responsive(context);
+
     return Padding(
-      padding: EdgeInsets.fromLTRB(r.s(15), r.s(12), r.s(15), 0),
+      padding: EdgeInsets.fromLTRB(
+        r.s(15),
+        r.s(12),
+        r.s(15),
+        0,
+      ),
       child: Row(
         children: [
           Expanded(
             child: _buildTab(
               _t('profilePostsTab'),
               !_showTagged,
-              () => setState(() => _showTagged = false),
+              () {
+                setState(() {
+                  _showTagged = false;
+                });
+              },
             ),
           ),
           Expanded(
             child: _buildTab(
               _t('profileTaggedTab'),
               _showTagged,
-              () => setState(() => _showTagged = true),
+              () {
+                setState(() {
+                  _showTagged = true;
+                });
+              },
             ),
           ),
           AnimatedTap(
@@ -646,8 +831,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildTab(String label, bool selected, VoidCallback onTap) {
+  Widget _buildTab(
+    String label,
+    bool selected,
+    VoidCallback onTap,
+  ) {
     final r = Responsive(context);
+
     return AnimatedTap(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
@@ -657,7 +847,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: selected ? _primaryText : Colors.transparent,
+              color: selected
+                  ? _primaryText
+                  : Colors.transparent,
               width: 2,
             ),
           ),
@@ -668,17 +860,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontFamily: 'Montserrat',
-            color: selected ? _primaryText : _secondaryText,
+            color: selected
+                ? _primaryText
+                : _secondaryText,
             fontSize: r.s(11),
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            fontWeight: selected
+                ? FontWeight.w700
+                : FontWeight.w500,
           ),
         ),
       ),
     );
   }
 
+  // ============================================================
+  // POSTS
+  // ============================================================
+
   Widget _buildPostTile(ProfilePost post) {
-    if (post.imageUrl.trim().isEmpty) return _buildPostPlaceholder();
+    if (post.imageUrl.trim().isEmpty) {
+      return _buildPostPlaceholder();
+    }
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(3),
       child: Image.network(
@@ -687,13 +890,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
         width: double.infinity,
         height: double.infinity,
         errorBuilder: (_, _, _) => _buildPostPlaceholder(),
-        loadingBuilder: (_, child, progress) =>
-            progress == null ? child : _buildPostPlaceholder(showLoader: true),
+        loadingBuilder: (_, child, progress) {
+          return progress == null
+              ? child
+              : _buildPostPlaceholder(showLoader: true);
+        },
       ),
     );
   }
 
-  Widget _buildPostPlaceholder({bool showLoader = false}) {
+  Widget _buildPostPlaceholder({
+    bool showLoader = false,
+  }) {
     return Container(
       color: _secondarySurface,
       alignment: Alignment.center,
@@ -714,11 +922,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // ============================================================
+  // EMPTY STATE
+  // ============================================================
+
   Widget _buildEmptyState() {
     final r = Responsive(context);
+
     final title = _showTagged
         ? _t('profileEmptyTaggedTitle')
         : _t('profileEmptyPostsTitle');
+
     final description = _showTagged
         ? _t('profileEmptyTaggedText')
         : _t('profileEmptyPostsText');
@@ -775,6 +989,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // ============================================================
+  // PROFILE EDITOR
+  // ============================================================
+
   Future<void> _showProfileEditor() async {
     await showModalBottomSheet<void>(
       context: context,
@@ -782,6 +1000,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => _ProfileEditorSheet(
+        l10n: _l10n,
         isDark: _isDark,
         displayName: _profile.nickname,
         username: _profile.username ?? '',
@@ -804,20 +1023,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
         username: username,
         bio: bio,
       );
+
       await _syncSessionName(user);
+
       if (!mounted) return false;
-      setState(() => _profile = _profileFromUser(user));
-      _showNotice(_isEnglish ? 'Profile saved.' : 'Профиль сохранён.');
+
+      setState(() {
+        _profile = _profileFromUser(user);
+      });
+
+      _showNotice(_t('profileSaved'));
+
       return true;
     } catch (error) {
-      if (mounted) _showNotice(_profileErrorText(error));
+      if (mounted) {
+        _showNotice(_profileErrorText(error));
+      }
+
       return false;
     }
   }
 
+  // ============================================================
+  // IMAGE UPLOAD
+  // ============================================================
+
   Future<void> _pickAndUploadImage(String kind) async {
     final avatar = kind == 'avatar';
-    if (avatar ? _uploadingAvatar : _uploadingCover) return;
+
+    if (avatar ? _uploadingAvatar : _uploadingCover) {
+      return;
+    }
 
     try {
       final picked = await _picker.pickImage(
@@ -826,25 +1062,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
         maxWidth: avatar ? 1400 : 2200,
         maxHeight: 1400,
       );
+
       if (picked == null) return;
 
       final Uint8List bytes = await picked.readAsBytes();
+
       if (bytes.length > 4 * 1024 * 1024) {
-        _showNotice(
-          _isEnglish
-              ? 'The image is too large. Choose an image under 4 MB.'
-              : 'Изображение слишком большое. Выберите файл до 4 МБ.',
-        );
+        _showNotice(_t('profileImageTooLarge'));
         return;
       }
 
       final mimeType = _mimeTypeFor(picked);
+
       if (mimeType == null) {
-        _showNotice(
-          _isEnglish
-              ? 'Use a JPEG, PNG or WebP image.'
-              : 'Подойдёт изображение в формате JPEG, PNG или WebP.',
-        );
+        _showNotice(_t('profileUnsupportedImage'));
         return;
       }
 
@@ -863,15 +1094,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
         bytes: bytes,
         mimeType: mimeType,
       );
+
       if (!mounted) return;
-      setState(() => _profile = _profileFromUser(user));
+
+      setState(() {
+        _profile = _profileFromUser(user);
+      });
+
       _showNotice(
-        _isEnglish
-            ? (avatar ? 'Profile photo updated.' : 'Cover updated.')
-            : (avatar ? 'Фото профиля обновлено.' : 'Обложка обновлена.'),
+        avatar
+            ? _t('profileAvatarUpdated')
+            : _t('profileCoverUpdated'),
       );
     } catch (error) {
-      if (mounted) _showNotice(_profileErrorText(error));
+      if (mounted) {
+        _showNotice(_profileErrorText(error));
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -884,130 +1122,191 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   String? _mimeTypeFor(XFile file) {
     final provided = file.mimeType?.toLowerCase();
+
     if (provided == 'image/jpeg' ||
         provided == 'image/png' ||
         provided == 'image/webp') {
       return provided;
     }
+
     final name = file.name.toLowerCase();
-    if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
-    if (name.endsWith('.png')) return 'image/png';
-    if (name.endsWith('.webp')) return 'image/webp';
+
+    if (name.endsWith('.jpg') || name.endsWith('.jpeg')) {
+      return 'image/jpeg';
+    }
+
+    if (name.endsWith('.png')) {
+      return 'image/png';
+    }
+
+    if (name.endsWith('.webp')) {
+      return 'image/webp';
+    }
+
     return null;
   }
+
+  // ============================================================
+  // ERROR LOCALIZATION
+  // ============================================================
 
   String _profileErrorText(Object error) {
     if (error is ApiException) {
       switch (error.code) {
         case 'USERNAME_TAKEN':
-          return _isEnglish
-              ? 'This username is already taken.'
-              : 'Этот никнейм уже занят.';
+          return _t('profileUsernameTaken');
+
         case 'INVALID_NICKNAME':
-          return _isEnglish
-              ? 'Username must be 3–32 characters: lowercase letters, numbers or _.'
-              : 'Никнейм должен содержать 3–32 символа: строчные латинские буквы, цифры и _.';
+          return _t('profileInvalidUsername');
+
         case 'INVALID_DISPLAY_NAME':
-          return _isEnglish
-              ? 'Display name must contain 1–64 characters.'
-              : 'Имя должно содержать от 1 до 64 символов.';
+          return _t('profileInvalidDisplayName');
+
         case 'BIO_TOO_LONG':
-          return _isEnglish
-              ? 'Bio cannot be longer than 500 characters.'
-              : 'Описание не должно превышать 500 символов.';
+          return _t('profileBioTooLong');
+
         case 'UNSUPPORTED_IMAGE_TYPE':
-          return _isEnglish
-              ? 'Use a JPEG, PNG or WebP image.'
-              : 'Подойдёт изображение в формате JPEG, PNG или WebP.';
+          return _t('profileUnsupportedImage');
+
         case 'IMAGE_TOO_LARGE':
-          return _isEnglish
-              ? 'The image is too large. Choose an image under 4 MB.'
-              : 'Изображение слишком большое. Выберите файл до 4 МБ.';
+          return _t('profileImageTooLarge');
+
         case 'INVALID_IMAGE':
-          return _isEnglish
-              ? 'The selected image could not be read.'
-              : 'Не удалось прочитать выбранное изображение.';
+          return _t('profileImageUnreadable');
+
         case 'REQUEST_TIMEOUT':
-          return _isEnglish
-              ? 'The server took too long to respond. Try again.'
-              : 'Сервер слишком долго отвечает. Попробуйте ещё раз.';
+          return _t('profileRequestTimeout');
+
         case 'NETWORK_ERROR':
-          return _isEnglish
-              ? 'Could not connect to the server.'
-              : 'Не удалось подключиться к серверу.';
+          return _t('profileNetworkError');
+
         default:
-          return ApiService.errorMessage(error, english: _isEnglish);
+          return ApiService.errorMessage(
+            error,
+            english: _l10n.locale.languageCode == 'en',
+          );
       }
     }
-    return _isEnglish
-        ? 'Something went wrong. Please try again.'
-        : 'Что-то пошло не так. Попробуйте ещё раз.';
+
+    return _t('profileUnexpectedError');
   }
+
+  // ============================================================
+  // MAIN TAB NAVIGATION
+  // ============================================================
 
   VoidCallback? _navigationCallback(int index) {
     switch (index) {
       case 0:
         return () => MainTabNavigation.goHome(context);
+
       case 1:
         return _openCommunities;
+
       case 2:
         return _openChats;
+
       default:
         return null;
     }
   }
 
   void _openCommunities() {
-    unawaited(MainTabNavigation.switchTo(context, const CommunitiesScreen()));
+    unawaited(
+      MainTabNavigation.switchTo(
+        context,
+        const CommunitiesScreen(),
+      ),
+    );
   }
 
   void _openChats() {
-    unawaited(MainTabNavigation.switchTo(context, const ChatsScreen()));
+    unawaited(
+      MainTabNavigation.switchTo(
+        context,
+        const ChatsScreen(),
+      ),
+    );
   }
+
+  // ============================================================
+  // BOTTOM NAVIGATION
+  // ============================================================
 
   Widget _buildBottomNavigation() {
     final r = Responsive(context);
+
     final items = [
-      _ProfileNavItem(Icons.home_rounded, _t('feedTabFeed')),
-      _ProfileNavItem(Icons.groups_rounded, _t('feedTabCommunities')),
-      _ProfileNavItem(Icons.chat_bubble_outline_rounded, _t('feedTabChats')),
-      _ProfileNavItem(Icons.person_rounded, _t('feedTabProfile')),
+      _ProfileNavItem(
+        Icons.home_rounded,
+        _t('feedTabFeed'),
+      ),
+      _ProfileNavItem(
+        Icons.groups_rounded,
+        _t('feedTabCommunities'),
+      ),
+      _ProfileNavItem(
+        Icons.chat_bubble_outline_rounded,
+        _t('feedTabChats'),
+      ),
+      _ProfileNavItem(
+        Icons.person_rounded,
+        _t('feedTabProfile'),
+      ),
     ];
 
     return Container(
       decoration: BoxDecoration(
         color: _background.withValues(alpha: 0.97),
-        border: Border(top: BorderSide(color: _divider, width: 0.7)),
+        border: Border(
+          top: BorderSide(
+            color: _divider,
+            width: 0.7,
+          ),
+        ),
       ),
-      padding: EdgeInsets.fromLTRB(r.s(8), r.s(7), r.s(8), r.s(7)),
+      padding: EdgeInsets.fromLTRB(
+        r.s(8),
+        r.s(7),
+        r.s(8),
+        r.s(7),
+      ),
       child: Row(
         children: List.generate(items.length, (index) {
           final selected = index == 3;
+
           return Expanded(
             child: AnimatedTap(
               onTap: _navigationCallback(index),
               borderRadius: BorderRadius.circular(16),
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: r.s(3)),
+                padding: EdgeInsets.symmetric(
+                  vertical: r.s(3),
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       items[index].icon,
                       size: r.s(23),
-                      color: selected ? _primaryText : _secondaryText,
+                      color: selected
+                          ? _primaryText
+                          : _secondaryText,
                     ),
                     SizedBox(height: r.s(4)),
                     Text(
                       items[index].label,
                       maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: 'Montserrat',
-                        fontSize: r.s(9.5),
+                        fontSize: r.s(11.5),
                         fontWeight: selected
                             ? FontWeight.w700
                             : FontWeight.w500,
-                        color: selected ? _primaryText : _secondaryText,
+                        color: selected
+                            ? _primaryText
+                            : _secondaryText,
                       ),
                     ),
                     SizedBox(height: r.s(3)),
@@ -1030,6 +1329,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // ============================================================
+  // NOTICE
+  // ============================================================
+
   void _showNotice(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -1037,7 +1340,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         SnackBar(
           content: Text(
             message,
-            style: const TextStyle(fontFamily: 'Montserrat'),
+            style: const TextStyle(
+              fontFamily: 'Montserrat',
+            ),
           ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: _isDark
@@ -1051,24 +1356,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
 class _ProfileNavItem {
   final IconData icon;
   final String label;
-  const _ProfileNavItem(this.icon, this.label);
+
+  const _ProfileNavItem(
+    this.icon,
+    this.label,
+  );
 }
 
+// ============================================================
+// PROFILE EDITOR SHEET
+// ============================================================
+
 class _ProfileEditorSheet extends StatefulWidget {
+  final AppLocalizations l10n;
   final bool isDark;
   final String displayName;
   final String username;
   final String bio;
+
   final Future<void> Function() onPickAvatar;
   final Future<void> Function() onPickCover;
+
   final Future<bool> Function({
     required String displayName,
     required String username,
     required String bio,
-  })
-  onSave;
+  }) onSave;
 
   const _ProfileEditorSheet({
+    required this.l10n,
     required this.isDark,
     required this.displayName,
     required this.username,
@@ -1079,30 +1395,49 @@ class _ProfileEditorSheet extends StatefulWidget {
   });
 
   @override
-  State<_ProfileEditorSheet> createState() => _ProfileEditorSheetState();
+  State<_ProfileEditorSheet> createState() =>
+      _ProfileEditorSheetState();
 }
 
-class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
+class _ProfileEditorSheetState
+    extends State<_ProfileEditorSheet> {
   late final TextEditingController _name;
   late final TextEditingController _username;
   late final TextEditingController _bio;
+
   bool _saving = false;
+
+  String? _validationError;
+
+  String _t(String key) => widget.l10n.text(key);
 
   Color get _background =>
       widget.isDark ? const Color(0xFF19191D) : Colors.white;
+
   Color get _fieldColor =>
       widget.isDark ? const Color(0xFF25252A) : const Color(0xFFF1F1F4);
+
   Color get _primary =>
       widget.isDark ? const Color(0xFFF5F5F7) : const Color(0xFF202027);
+
   Color get _secondary =>
       widget.isDark ? const Color(0xFF96969E) : const Color(0xFF777780);
 
   @override
   void initState() {
     super.initState();
-    _name = TextEditingController(text: widget.displayName);
-    _username = TextEditingController(text: widget.username);
-    _bio = TextEditingController(text: widget.bio);
+
+    _name = TextEditingController(
+      text: widget.displayName,
+    );
+
+    _username = TextEditingController(
+      text: widget.username,
+    );
+
+    _bio = TextEditingController(
+      text: widget.bio,
+    );
   }
 
   @override
@@ -1110,35 +1445,84 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
     _name.dispose();
     _username.dispose();
     _bio.dispose();
+
     super.dispose();
+  }
+
+  void _clearValidationError() {
+    if (_validationError == null) return;
+
+    setState(() {
+      _validationError = null;
+    });
+  }
+
+  void _setValidationError(String key) {
+    setState(() {
+      _validationError = _t(key);
+    });
   }
 
   Future<void> _save() async {
     final displayName = _name.text.trim();
     final username = _username.text.trim().replaceFirst('@', '');
     final bio = _bio.text.trim();
-    if (displayName.isEmpty || displayName.length > 64) return;
-    if (!RegExp(r'^[a-zA-Z0-9_]{3,32}$').hasMatch(username)) return;
-    if (bio.length > 500) return;
 
-    setState(() => _saving = true);
+    if (displayName.isEmpty) {
+      _setValidationError('profileNameRequired');
+      return;
+    }
+
+    if (displayName.length > 64) {
+      _setValidationError('profileNameLengthInvalid');
+      return;
+    }
+
+    if (!RegExp(r'^[a-zA-Z0-9_]{3,32}$').hasMatch(username)) {
+      _setValidationError('profileUsernameInvalid');
+      return;
+    }
+
+    if (bio.length > 500) {
+      _setValidationError('profileBioLengthInvalid');
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _saving = true;
+      _validationError = null;
+    });
+
     final saved = await widget.onSave(
       displayName: displayName,
       username: username,
       bio: bio,
     );
+
     if (!mounted) return;
-    if (saved) Navigator.of(context).pop();
-    setState(() => _saving = false);
+
+    if (saved) {
+      Navigator.of(context).pop();
+      return;
+    }
+
+    setState(() {
+      _saving = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final en = Localizations.localeOf(context).languageCode == 'en';
+    final responsive = Responsive(context);
+
     return Container(
       decoration: BoxDecoration(
         color: _background,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(25),
+        ),
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -1164,7 +1548,7 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
               ),
               const SizedBox(height: 20),
               Text(
-                en ? 'Edit profile' : 'Редактировать профиль',
+                _t('profileEditorTitle'),
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   color: _primary,
@@ -1173,18 +1557,49 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
                 ),
               ),
               const SizedBox(height: 16),
-              _field(_name, en ? 'Display name' : 'Имя', 64),
+
+              _field(
+                _name,
+                _t('profileDisplayNameLabel'),
+                64,
+              ),
               const SizedBox(height: 10),
-              _field(_username, en ? 'Username' : 'Никнейм', 32, prefix: '@'),
+
+              _field(
+                _username,
+                _t('profileUsernameLabel'),
+                32,
+                prefix: '@',
+              ),
               const SizedBox(height: 10),
-              _field(_bio, en ? 'About me' : 'О себе', 500, lines: 4),
+
+              _field(
+                _bio,
+                _t('profileBioLabel'),
+                500,
+                lines: 4,
+              ),
+
+              if (_validationError != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _validationError!,
+                  style: const TextStyle(
+                    fontFamily: 'Montserrat',
+                    color: Color(0xFFE36A78),
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+
               const SizedBox(height: 14),
+
               Row(
                 children: [
                   Expanded(
                     child: _imageButton(
                       Icons.person_outline_rounded,
-                      en ? 'Avatar' : 'Аватар',
+                      _t('profileAvatarButton'),
                       widget.onPickAvatar,
                     ),
                   ),
@@ -1192,20 +1607,24 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
                   Expanded(
                     child: _imageButton(
                       Icons.panorama_outlined,
-                      en ? 'Cover' : 'Обложка',
+                      _t('profileCoverButton'),
                       widget.onPickCover,
                     ),
                   ),
                 ],
               ),
+
               const SizedBox(height: 18),
+
               Row(
                 children: [
                   Expanded(
                     child: TextButton(
-                      onPressed: _saving ? null : () => Navigator.pop(context),
+                      onPressed: _saving
+                          ? null
+                          : () => Navigator.pop(context),
                       child: Text(
-                        en ? 'Cancel' : 'Отмена',
+                        _t('profileCancel'),
                         style: TextStyle(
                           fontFamily: 'Montserrat',
                           color: _secondary,
@@ -1226,16 +1645,20 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(13),
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 13,
+                        ),
                       ),
                       child: _saving
                           ? const SizedBox(
                               width: 17,
                               height: 17,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
                             )
                           : Text(
-                              en ? 'Save' : 'Сохранить',
+                              _t('profileSave'),
                               style: const TextStyle(
                                 fontFamily: 'Montserrat',
                                 fontWeight: FontWeight.w700,
@@ -1265,7 +1688,12 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
       maxLines: lines,
       minLines: lines == 1 ? 1 : 3,
       textCapitalization: TextCapitalization.sentences,
-      style: TextStyle(fontFamily: 'Montserrat', color: _primary, fontSize: 12),
+      onChanged: (_) => _clearValidationError(),
+      style: TextStyle(
+        fontFamily: 'Montserrat',
+        color: _primary,
+        fontSize: 12,
+      ),
       decoration: InputDecoration(
         labelText: label,
         prefixText: prefix,
@@ -1303,7 +1731,10 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
       icon: Icon(icon, size: 17),
       label: Text(
         label,
-        style: const TextStyle(fontFamily: 'Montserrat', fontSize: 11),
+        style: const TextStyle(
+          fontFamily: 'Montserrat',
+          fontSize: 11,
+        ),
       ),
       style: OutlinedButton.styleFrom(
         foregroundColor: _primary,
@@ -1312,8 +1743,13 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
               ? const Color(0xFF38383F)
               : const Color(0xFFE2E2E8),
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        padding: const EdgeInsets.symmetric(
+          vertical: 12,
+          horizontal: 8,
+        ),
       ),
     );
   }
