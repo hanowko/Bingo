@@ -30,7 +30,6 @@ class _ChatsScreenState extends State<ChatsScreen> {
   String _currentUserName = '';
 
   bool _loading = true;
-  bool _socketConnected = false;
 
   String? _error;
 
@@ -71,7 +70,6 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
     _socket?.off('message:new', _handleSocketMessage);
     _socket?.off('connect', _handleSocketConnect);
-    _socket?.off('disconnect', _handleSocketDisconnect);
 
     _socket?.disconnect();
     _socket?.dispose();
@@ -138,44 +136,18 @@ class _ChatsScreenState extends State<ChatsScreen> {
       _socket = socket;
 
       socket.onConnect(_handleSocketConnect);
-      socket.onDisconnect(_handleSocketDisconnect);
       socket.on('message:new', _handleSocketMessage);
-
-      socket.onConnectError((error) {
-        if (!mounted) return;
-
-        setState(() {
-          _socketConnected = false;
-        });
-      });
 
       socket.connect();
     } catch (_) {
       // REST продолжит работать, даже если Socket.IO недоступен.
-      if (mounted) {
-        setState(() {
-          _socketConnected = false;
-        });
-      }
     }
   }
 
   void _handleSocketConnect(dynamic _) {
     if (!mounted) return;
 
-    setState(() {
-      _socketConnected = true;
-    });
-
     _joinAllConversations();
-  }
-
-  void _handleSocketDisconnect(dynamic _) {
-    if (!mounted) return;
-
-    setState(() {
-      _socketConnected = false;
-    });
   }
 
   void _joinAllConversations() {
@@ -184,7 +156,9 @@ class _ChatsScreenState extends State<ChatsScreen> {
     if (socket == null || !socket.connected) return;
 
     for (final conversation in _conversations) {
-      socket.emit('conversation:join', {'conversationId': conversation.id});
+      socket.emit('conversation:join', {
+        'conversationId': conversation.id,
+      });
     }
   }
 
@@ -192,7 +166,9 @@ class _ChatsScreenState extends State<ChatsScreen> {
     if (data is! Map) return;
 
     try {
-      final message = ChatMessage.fromJson(Map<String, dynamic>.from(data));
+      final message = ChatMessage.fromJson(
+        Map<String, dynamic>.from(data),
+      );
 
       if (!mounted || message.id <= 0) return;
 
@@ -290,7 +266,9 @@ class _ChatsScreenState extends State<ChatsScreen> {
     final socket = _socket;
 
     if (socket != null && socket.connected) {
-      socket.emit('conversation:join', {'conversationId': conversation.id});
+      socket.emit('conversation:join', {
+        'conversationId': conversation.id,
+      });
     }
 
     await Navigator.of(context).push<void>(
@@ -316,14 +294,21 @@ class _ChatsScreenState extends State<ChatsScreen> {
       );
     }
 
-    return error.toString();
+    return _t('commonUnexpectedError');
+  }
+
+  String _dialogFallbackName(int id) {
+    return _t('chatsDialogFallback').replaceAll('{id}', id.toString());
   }
 
   void _showNotice(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+        ),
       );
   }
 
@@ -335,13 +320,20 @@ class _ChatsScreenState extends State<ChatsScreen> {
     unawaited(
       MainTabNavigation.switchTo(
         context,
-        ProfileScreen(profile: ProfileData(nickname: _currentUserName)),
+        ProfileScreen(
+          profile: ProfileData(nickname: _currentUserName),
+        ),
       ),
     );
   }
 
   void _openCommunities() {
-    unawaited(MainTabNavigation.switchTo(context, const CommunitiesScreen()));
+    unawaited(
+      MainTabNavigation.switchTo(
+        context,
+        const CommunitiesScreen(),
+      ),
+    );
   }
 
   void _openHome() {
@@ -361,11 +353,15 @@ class _ChatsScreenState extends State<ChatsScreen> {
       backgroundColor: _background,
       body: Stack(
         children: [
-          Positioned.fill(child: BingoBackgroundPattern(isDark: _isDark)),
+          Positioned.fill(
+            child: BingoBackgroundPattern(isDark: _isDark),
+          ),
           Column(
             children: [
               Container(
-                color: _isDark ? const Color(0xFF0D0D10) : Colors.white,
+                color: _isDark
+                    ? const Color(0xFF0D0D10)
+                    : Colors.white,
                 child: SafeArea(
                   bottom: false,
                   child: Column(
@@ -452,38 +448,47 @@ class _ChatsScreenState extends State<ChatsScreen> {
               ),
               Expanded(
                 child: _loading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const Center(
+                        child: CircularProgressIndicator(),
+                      )
                     : _error != null
-                    ? _buildErrorState()
-                    : conversations.isEmpty
-                    ? _buildEmptyState()
-                    : RefreshIndicator(
-                        onRefresh: _loadConversations,
-                        child: ListView.separated(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: EdgeInsets.fromLTRB(
-                            responsive.s(12),
-                            responsive.s(8),
-                            responsive.s(12),
-                            responsive.s(18),
-                          ),
-                          itemCount: conversations.length,
-                          separatorBuilder: (_, __) => Divider(
-                            height: 1,
-                            indent: responsive.s(76),
-                            color: _divider,
-                          ),
-                          itemBuilder: (context, index) {
-                            final conversation = conversations[index];
+                        ? _buildErrorState()
+                        : conversations.isEmpty
+                            ? _buildEmptyState()
+                            : RefreshIndicator(
+                                onRefresh: _loadConversations,
+                                child: ListView.separated(
+                                  physics:
+                                      const AlwaysScrollableScrollPhysics(),
+                                  padding: EdgeInsets.fromLTRB(
+                                    responsive.s(12),
+                                    responsive.s(8),
+                                    responsive.s(12),
+                                    responsive.s(18),
+                                  ),
+                                  itemCount: conversations.length,
+                                  separatorBuilder: (_, __) => Divider(
+                                    height: 1,
+                                    indent: responsive.s(76),
+                                    color: _divider,
+                                  ),
+                                  itemBuilder: (context, index) {
+                                    final conversation =
+                                        conversations[index];
 
-                            return _buildConversationTile(conversation);
-                          },
-                        ),
-                      ),
+                                    return _buildConversationTile(
+                                      conversation,
+                                    );
+                                  },
+                                ),
+                              ),
               ),
               Container(
                 color: _background,
-                child: SafeArea(top: false, child: _buildBottomNavigation()),
+                child: SafeArea(
+                  top: false,
+                  child: _buildBottomNavigation(),
+                ),
               ),
             ],
           ),
@@ -502,7 +507,12 @@ class _ChatsScreenState extends State<ChatsScreen> {
     return Container(
       decoration: BoxDecoration(
         color: _background.withValues(alpha: 0.97),
-        border: Border(top: BorderSide(color: _divider, width: 0.7)),
+        border: Border(
+          top: BorderSide(
+            color: _divider,
+            width: 0.7,
+          ),
+        ),
       ),
       padding: EdgeInsets.fromLTRB(
         responsive.s(8),
@@ -512,14 +522,24 @@ class _ChatsScreenState extends State<ChatsScreen> {
       ),
       child: Row(
         children: [
-          _navItem(Icons.home_rounded, _t('feedTabFeed'), false, _openHome),
+          _navItem(
+            Icons.home_rounded,
+            _t('feedTabFeed'),
+            false,
+            _openHome,
+          ),
           _navItem(
             Icons.groups_rounded,
             _t('feedTabCommunities'),
             false,
             _openCommunities,
           ),
-          _navItem(Icons.chat_bubble_rounded, _t('feedTabChats'), true, () {}),
+          _navItem(
+            Icons.chat_bubble_rounded,
+            _t('feedTabChats'),
+            true,
+            () {},
+          ),
           _navItem(
             Icons.person_outline_rounded,
             _t('feedTabProfile'),
@@ -544,7 +564,9 @@ class _ChatsScreenState extends State<ChatsScreen> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: responsive.s(3)),
+          padding: EdgeInsets.symmetric(
+            vertical: responsive.s(3),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -560,8 +582,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontFamily: 'Montserrat',
-                  fontSize: responsive.s(9.5),
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: responsive.s(11.5),
+                  fontWeight: selected
+                      ? FontWeight.w700
+                      : FontWeight.w500,
                   color: selected ? _primaryText : _secondaryText,
                 ),
               ),
@@ -582,16 +606,22 @@ class _ChatsScreenState extends State<ChatsScreen> {
     );
   }
 
+  // ============================================================
+  // CONVERSATION TILE
+  // ============================================================
+
   Widget _buildConversationTile(ChatConversation conversation) {
     final responsive = Responsive(context);
 
     final name = conversation.peerDisplayName.trim().isEmpty
-        ? 'Диалог #${conversation.id}'
+        ? _dialogFallbackName(conversation.id)
         : conversation.peerDisplayName;
 
     final initials = name.trim().isEmpty
         ? '?'
-        : String.fromCharCode(name.trim().runes.first).toUpperCase();
+        : String.fromCharCode(
+            name.trim().runes.first,
+          ).toUpperCase();
 
     return AnimatedTap(
       onTap: () => _openConversation(conversation),
@@ -608,7 +638,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
               height: responsive.s(54),
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color(0xFF536477),
+                color: Color(0xFF55555C),
               ),
               alignment: Alignment.center,
               child: Text(
@@ -655,7 +685,9 @@ class _ChatsScreenState extends State<ChatsScreen> {
             ),
             SizedBox(width: responsive.s(8)),
             Text(
-              _formatTime(conversation.lastMessageAt ?? conversation.createdAt),
+              _formatTime(
+                conversation.lastMessageAt ?? conversation.createdAt,
+              ),
               style: TextStyle(
                 fontFamily: 'Montserrat',
                 color: _secondaryText,
@@ -668,6 +700,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
     );
   }
 
+  // ============================================================
+  // ERROR STATE
+  // ============================================================
+
   Widget _buildErrorState() {
     return Center(
       child: Padding(
@@ -675,7 +711,11 @@ class _ChatsScreenState extends State<ChatsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded, size: 44, color: _secondaryText),
+            Icon(
+              Icons.cloud_off_rounded,
+              size: 44,
+              color: _secondaryText,
+            ),
             const SizedBox(height: 12),
             Text(
               _t('chatsLoadError'),
@@ -689,7 +729,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
             Text(
               _error ?? '',
               textAlign: TextAlign.center,
-              style: TextStyle(color: _secondaryText, fontSize: 11),
+              style: TextStyle(
+                color: _secondaryText,
+                fontSize: 11,
+              ),
             ),
             const SizedBox(height: 14),
             FilledButton(
@@ -701,6 +744,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
       ),
     );
   }
+
+  // ============================================================
+  // EMPTY STATE
+  // ============================================================
 
   Widget _buildEmptyState() {
     final responsive = Responsive(context);
@@ -750,6 +797,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
   }
 }
 
+// ============================================================
+// USER SEARCH SHEET
+// ============================================================
+
 class _UserSearchSheet extends StatefulWidget {
   final int currentUserId;
   final bool isDark;
@@ -795,6 +846,7 @@ class _UserSearchSheetState extends State<_UserSearchSheet> {
   @override
   void initState() {
     super.initState();
+
     _controller = TextEditingController();
   }
 
@@ -844,8 +896,12 @@ class _UserSearchSheetState extends State<_UserSearchSheet> {
     return Container(
       height: MediaQuery.sizeOf(context).height * 0.78,
       decoration: BoxDecoration(
-        color: widget.isDark ? const Color(0xFF19191D) : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        color: widget.isDark
+            ? const Color(0xFF19191D)
+            : Colors.white,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(24),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -887,7 +943,10 @@ class _UserSearchSheetState extends State<_UserSearchSheet> {
                       controller: _controller,
                       autofocus: true,
                       onSubmitted: (_) => _search(),
-                      style: TextStyle(color: _primaryText, fontSize: 13),
+                      style: TextStyle(
+                        color: _primaryText,
+                        fontSize: 13,
+                      ),
                       decoration: InputDecoration(
                         hintText: widget.searchHint,
                         filled: true,
@@ -909,66 +968,72 @@ class _UserSearchSheetState extends State<_UserSearchSheet> {
               SizedBox(height: responsive.s(12)),
               Expanded(
                 child: _loading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const Center(
+                        child: CircularProgressIndicator(),
+                      )
                     : _error != null
-                    ? Center(
-                        child: Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: _secondaryText),
-                        ),
-                      )
-                    : _users.isEmpty
-                    ? Center(
-                        child: Text(
-                          _hasSearched
-                              ? widget.noResultsText
-                              : widget.emptyText,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: _secondaryText),
-                        ),
-                      )
-                    : ListView.separated(
-                        itemCount: _users.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final user = _users[index];
+                        ? Center(
+                            child: Text(
+                              _error!,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: _secondaryText),
+                            ),
+                          )
+                        : _users.isEmpty
+                            ? Center(
+                                child: Text(
+                                  _hasSearched
+                                      ? widget.noResultsText
+                                      : widget.emptyText,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(color: _secondaryText),
+                                ),
+                              )
+                            : ListView.separated(
+                                itemCount: _users.length,
+                                separatorBuilder: (_, __) =>
+                                    const Divider(height: 1),
+                                itemBuilder: (context, index) {
+                                  final user = _users[index];
 
-                          final initial = user.displayName.isEmpty
-                              ? '?'
-                              : String.fromCharCode(
-                                  user.displayName.runes.first,
-                                ).toUpperCase();
+                                  final initial = user.displayName.isEmpty
+                                      ? '?'
+                                      : String.fromCharCode(
+                                          user.displayName.runes.first,
+                                        ).toUpperCase();
 
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: CircleAvatar(
-                              backgroundColor: const Color(0xFF536477),
-                              child: Text(
-                                initial,
-                                style: const TextStyle(color: Colors.white),
+                                  return ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: CircleAvatar(
+                                      backgroundColor:
+                                          const Color(0xFF55555C),
+                                      child: Text(
+                                        initial,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                    title: Text(
+                                      user.displayName,
+                                      style: TextStyle(
+                                        color: _primaryText,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      '@${user.username}',
+                                      style: TextStyle(
+                                        color: _secondaryText,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                    onTap: () {
+                                      Navigator.of(context).pop(user);
+                                    },
+                                  );
+                                },
                               ),
-                            ),
-                            title: Text(
-                              user.displayName,
-                              style: TextStyle(
-                                color: _primaryText,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: Text(
-                              '@${user.username}',
-                              style: TextStyle(
-                                color: _secondaryText,
-                                fontSize: 11,
-                              ),
-                            ),
-                            onTap: () {
-                              Navigator.of(context).pop(user);
-                            },
-                          );
-                        },
-                      ),
               ),
             ],
           ),
@@ -977,6 +1042,10 @@ class _UserSearchSheetState extends State<_UserSearchSheet> {
     );
   }
 }
+
+// ============================================================
+// CHAT CONVERSATION SCREEN
+// ============================================================
 
 class _ChatConversationScreen extends StatefulWidget {
   final ChatConversation conversation;
@@ -994,7 +1063,8 @@ class _ChatConversationScreen extends StatefulWidget {
       _ChatConversationScreenState();
 }
 
-class _ChatConversationScreenState extends State<_ChatConversationScreen> {
+class _ChatConversationScreenState
+    extends State<_ChatConversationScreen> {
   late final TextEditingController _messageController;
   late final ScrollController _scrollController;
 
@@ -1012,12 +1082,14 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
 
   String _t(String key) => _l10n.text(key);
 
-  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  bool get _isDark =>
+      Theme.of(context).brightness == Brightness.dark;
 
   Color get _background =>
       _isDark ? const Color(0xFF050505) : const Color(0xFFF8F8FC);
 
-  Color get _surface => _isDark ? const Color(0xFF202024) : Colors.white;
+  Color get _surface =>
+      _isDark ? const Color(0xFF202024) : Colors.white;
 
   Color get _primaryText =>
       _isDark ? const Color(0xFFF5F5F7) : const Color(0xFF202027);
@@ -1033,12 +1105,21 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
       );
     }
 
-    return error.toString();
+    return _t('commonUnexpectedError');
   }
 
-  String get _title => widget.conversation.peerDisplayName.isEmpty
-      ? 'Диалог #${widget.conversation.id}'
-      : widget.conversation.peerDisplayName;
+  String get _title {
+    final displayName = widget.conversation.peerDisplayName.trim();
+
+    if (displayName.isNotEmpty) {
+      return displayName;
+    }
+
+    return _t('chatsDialogFallback').replaceAll(
+      '{id}',
+      widget.conversation.id.toString(),
+    );
+  }
 
   @override
   void initState() {
@@ -1080,7 +1161,9 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
 
   Future<void> _loadMessages() async {
     try {
-      final loaded = await ChatApiService.getMessages(widget.conversation.id);
+      final loaded = await ChatApiService.getMessages(
+        widget.conversation.id,
+      );
 
       if (!mounted) return;
 
@@ -1089,7 +1172,8 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
         for (final message in loaded) message.id: message,
       };
 
-      final merged = byId.values.toList()..sort((a, b) => a.id.compareTo(b.id));
+      final merged = byId.values.toList()
+        ..sort((a, b) => a.id.compareTo(b.id));
 
       setState(() {
         _messages = merged;
@@ -1112,9 +1196,12 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
     if (data is! Map) return;
 
     try {
-      final message = ChatMessage.fromJson(Map<String, dynamic>.from(data));
+      final message = ChatMessage.fromJson(
+        Map<String, dynamic>.from(data),
+      );
 
-      if (message.conversationId != widget.conversation.id || message.id <= 0) {
+      if (message.conversationId != widget.conversation.id ||
+          message.id <= 0) {
         return;
       }
 
@@ -1125,12 +1212,14 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
   }
 
   void _insertMessage(ChatMessage message) {
-    if (!mounted || _messages.any((item) => item.id == message.id)) {
+    if (!mounted ||
+        _messages.any((item) => item.id == message.id)) {
       return;
     }
 
     setState(() {
-      _messages = [..._messages, message]..sort((a, b) => a.id.compareTo(b.id));
+      _messages = [..._messages, message]
+        ..sort((a, b) => a.id.compareTo(b.id));
     });
 
     _scrollToBottom();
@@ -1184,7 +1273,9 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
   void _showNotice(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(content: Text(message)),
+      );
   }
 
   @override
@@ -1195,7 +1286,9 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
       backgroundColor: _background,
       resizeToAvoidBottomInset: true,
       appBar: AppBar(
-        backgroundColor: _isDark ? const Color(0xFF0D0D10) : Colors.white,
+        backgroundColor: _isDark
+            ? const Color(0xFF0D0D10)
+            : Colors.white,
         foregroundColor: _primaryText,
         elevation: 0,
         titleSpacing: 0,
@@ -1214,44 +1307,48 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
         children: [
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(
+                    child: CircularProgressIndicator(),
+                  )
                 : _error != null && _messages.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _error!,
-                          style: TextStyle(color: _secondaryText),
-                          textAlign: TextAlign.center,
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _error!,
+                              style: TextStyle(color: _secondaryText),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 10),
+                            TextButton(
+                              onPressed: _loadMessages,
+                              child: Text(_t('chatsRetry')),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 10),
-                        TextButton(
-                          onPressed: _loadMessages,
-                          child: Text(_t('chatsRetry')),
-                        ),
-                      ],
-                    ),
-                  )
-                : _messages.isEmpty
-                ? Center(
-                    child: Text(
-                      _t('chatsStartConversation'),
-                      style: TextStyle(color: _secondaryText),
-                    ),
-                  )
-                : ListView.builder(
-                    controller: _scrollController,
-                    physics: const BouncingScrollPhysics(),
-                    padding: EdgeInsets.all(responsive.s(13)),
-                    itemCount: _messages.length,
-                    itemBuilder: (context, index) {
-                      return _messageBubble(_messages[index]);
-                    },
-                  ),
+                      )
+                    : _messages.isEmpty
+                        ? Center(
+                            child: Text(
+                              _t('chatsStartConversation'),
+                              style: TextStyle(color: _secondaryText),
+                            ),
+                          )
+                        : ListView.builder(
+                            controller: _scrollController,
+                            physics: const BouncingScrollPhysics(),
+                            padding: EdgeInsets.all(responsive.s(13)),
+                            itemCount: _messages.length,
+                            itemBuilder: (context, index) {
+                              return _messageBubble(_messages[index]);
+                            },
+                          ),
           ),
           Container(
-            color: _isDark ? const Color(0xFF0D0D10) : Colors.white,
+            color: _isDark
+                ? const Color(0xFF0D0D10)
+                : Colors.white,
             child: SafeArea(
               top: false,
               child: Padding(
@@ -1268,8 +1365,12 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
                         controller: _messageController,
                         minLines: 1,
                         maxLines: 5,
-                        textCapitalization: TextCapitalization.sentences,
-                        style: TextStyle(color: _primaryText, fontSize: 13),
+                        textCapitalization:
+                            TextCapitalization.sentences,
+                        style: TextStyle(
+                          color: _primaryText,
+                          fontSize: 13,
+                        ),
                         decoration: InputDecoration(
                           hintText: _t('chatsMessageHint'),
                           filled: true,
@@ -1293,7 +1394,9 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
                           ? const SizedBox(
                               width: 17,
                               height: 17,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
                             )
                           : const Icon(Icons.send_rounded),
                     ),
@@ -1311,17 +1414,26 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
     final responsive = Responsive(context);
     final outgoing = message.senderId == widget.currentUserId;
 
+    // Монохромные цвета для исходящих и входящих сообщений.
     final bubbleColor = outgoing
-        ? (_isDark ? const Color(0xFF34313F) : const Color(0xFFE5E3F0))
-        : (_isDark ? const Color(0xFF202024) : Colors.white);
+        ? (_isDark
+            ? const Color(0xFF343438)
+            : const Color(0xFFE7E7EB))
+        : (_isDark
+            ? const Color(0xFF202024)
+            : Colors.white);
 
     return Align(
-      alignment: outgoing ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: outgoing
+          ? Alignment.centerRight
+          : Alignment.centerLeft,
       child: Container(
         constraints: BoxConstraints(
           maxWidth: MediaQuery.sizeOf(context).width * 0.78,
         ),
-        margin: EdgeInsets.only(bottom: responsive.s(8)),
+        margin: EdgeInsets.only(
+          bottom: responsive.s(8),
+        ),
         padding: EdgeInsets.fromLTRB(
           responsive.s(12),
           responsive.s(9),
@@ -1337,7 +1449,9 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
             bottomRight: Radius.circular(outgoing ? 4 : 16),
           ),
           border: Border.all(
-            color: _isDark ? const Color(0xFF303036) : const Color(0xFFE7E7EC),
+            color: _isDark
+                ? const Color(0xFF303036)
+                : const Color(0xFFE7E7EC),
             width: 0.5,
           ),
         ),
@@ -1355,7 +1469,9 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
             ),
             SizedBox(height: responsive.s(4)),
             Text(
-              TimeOfDay.fromDateTime(message.createdAt).format(context),
+              TimeOfDay.fromDateTime(
+                message.createdAt,
+              ).format(context),
               style: TextStyle(
                 fontFamily: 'Montserrat',
                 color: _secondaryText,
@@ -1368,6 +1484,10 @@ class _ChatConversationScreenState extends State<_ChatConversationScreen> {
     );
   }
 }
+
+// ============================================================
+// HELPERS
+// ============================================================
 
 int _intValue(dynamic value) {
   if (value is int) return value;

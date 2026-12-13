@@ -460,7 +460,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           );
                         },
                         child: Image.asset(
-                          'assets/images/maskots/maskot_4.webp',
+                          'assets/images/maskots/maskot_4.png',
                           key: ValueKey('reset-mascot-$_currentStep'),
                           width: compact ? 190 : 230,
                           height: keyboardOpen

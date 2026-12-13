@@ -10,7 +10,6 @@
   "welcomeDescription": "Общайся, делись моментами\nи оставайся на связи",
   "welcomeSwitchLanguage": "Continue in English",
   "welcomeGetStarted": "Начать",
-
   "authTitle": "Вход в Bingo",
   "authWelcomeBack": "С возвращением!",
   "authWelcomeName": "Добро пожаловать, {name}!\nВы почти вошли в аккаунт",
@@ -29,7 +28,6 @@
   "authServerUnavailable": "Проверка входа станет доступна после подключения сервера.",
   "authForgotPassword": "Забыли пароль?",
   "authForgotPasswordDescription": "Восстановите доступ к своему аккаунту",
-
   "registrationTitle": "Регистрация",
   "registrationSubtitle": "Создайте аккаунт в Bingo",
   "registrationNicknameHint": "Никнейм",
@@ -60,7 +58,6 @@
   "registrationEnterCode": "Перейти к вводу кода",
   "registrationConfirmCode": "Подтвердить код",
   "registrationCreateAccount": "Создать аккаунт",
-
   "resetTitle": "Восстановление пароля",
   "resetContactSubtitle": "Укажите почту или номер телефона, привязанные к аккаунту",
   "resetCodeSubtitle": "Введите код подтверждения",
@@ -88,42 +85,18 @@
   "resetChangeContact": "Изменить контактные данные",
   "authFriend": "друг",
   "registrationPasswordTooShort": "Пароль должен содержать минимум 8 символов",
-
   "feedChoose": "Выберите ленту",
   "feedScopeHome": "Главная",
   "feedScopeFollowing": "Подписки",
   "feedScopePopular": "Популярное",
   "feedCreatePostTooltip": "Создать публикацию",
   "feedNotificationsTooltip": "Уведомления",
-
+  "feedEmptyTitle": "Лента пока пуста",
+  "feedEmptyText": "Здесь появятся публикации, когда пользователи начнут делиться ими.",
   "feedStoryMine": "Моя история",
-  "feedStoryAlina": "Алина",
-  "feedStoryAlinaInitial": "А",
-  "feedStoryDanya": "Даня",
-  "feedStoryDanyaInitial": "Д",
-  "feedStoryCat": "Котик",
-  "feedStoryCatInitial": "К",
-  "feedStoryRinat": "Ринат",
-  "feedStoryRinatInitial": "Р",
-  "feedStoryMaria": "Мария",
-  "feedStoryMariaInitial": "М",
   "feedStoryCreateUnavailable": "Создание историй появится в следующем обновлении.",
   "feedStoryPreview": "Просмотр историй будет доступен после подключения серверной части.",
-
-  "feedPostAlinaAuthor": "Алина",
-  "feedPostAlinaInitial": "А",
-  "feedPostAlinaTime": "сегодня в 14:32",
-  "feedPostAlinaText": "Немного косплея в ленту ✨",
-  "feedPostDanyaAuthor": "Даня",
-  "feedPostDanyaInitial": "Д",
-  "feedPostDanyaTime": "сегодня в 13:17",
-  "feedPostDanyaText": "Небольшой привал у костра 🔥",
-  "feedPostRinatAuthor": "Ринат",
-  "feedPostRinatInitial": "Р",
-  "feedPostRinatTime": "вчера в 20:45",
-  "feedPostRinatText": "Иногда для хорошего вечера больше ничего и не нужно.",
   "feedVisibilityPublic": "Публичная публикация — видна всем пользователям",
-
   "feedPostOptions": "Действия с публикацией",
   "feedSave": "Сохранить в закладки",
   "feedRemoveSaved": "Убрать из закладок",
@@ -154,20 +127,17 @@
   "feedTabCommunities": "Сообщества",
   "feedTabChats": "Чаты",
   "feedTabProfile": "Профиль",
-
   "logoutScreenTitle": "Уже уходишь?",
   "logoutScreenSubtitle": "Bingo будет ждать тебя. Ты сможешь вернуться в любой момент.",
   "logoutScreenButton": "Выйти из аккаунта",
   "logoutScreenStay": "Остаться в Bingo",
   "logoutScreenLoading": "Выполняем выход...",
   "logoutScreenError": "Не удалось выйти из аккаунта. Попробуй ещё раз.",
-
   "createPostPageTitle": "Новая публикация",
   "createPostPageHint": "Чем хочешь поделиться?",
   "createPostPagePhoto": "Добавить фотографию",
   "createPostPagePublish": "Опубликовать",
   "createPostPagePhotoUnavailable": "Загрузка фотографий появится после подключения файлового сервиса.",
-
   "chatsTitle": "Bingo",
   "chatsSearchHint": "Поиск чатов",
   "chatsClearSearch": "Очистить поиск",
@@ -188,7 +158,6 @@
   "chatsSavedMessages": "Избранное",
   "chatsSavedPreview": "Фотография",
   "chatsSavedTime": "23:11",
-
   "chatsNameMom": "Мама",
   "chatsNameAlina": "Алина",
   "chatsNameDanya": "Даня",
@@ -197,7 +166,6 @@
   "chatsNameLinterra": "Linterra Chat",
   "chatsNameRinat": "Ринат",
   "chatsNameStickers": "Стикеры",
-
   "chatsPreviewMom": "Я уже дома, скоро буду",
   "chatsPreviewAlina": "Отправила фотографии",
   "chatsPreviewDanya": "Скину тебе позже",
@@ -206,7 +174,6 @@
   "chatsPreviewLinterra": "Продолжение следует",
   "chatsPreviewRinat": "Посмотри, что нашёл",
   "chatsPreviewStickers": "Новый набор стикеров",
-
   "chatsTimeMom": "23:50",
   "chatsTimeAlina": "23:11",
   "chatsTimeDanya": "вчера",
@@ -215,14 +182,12 @@
   "chatsTimeLinterra": "23:51",
   "chatsTimeRinat": "22:15",
   "chatsTimeStickers": "21:35",
-
   "chatsLoadError": "Не удалось загрузить список чатов.",
   "chatsRetry": "Повторить",
   "chatsSearchUsersPrompt": "Введите имя или никнейм, чтобы найти пользователя.",
   "chatsSearchUsersEmpty": "Пользователи не найдены.",
   "chatsMessageTooLong": "Сообщение слишком длинное. Максимум — 5000 символов.",
   "chatsNoSearchResults": "По этому запросу чаты не найдены.",
-
   "profileTitle": "Профиль",
   "profileShareTooltip": "Поделиться профилем",
   "profileSettingsTooltip": "Настройки",
@@ -238,7 +203,6 @@
   "profileEmptyTaggedTitle": "Пока нет отметок",
   "profileEmptyTaggedText": "Здесь появятся публикации, в которых вас отметили.",
   "profileEditorUnavailable": "Редактирование профиля станет доступно после подключения серверной части.",
-
   "communitiesTitle": "Сообщества",
   "communitiesCreateTooltip": "Создать сообщество",
   "communitiesSearchHint": "Поиск сообществ",
@@ -283,5 +247,10 @@
   "communityDescriptionArt": "Рисование, дизайн и творчество.",
   "communityDescriptionMusic": "Музыка, исполнители и новые релизы.",
   "communityDescriptionTechnology": "Технологии, гаджеты и программирование.",
-  "communityDescriptionAnime": "Аниме, манга и японская культура."
+  "communityDescriptionAnime": "Аниме, манга и японская культура.",
+  "commonDefaultUserName": "Пользователь",
+  "commonUnexpectedError": "Произошла непредвиденная ошибка. Попробуйте ещё раз.",
+  "chatsDialogFallback": "Диалог №{id}",
+  "communitiesThousandsSuffix": " тыс.",
+  "communitiesMillionsSuffix": " млн"
 }

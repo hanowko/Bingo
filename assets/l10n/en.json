@@ -10,7 +10,6 @@
   "welcomeDescription": "Communicate, share moments\nand stay connected",
   "welcomeSwitchLanguage": "Продолжить на русском",
   "welcomeGetStarted": "Get started",
-
   "authTitle": "Login to Bingo",
   "authWelcomeBack": "Welcome back!",
   "authWelcomeName": "Welcome, {name}!\nYou're almost signed in",
@@ -29,7 +28,6 @@
   "authServerUnavailable": "Sign-in verification will be available when the server is connected.",
   "authForgotPassword": "Forgot password?",
   "authForgotPasswordDescription": "Recover access to your account",
-
   "registrationTitle": "Registration",
   "registrationSubtitle": "Create your Bingo account",
   "registrationNicknameHint": "Nickname",
@@ -60,7 +58,6 @@
   "registrationEnterCode": "Continue to code",
   "registrationConfirmCode": "Confirm code",
   "registrationCreateAccount": "Create account",
-
   "resetTitle": "Password recovery",
   "resetContactSubtitle": "Enter the email address or phone number linked to your account",
   "resetCodeSubtitle": "Enter the confirmation code",
@@ -88,42 +85,18 @@
   "resetChangeContact": "Change contact details",
   "authFriend": "friend",
   "registrationPasswordTooShort": "Password must contain at least 8 characters",
-
   "feedChoose": "Choose feed",
   "feedScopeHome": "Home",
   "feedScopeFollowing": "Following",
   "feedScopePopular": "Popular",
   "feedCreatePostTooltip": "Create post",
   "feedNotificationsTooltip": "Notifications",
-
+  "feedEmptyTitle": "Nothing here yet",
+  "feedEmptyText": "Posts will appear here when people start sharing.",
   "feedStoryMine": "My story",
-  "feedStoryAlina": "Alina",
-  "feedStoryAlinaInitial": "A",
-  "feedStoryDanya": "Danya",
-  "feedStoryDanyaInitial": "D",
-  "feedStoryCat": "Cat",
-  "feedStoryCatInitial": "C",
-  "feedStoryRinat": "Rinat",
-  "feedStoryRinatInitial": "R",
-  "feedStoryMaria": "Maria",
-  "feedStoryMariaInitial": "M",
   "feedStoryCreateUnavailable": "Story creation will be added in a future update.",
   "feedStoryPreview": "Story viewing will be available after server integration.",
-
-  "feedPostAlinaAuthor": "Alina",
-  "feedPostAlinaInitial": "A",
-  "feedPostAlinaTime": "Today, 14:32",
-  "feedPostAlinaText": "A little cosplay for your feed ✨",
-  "feedPostDanyaAuthor": "Danya",
-  "feedPostDanyaInitial": "D",
-  "feedPostDanyaTime": "Today, 13:17",
-  "feedPostDanyaText": "A short break by the campfire 🔥",
-  "feedPostRinatAuthor": "Rinat",
-  "feedPostRinatInitial": "R",
-  "feedPostRinatTime": "Yesterday, 20:45",
-  "feedPostRinatText": "Sometimes a quiet evening is all you need.",
   "feedVisibilityPublic": "Public post — visible to everyone",
-
   "feedPostOptions": "Post options",
   "feedSave": "Save to bookmarks",
   "feedRemoveSaved": "Remove from bookmarks",
@@ -154,20 +127,17 @@
   "feedTabCommunities": "Communities",
   "feedTabChats": "Chats",
   "feedTabProfile": "Profile",
-
   "logoutScreenTitle": "Leaving already?",
   "logoutScreenSubtitle": "Bingo will be here when you want to come back.",
   "logoutScreenButton": "Log out",
   "logoutScreenStay": "Stay in Bingo",
   "logoutScreenLoading": "Signing out...",
   "logoutScreenError": "Could not log out. Please try again.",
-
   "createPostPageTitle": "New post",
   "createPostPageHint": "What would you like to share?",
   "createPostPagePhoto": "Add a photo",
   "createPostPagePublish": "Publish",
   "createPostPagePhotoUnavailable": "Photo uploads will be available after the file service is connected.",
-
   "chatsTitle": "Bingo",
   "chatsSearchHint": "Search chats",
   "chatsClearSearch": "Clear search",
@@ -188,7 +158,6 @@
   "chatsSavedMessages": "Saved Messages",
   "chatsSavedPreview": "Photo",
   "chatsSavedTime": "23:11",
-
   "chatsNameMom": "Mom",
   "chatsNameAlina": "Alina",
   "chatsNameDanya": "Danya",
@@ -197,7 +166,6 @@
   "chatsNameLinterra": "Linterra Chat",
   "chatsNameRinat": "Rinat",
   "chatsNameStickers": "Stickers",
-
   "chatsPreviewMom": "I'm already home, see you soon",
   "chatsPreviewAlina": "I sent you the photos",
   "chatsPreviewDanya": "I'll send it later",
@@ -206,7 +174,6 @@
   "chatsPreviewLinterra": "To be continued",
   "chatsPreviewRinat": "Look what I found",
   "chatsPreviewStickers": "A new sticker pack",
-
   "chatsTimeMom": "23:50",
   "chatsTimeAlina": "23:11",
   "chatsTimeDanya": "Yesterday",
@@ -215,14 +182,12 @@
   "chatsTimeLinterra": "23:51",
   "chatsTimeRinat": "22:15",
   "chatsTimeStickers": "21:35",
-
   "chatsLoadError": "Could not load your chats.",
   "chatsRetry": "Retry",
   "chatsSearchUsersPrompt": "Enter a name or username to find a user.",
   "chatsSearchUsersEmpty": "No users found.",
   "chatsMessageTooLong": "Message is too long. Maximum length is 5000 characters.",
   "chatsNoSearchResults": "No chats match this search.",
-
   "profileTitle": "Profile",
   "profileShareTooltip": "Share profile",
   "profileSettingsTooltip": "Settings",
@@ -238,7 +203,6 @@
   "profileEmptyTaggedTitle": "No tagged posts yet",
   "profileEmptyTaggedText": "Posts you're tagged in will appear here.",
   "profileEditorUnavailable": "Profile editing will be available after server integration.",
-
   "communitiesTitle": "Communities",
   "communitiesCreateTooltip": "Create community",
   "communitiesSearchHint": "Search communities",
@@ -283,5 +247,10 @@
   "communityDescriptionArt": "Drawing, design and creativity.",
   "communityDescriptionMusic": "Music, artists and new releases.",
   "communityDescriptionTechnology": "Technology, gadgets and programming.",
-  "communityDescriptionAnime": "Anime, manga and Japanese culture."
+  "communityDescriptionAnime": "Anime, manga and Japanese culture.",
+  "commonDefaultUserName": "User",
+  "commonUnexpectedError": "An unexpected error occurred. Please try again.",
+  "chatsDialogFallback": "Chat #{id}",
+  "communitiesThousandsSuffix": "K",
+  "communitiesMillionsSuffix": "M"
 }

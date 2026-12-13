@@ -25,8 +25,8 @@ class FeedScreen extends StatefulWidget {
 class _FeedScreenState extends State<FeedScreen> {
   String _feedScope = 'home';
 
-  late List<_FeedPost> _posts;
-  bool _postsInitialized = false;
+  // Публикации будут поступать из серверной части.
+  final List<_FeedPost> _posts = [];
 
   AppLocalizations get _l10n => AppLocalizations.of(context);
 
@@ -36,8 +36,6 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Color get _background =>
       _isDark ? const Color(0xFF050505) : const Color(0xFFF8F8FC);
-
-  Color get _surface => _isDark ? const Color(0xFF19191D) : Colors.white;
 
   Color get _secondarySurface =>
       _isDark ? const Color(0xFF202024) : const Color(0xFFEFEFF3);
@@ -50,57 +48,6 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Color get _divider =>
       _isDark ? const Color(0xFF29292E) : const Color(0xFFE5E5EA);
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-
-    if (_postsInitialized) return;
-
-    _postsInitialized = true;
-
-    _posts = [
-      _FeedPost(
-        author: _t('feedPostAlinaAuthor'),
-        initials: _t('feedPostAlinaInitial'),
-        time: _t('feedPostAlinaTime'),
-        text: _t('feedPostAlinaText'),
-        likes: 4200,
-        commentsCount: 8,
-        shares: 557,
-        imageAsset: 'assets/images/cosplay_duo.webp',
-        imageAspectRatio: 0.80,
-        avatarColor: const Color(0xFF414B5A),
-        isFromFollowing: true,
-      ),
-      _FeedPost(
-        author: _t('feedPostDanyaAuthor'),
-        initials: _t('feedPostDanyaInitial'),
-        time: _t('feedPostDanyaTime'),
-        text: _t('feedPostDanyaText'),
-        likes: 128,
-        commentsCount: 12,
-        shares: 6,
-        imageAsset: 'assets/images/game_camp.webp',
-        imageAspectRatio: 1.50,
-        avatarColor: const Color(0xFF4A4149),
-        isFromFollowing: false,
-      ),
-      _FeedPost(
-        author: _t('feedPostRinatAuthor'),
-        initials: _t('feedPostRinatInitial'),
-        time: _t('feedPostRinatTime'),
-        text: _t('feedPostRinatText'),
-        likes: 57,
-        commentsCount: 4,
-        shares: 2,
-        imageAsset: null,
-        imageAspectRatio: 1.50,
-        avatarColor: const Color(0xFF3D4A45),
-        isFromFollowing: true,
-      ),
-    ];
-  }
 
   List<_FeedPost> get _visiblePosts {
     final result = _posts.where((post) {
@@ -246,10 +193,62 @@ class _FeedScreenState extends State<FeedScreen> {
   // ============================================================
 
   Widget _buildFeed() {
+    final posts = _visiblePosts;
+
+    if (posts.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: _secondarySurface,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.dynamic_feed_outlined,
+                  size: 31,
+                  color: _secondaryText,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                _t('feedEmptyTitle'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: _primaryText,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _t('feedEmptyText'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 12,
+                  height: 1.5,
+                  color: _secondaryText,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return ListView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 12),
-      children: [for (final post in _visiblePosts) _buildPost(post)],
+      children: [
+        for (final post in posts) _buildPost(post),
+      ],
     );
   }
 
@@ -258,34 +257,6 @@ class _FeedScreenState extends State<FeedScreen> {
   // ============================================================
 
   Widget _buildStories() {
-    final stories = [
-      _StoryData(
-        name: _t('feedStoryAlina'),
-        initials: _t('feedStoryAlinaInitial'),
-        color: const Color(0xFF414B5A),
-      ),
-      _StoryData(
-        name: _t('feedStoryDanya'),
-        initials: _t('feedStoryDanyaInitial'),
-        color: const Color(0xFF4A4149),
-      ),
-      _StoryData(
-        name: _t('feedStoryCat'),
-        initials: _t('feedStoryCatInitial'),
-        color: const Color(0xFF65584A),
-      ),
-      _StoryData(
-        name: _t('feedStoryRinat'),
-        initials: _t('feedStoryRinatInitial'),
-        color: const Color(0xFF3D4A45),
-      ),
-      _StoryData(
-        name: _t('feedStoryMaria'),
-        initials: _t('feedStoryMariaInitial'),
-        color: const Color(0xFF55516A),
-      ),
-    ];
-
     return SizedBox(
       height: 99,
       child: ListView(
@@ -296,21 +267,14 @@ class _FeedScreenState extends State<FeedScreen> {
           _buildStory(
             name: _t('feedStoryMine'),
             initials: _initialOf(widget.nickname),
-            color: const Color(0xFF34343A),
+            color: _isDark
+                ? const Color(0xFF34343A)
+                : const Color(0xFF777780),
             isMine: true,
             onTap: () {
               _showNotice(_t('feedStoryCreateUnavailable'));
             },
           ),
-          for (final story in stories)
-            _buildStory(
-              name: story.name,
-              initials: story.initials,
-              color: story.color,
-              onTap: () {
-                _showNotice(_t('feedStoryPreview'));
-              },
-            ),
         ],
       ),
     );
@@ -401,7 +365,7 @@ class _FeedScreenState extends State<FeedScreen> {
               style: TextStyle(
                 fontFamily: 'Montserrat',
                 color: _primaryText,
-                fontSize: responsive.s(9.5),
+                fontSize: responsive.s(10.5),
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -507,15 +471,15 @@ class _FeedScreenState extends State<FeedScreen> {
             ),
           ),
         ),
-        if (post.imageAsset != null)
+        if (post.imageUrl != null && post.imageUrl!.isNotEmpty)
           Padding(
             padding: EdgeInsets.symmetric(horizontal: responsive.s(14)),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(responsive.s(13)),
               child: AspectRatio(
                 aspectRatio: post.imageAspectRatio,
-                child: Image.asset(
-                  post.imageAsset!,
+                child: Image.network(
+                  post.imageUrl!,
                   width: double.infinity,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
@@ -547,7 +511,7 @@ class _FeedScreenState extends State<FeedScreen> {
                     ? Icons.favorite_rounded
                     : Icons.favorite_border_rounded,
                 label: _formatCount(post.likes),
-                color: post.isLiked ? const Color(0xFFE85B70) : _primaryText,
+                color: _primaryText,
                 onTap: () {
                   setState(() {
                     post.isLiked = !post.isLiked;
@@ -717,9 +681,10 @@ class _FeedScreenState extends State<FeedScreen> {
                     Text(
                       items[index].label,
                       maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: 'Montserrat',
-                        fontSize: responsive.s(9.5),
+                        fontSize: responsive.s(11.5),
                         fontWeight: selected
                             ? FontWeight.w700
                             : FontWeight.w500,
@@ -932,7 +897,7 @@ class _FeedScreenState extends State<FeedScreen> {
           likes: 0,
           commentsCount: 0,
           shares: 0,
-          imageAsset: null,
+          imageUrl: null,
           imageAspectRatio: 1.5,
           avatarColor: const Color(0xFF34343A),
           isFromFollowing: false,
@@ -1080,25 +1045,13 @@ class _NavItem {
   const _NavItem(this.icon, this.label);
 }
 
-class _StoryData {
-  final String name;
-  final String initials;
-  final Color color;
-
-  const _StoryData({
-    required this.name,
-    required this.initials,
-    required this.color,
-  });
-}
-
 class _FeedPost {
   final String author;
   final String initials;
   final String time;
   final String text;
 
-  final String? imageAsset;
+  final String? imageUrl;
   final double imageAspectRatio;
   final Color avatarColor;
 
@@ -1121,7 +1074,7 @@ class _FeedPost {
     required this.likes,
     required this.commentsCount,
     required this.shares,
-    required this.imageAsset,
+    required this.imageUrl,
     required this.imageAspectRatio,
     required this.avatarColor,
     required this.isFromFollowing,
