@@ -8,6 +8,9 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
 
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Bingo needs access to your photo library so you can choose a profile photo or cover.</string>
+
     <key>CFBundleDisplayName</key>
     <string>Bingo</string>
 
