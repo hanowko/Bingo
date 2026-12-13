@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as io;
 
 import 'api_service.dart';
 
@@ -133,7 +133,10 @@ class ChatApiService {
     String path, {
     Map<String, String>? queryParameters,
   }) {
-    return Uri.parse('${ApiService.baseUrl}$path').replace(
+    final baseUrl = ApiService.baseUrl.replaceFirst(RegExp(r'/+$'), '');
+    final normalizedPath = path.startsWith('/') ? path : '/$path';
+
+    return Uri.parse('$baseUrl$normalizedPath').replace(
       queryParameters: queryParameters,
     );
   }
@@ -342,10 +345,10 @@ class ChatApiService {
     );
   }
 
-  static Future<IO.Socket> createSocket() async {
+  static Future<io.Socket> createSocket() async {
     final token = await _requireToken();
 
-    final builder = IO.OptionBuilder()
+    final builder = io.OptionBuilder()
         .setAuth({'token': token})
         .setTimeout(20000)
         .enableReconnection()
@@ -361,7 +364,7 @@ class ChatApiService {
       builder.setTransports(['websocket']);
     }
 
-    return IO.io(
+    return io.io(
       ApiService.baseUrl,
       builder.build(),
     );

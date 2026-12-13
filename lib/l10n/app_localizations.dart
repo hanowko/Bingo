@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -10,17 +9,13 @@ class AppLocalizations {
 
   const AppLocalizations._(this.locale, this._strings);
 
-  static const supportedLocales = <Locale>[
-    Locale('ru'),
-    Locale('en'),
-  ];
+  static const supportedLocales = <Locale>[Locale('ru'), Locale('en')];
 
   static const LocalizationsDelegate<AppLocalizations> delegate =
       _AppLocalizationsDelegate();
 
   static AppLocalizations of(BuildContext context) {
-    final localization =
-        Localizations.of<AppLocalizations>(
+    final localization = Localizations.of<AppLocalizations>(
       context,
       AppLocalizations,
     );
@@ -30,47 +25,34 @@ class AppLocalizations {
     return localization!;
   }
 
-  String text(
-    String key, {
-    Map<String, String> args = const {},
-  }) {
+  String text(String key, {Map<String, String> args = const {}}) {
     var result = _strings[key] ?? key;
 
     for (final entry in args.entries) {
-      result = result.replaceAll(
-        '{${entry.key}}',
-        entry.value,
-      );
+      result = result.replaceAll('{${entry.key}}', entry.value);
     }
 
     return result;
   }
 
   static Future<AppLocalizations> load(Locale locale) async {
-    final languageCode = supportedLocales.any(
-      (supportedLocale) =>
-          supportedLocale.languageCode == locale.languageCode,
-    )
+    final languageCode =
+        supportedLocales.any(
+          (supportedLocale) =>
+              supportedLocale.languageCode == locale.languageCode,
+        )
         ? locale.languageCode
         : 'ru';
 
-    final json = await rootBundle.loadString(
-      'assets/l10n/$languageCode.json',
-    );
+    final json = await rootBundle.loadString('assets/l10n/$languageCode.json');
 
     final decoded = jsonDecode(json) as Map<String, dynamic>;
 
     final strings = decoded.map(
-      (key, value) => MapEntry(
-        key,
-        value.toString(),
-      ),
+      (key, value) => MapEntry(key, value.toString()),
     );
 
-    return AppLocalizations._(
-      Locale(languageCode),
-      strings,
-    );
+    return AppLocalizations._(Locale(languageCode), strings);
   }
 }
 
@@ -81,8 +63,7 @@ class _AppLocalizationsDelegate
   @override
   bool isSupported(Locale locale) {
     return AppLocalizations.supportedLocales.any(
-      (supportedLocale) =>
-          supportedLocale.languageCode == locale.languageCode,
+      (supportedLocale) => supportedLocale.languageCode == locale.languageCode,
     );
   }
 
@@ -92,9 +73,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool shouldReload(
-    _AppLocalizationsDelegate old,
-  ) {
+  bool shouldReload(_AppLocalizationsDelegate old) {
     return false;
   }
 }

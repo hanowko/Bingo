@@ -11,29 +11,20 @@ import '../widgets/inline_field_message.dart';
 class RegistrationScreen extends StatefulWidget {
   final bool isDark;
 
-  const RegistrationScreen({
-    super.key,
-    required this.isDark,
-  });
+  const RegistrationScreen({super.key, required this.isDark});
 
   @override
-  State<RegistrationScreen> createState() =>
-      _RegistrationScreenState();
+  State<RegistrationScreen> createState() => _RegistrationScreenState();
 }
 
-class _RegistrationScreenState
-    extends State<RegistrationScreen> {
-  final TextEditingController _nicknameController =
-      TextEditingController();
+class _RegistrationScreenState extends State<RegistrationScreen> {
+  final TextEditingController _nicknameController = TextEditingController();
 
-  final TextEditingController _contactController =
-      TextEditingController();
+  final TextEditingController _contactController = TextEditingController();
 
-  final TextEditingController _codeController =
-      TextEditingController();
+  final TextEditingController _codeController = TextEditingController();
 
-  final TextEditingController _passwordController =
-      TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
 
   final FocusNode _nicknameFocus = FocusNode();
   final FocusNode _contactFocus = FocusNode();
@@ -55,17 +46,12 @@ class _RegistrationScreenState
 
   Timer? _errorTimer;
 
-  bool get _isEmail =>
-      _contactController.text.trim().contains('@');
+  bool get _isEmail => _contactController.text.trim().contains('@');
 
-  bool get _isEnglish =>
-      Localizations.localeOf(context).languageCode == 'en';
+  bool get _isEnglish => Localizations.localeOf(context).languageCode == 'en';
 
   String _errorText(ApiException error) {
-    return ApiService.errorMessage(
-      error,
-      english: _isEnglish,
-    );
+    return ApiService.errorMessage(error, english: _isEnglish);
   }
 
   int get _activeIndicatorStep {
@@ -138,16 +124,13 @@ class _RegistrationScreenState
       _fieldError = message;
     });
 
-    _errorTimer = Timer(
-      const Duration(seconds: 5),
-      () {
-        if (!mounted) return;
+    _errorTimer = Timer(const Duration(seconds: 5), () {
+      if (!mounted) return;
 
-        setState(() {
-          _fieldError = null;
-        });
-      },
-    );
+      setState(() {
+        _fieldError = null;
+      });
+    });
   }
 
   void _clearFieldError() {
@@ -168,19 +151,15 @@ class _RegistrationScreenState
 
     // Российский номер 79991234567 автоматически становится +79991234567.
     // Дожидаемся 11 цифр, чтобы не испортить email, начинающийся с цифры.
-    if (
-      !current.contains('@') &&
-      !current.startsWith('+') &&
-      digitsOnly.length == 11 &&
-      digitsOnly.startsWith('7')
-    ) {
+    if (!current.contains('@') &&
+        !current.startsWith('+') &&
+        digitsOnly.length == 11 &&
+        digitsOnly.startsWith('7')) {
       final normalized = '+$current';
 
       _contactController.value = TextEditingValue(
         text: normalized,
-        selection: TextSelection.collapsed(
-          offset: normalized.length,
-        ),
+        selection: TextSelection.collapsed(offset: normalized.length),
       );
     }
   }
@@ -225,9 +204,7 @@ class _RegistrationScreenState
     }
 
     if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(nickname)) {
-      _setFieldError(
-        l10n.text('registrationNicknameInvalidError'),
-      );
+      _setFieldError(l10n.text('registrationNicknameInvalidError'));
       return false;
     }
 
@@ -238,28 +215,21 @@ class _RegistrationScreenState
     final value = _contactController.text.trim();
 
     if (value.isEmpty) {
-      _setFieldError(
-        l10n.text('registrationContactRequiredError'),
-      );
+      _setFieldError(l10n.text('registrationContactRequiredError'));
       return false;
     }
 
     if (_isEmail) {
-      final emailPattern =
-          RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+      final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
       if (!emailPattern.hasMatch(value)) {
-        _setFieldError(
-          l10n.text('registrationEmailInvalidError'),
-        );
+        _setFieldError(l10n.text('registrationEmailInvalidError'));
         return false;
       }
     } else {
-      final normalized =
-          value.replaceAll(RegExp(r'[\s()-]'), '');
+      final normalized = value.replaceAll(RegExp(r'[\s()-]'), '');
 
-      if (!RegExp(r'^\+[1-9]\d{7,14}$')
-          .hasMatch(normalized)) {
+      if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(normalized)) {
         _setFieldError(
           _isEnglish
               ? 'Enter a phone number with + and country code.'
@@ -355,9 +325,7 @@ class _RegistrationScreenState
       final code = _codeController.text.trim();
 
       if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-        _setFieldError(
-          l10n.text('registrationCodeLengthError'),
-        );
+        _setFieldError(l10n.text('registrationCodeLengthError'));
         return;
       }
 
@@ -410,9 +378,7 @@ class _RegistrationScreenState
       final password = _passwordController.text;
 
       if (password.length < 8) {
-        _setFieldError(
-          l10n.text('registrationPasswordTooShort'),
-        );
+        _setFieldError(l10n.text('registrationPasswordTooShort'));
         return;
       }
 
@@ -556,9 +522,7 @@ class _RegistrationScreenState
     final l10n = AppLocalizations.of(context);
     final isDark = widget.isDark;
 
-    final background = isDark
-        ? const Color(0xFF050505)
-        : Colors.white;
+    final background = isDark ? const Color(0xFF050505) : Colors.white;
 
     final primaryText = isDark
         ? const Color(0xFFF5F5F5)
@@ -576,9 +540,7 @@ class _RegistrationScreenState
         ? const Color(0xFFF3F3F5)
         : const Color(0xFF303036);
 
-    final buttonText = isDark
-        ? const Color(0xFF252529)
-        : Colors.white;
+    final buttonText = isDark ? const Color(0xFF252529) : Colors.white;
 
     return Scaffold(
       backgroundColor: background,
@@ -593,23 +555,18 @@ class _RegistrationScreenState
 
             final compact = constraints.maxHeight < 700;
 
-            final horizontalPadding =
-                constraints.maxWidth >= 600 ? 48.0 : 24.0;
+            final horizontalPadding = constraints.maxWidth >= 600 ? 48.0 : 24.0;
 
             final buttonHeight = compact ? 54.0 : 58.0;
             final fieldHeight = compact ? 58.0 : 66.0;
             final titleSize = compact ? 27.0 : 30.0;
             final titleGap = compact ? 8.0 : 12.0;
 
-            final bottomKeyboardSpace =
-                keyboardOpen && _currentStep != 2
-                    ? (keyboardHeight - media.viewPadding.bottom)
-                        .clamp(
-                          0.0,
-                          constraints.maxHeight * 0.65,
-                        )
-                        .toDouble()
-                    : 0.0;
+            final bottomKeyboardSpace = keyboardOpen && _currentStep != 2
+                ? (keyboardHeight - media.viewPadding.bottom)
+                      .clamp(0.0, constraints.maxHeight * 0.65)
+                      .toDouble()
+                : 0.0;
 
             return Padding(
               padding: EdgeInsets.symmetric(
@@ -625,9 +582,7 @@ class _RegistrationScreenState
                       onTap: _back,
                       child: Container(
                         height: 40,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 13),
                         decoration: BoxDecoration(
                           color: fieldBackground,
                           borderRadius: BorderRadius.circular(40),
@@ -692,11 +647,7 @@ class _RegistrationScreenState
                           _mascotPath,
                           key: ValueKey(_mascotPath),
                           fit: BoxFit.contain,
-                          errorBuilder: (
-                            context,
-                            error,
-                            stackTrace,
-                          ) {
+                          errorBuilder: (context, error, stackTrace) {
                             return Icon(
                               Icons.chat_bubble_rounded,
                               color: primaryText,
@@ -731,11 +682,9 @@ class _RegistrationScreenState
                       _currentStep == 2
                           ? l10n.text('registrationConfirmSubtitle')
                           : _currentStep == 3
-                              ? l10n.text('registrationCodeStepSubtitle')
-                              : l10n.text('registrationSubtitle'),
-                      key: ValueKey(
-                        'registration_subtitle_$_currentStep',
-                      ),
+                          ? l10n.text('registrationCodeStepSubtitle')
+                          : l10n.text('registrationSubtitle'),
+                      key: ValueKey('registration_subtitle_$_currentStep'),
                       textAlign: TextAlign.center,
                       maxLines: 3,
                       style: TextStyle(
@@ -748,11 +697,7 @@ class _RegistrationScreenState
                     ),
                   ),
 
-                  SizedBox(
-                    height: keyboardOpen
-                        ? 10
-                        : (compact ? 17 : 25),
-                  ),
+                  SizedBox(height: keyboardOpen ? 10 : (compact ? 17 : 25)),
 
                   if (_currentStep != 2)
                     AnimatedSwitcher(
@@ -780,15 +725,14 @@ class _RegistrationScreenState
                         background: fieldBackground,
                         textColor: primaryText,
                         hintColor: secondaryText,
-                        obscureText:
-                            _currentStep == 4 && !_passwordVisible,
+                        obscureText: _currentStep == 4 && !_passwordVisible,
                         keyboardType: _currentStep == 1
                             ? TextInputType.emailAddress
                             : _currentStep == 3
-                                ? TextInputType.number
-                                : _currentStep == 4
-                                    ? TextInputType.visiblePassword
-                                    : TextInputType.text,
+                            ? TextInputType.number
+                            : _currentStep == 4
+                            ? TextInputType.visiblePassword
+                            : TextInputType.text,
                         inputFormatters: _currentStep == 3
                             ? [
                                 FilteringTextInputFormatter.digitsOnly,
@@ -813,8 +757,7 @@ class _RegistrationScreenState
                             ? IconButton(
                                 onPressed: () {
                                   setState(() {
-                                    _passwordVisible =
-                                        !_passwordVisible;
+                                    _passwordVisible = !_passwordVisible;
                                   });
                                 },
                                 icon: Icon(
@@ -860,12 +803,8 @@ class _RegistrationScreenState
                           const SizedBox(height: 14),
                           Text(
                             _isEmail
-                                ? l10n.text(
-                                    'registrationConfirmStopEmail',
-                                  )
-                                : l10n.text(
-                                    'registrationConfirmStopPhone',
-                                  ),
+                                ? l10n.text('registrationConfirmStopEmail')
+                                : l10n.text('registrationConfirmStopPhone'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: 'Montserrat',
@@ -890,11 +829,11 @@ class _RegistrationScreenState
                           Text(
                             _isEnglish
                                 ? _isEmail
-                                    ? 'A 6-digit confirmation code will be sent to this email address.'
-                                    : 'A Telegram message with a 6-digit confirmation code will be sent to this number.'
+                                      ? 'A 6-digit confirmation code will be sent to this email address.'
+                                      : 'A Telegram message with a 6-digit confirmation code will be sent to this number.'
                                 : _isEmail
-                                    ? 'На эту почту будет отправлен код подтверждения из 6 цифр.'
-                                    : 'В Telegram на этот номер будет отправлено сообщение с кодом подтверждения из 6 цифр.',
+                                ? 'На эту почту будет отправлен код подтверждения из 6 цифр.'
+                                : 'В Telegram на этот номер будет отправлено сообщение с кодом подтверждения из 6 цифр.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontFamily: 'Montserrat',
@@ -956,8 +895,8 @@ class _RegistrationScreenState
                       onTap: _isLoading
                           ? () {}
                           : _currentStep == 2
-                              ? _continueAfterConfirmation
-                              : _nextStep,
+                          ? _continueAfterConfirmation
+                          : _nextStep,
                       child: Container(
                         width: double.infinity,
                         height: buttonHeight,
@@ -967,9 +906,7 @@ class _RegistrationScreenState
                           borderRadius: BorderRadius.circular(50),
                           boxShadow: [
                             BoxShadow(
-                              color: buttonBackground.withValues(
-                                alpha: 0.14,
-                              ),
+                              color: buttonBackground.withValues(alpha: 0.14),
                               blurRadius: 16,
                               offset: const Offset(0, 5),
                             ),
@@ -985,22 +922,15 @@ class _RegistrationScreenState
                                 ),
                               )
                             : AnimatedSwitcher(
-                                duration:
-                                    const Duration(milliseconds: 200),
+                                duration: const Duration(milliseconds: 200),
                                 child: Text(
                                   _currentStep == 2
-                                      ? l10n.text(
-                                          'registrationEnterCode',
-                                        )
+                                      ? l10n.text('registrationEnterCode')
                                       : _currentStep == 3
-                                          ? l10n.text(
-                                              'registrationConfirmCode',
-                                            )
-                                          : _currentStep == 4
-                                              ? l10n.text(
-                                                  'registrationCreateAccount',
-                                                )
-                                              : l10n.text('continue'),
+                                      ? l10n.text('registrationConfirmCode')
+                                      : _currentStep == 4
+                                      ? l10n.text('registrationCreateAccount')
+                                      : l10n.text('continue'),
                                   key: ValueKey(_currentStep),
                                   style: TextStyle(
                                     fontFamily: 'Montserrat',
@@ -1034,9 +964,7 @@ class _RegistrationScreenState
                               color: secondaryText,
                             ),
                             children: [
-                              TextSpan(
-                                text: l10n.text('alreadyHaveAccount'),
-                              ),
+                              TextSpan(text: l10n.text('alreadyHaveAccount')),
                               TextSpan(
                                 text: l10n.text('logIn'),
                                 style: TextStyle(
@@ -1172,11 +1100,7 @@ class _RegistrationInputField extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            icon,
-            size: 25,
-            color: textColor,
-          ),
+          Icon(icon, size: 25, color: textColor),
           const SizedBox(width: 15),
           Expanded(
             child: TextField(

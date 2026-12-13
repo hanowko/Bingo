@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -9,8 +8,7 @@ class SessionStore {
 
   static const String _nicknameKey = 'bingo_user_nickname';
 
-  static final ValueNotifier<String?> nickname =
-      ValueNotifier<String?>(null);
+  static final ValueNotifier<String?> nickname = ValueNotifier<String?>(null);
 
   static String? _nicknameFromToken(String token) {
     try {
@@ -19,19 +17,13 @@ class SessionStore {
       if (parts.length != 3) return null;
 
       final payload = jsonDecode(
-        utf8.decode(
-          base64Url.decode(
-            base64Url.normalize(parts[1]),
-          ),
-        ),
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
       );
 
       if (payload is Map) {
-        final value = (
-          payload['username'] ??
-          payload['displayName'] ??
-          ''
-        ).toString().trim();
+        final value = (payload['username'] ?? payload['displayName'] ?? '')
+            .toString()
+            .trim();
 
         if (value.isNotEmpty) return value;
       }
@@ -49,10 +41,7 @@ class SessionStore {
 
     final preferences = await SharedPreferences.getInstance();
 
-    await preferences.setString(
-      _nicknameKey,
-      normalized,
-    );
+    await preferences.setString(_nicknameKey, normalized);
 
     nickname.value = normalized;
   }
@@ -66,11 +55,7 @@ class SessionStore {
     final user = response['user'];
 
     if (user is Map) {
-      name = (
-        user['username'] ??
-        user['displayName'] ??
-        ''
-      ).toString().trim();
+      name = (user['displayName'] ?? user['username'] ?? '').toString().trim();
     }
 
     name ??= _nicknameFromToken(token);
@@ -82,9 +67,7 @@ class SessionStore {
     await saveNickname(name);
   }
 
-  static Future<void> restoreFromToken(
-    String? token,
-  ) async {
+  static Future<void> restoreFromToken(String? token) async {
     if (token == null || token.isEmpty) {
       await clearNickname();
       return;
@@ -101,9 +84,7 @@ class SessionStore {
 
     final tokenName = _nicknameFromToken(token);
 
-    await saveNickname(
-      tokenName ?? 'Пользователь',
-    );
+    await saveNickname(tokenName ?? 'Пользователь');
   }
 
   static Future<void> clearNickname() async {

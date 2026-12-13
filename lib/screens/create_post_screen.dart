@@ -18,35 +18,25 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   bool _showPhotoMessage = false;
 
-  AppLocalizations get _l10n =>
-      AppLocalizations.of(context);
+  AppLocalizations get _l10n => AppLocalizations.of(context);
 
-  bool get _isDark =>
-      Theme.of(context).brightness == Brightness.dark;
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
-  Color get _background => _isDark
-      ? const Color(0xFF050505)
-      : Colors.white;
+  Color get _background => _isDark ? const Color(0xFF050505) : Colors.white;
 
-  Color get _primaryText => _isDark
-      ? const Color(0xFFF5F5F7)
-      : const Color(0xFF29292E);
+  Color get _primaryText =>
+      _isDark ? const Color(0xFFF5F5F7) : const Color(0xFF29292E);
 
-  Color get _secondaryText => _isDark
-      ? const Color(0xFFAAAAAF)
-      : const Color(0xFF777780);
+  Color get _secondaryText =>
+      _isDark ? const Color(0xFFAAAAAF) : const Color(0xFF777780);
 
-  Color get _fieldBackground => _isDark
-      ? const Color(0xFF202023)
-      : const Color(0xFFF0EFF4);
+  Color get _fieldBackground =>
+      _isDark ? const Color(0xFF202023) : const Color(0xFFF0EFF4);
 
-  Color get _buttonBackground => _isDark
-      ? const Color(0xFFF3F3F5)
-      : const Color(0xFF303036);
+  Color get _buttonBackground =>
+      _isDark ? const Color(0xFFF3F3F5) : const Color(0xFF303036);
 
-  Color get _buttonText => _isDark
-      ? const Color(0xFF252529)
-      : Colors.white;
+  Color get _buttonText => _isDark ? const Color(0xFF252529) : Colors.white;
 
   @override
   void initState() {
@@ -101,9 +91,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   borderRadius: BorderRadius.circular(40),
                   child: Container(
                     height: responsive.s(40),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: responsive.s(13),
-                    ),
+                    padding: EdgeInsets.symmetric(horizontal: responsive.s(13)),
                     decoration: BoxDecoration(
                       color: _fieldBackground,
                       borderRadius: BorderRadius.circular(40),
@@ -160,8 +148,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         autofocus: true,
                         minLines: 5,
                         maxLines: 12,
-                        textCapitalization:
-                            TextCapitalization.sentences,
+                        textCapitalization: TextCapitalization.sentences,
                         style: TextStyle(
                           fontFamily: 'Montserrat',
                           fontSize: responsive.s(14),
@@ -169,9 +156,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           color: _primaryText,
                         ),
                         decoration: InputDecoration(
-                          hintText: _l10n.text(
-                            'createPostPageHint',
-                          ),
+                          hintText: _l10n.text('createPostPageHint'),
                           hintStyle: TextStyle(
                             fontFamily: 'Montserrat',
                             fontSize: responsive.s(14),
@@ -179,9 +164,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ),
                           filled: true,
                           fillColor: _fieldBackground,
-                          contentPadding: EdgeInsets.all(
-                            responsive.s(17),
-                          ),
+                          contentPadding: EdgeInsets.all(responsive.s(17)),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(
                               responsive.s(20),
@@ -199,9 +182,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               responsive.s(20),
                             ),
                             borderSide: BorderSide(
-                              color: _secondaryText.withValues(
-                                alpha: 0.5,
-                              ),
+                              color: _secondaryText.withValues(alpha: 0.5),
                             ),
                           ),
                         ),
@@ -235,13 +216,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     size: responsive.s(19),
                                     color: _primaryText,
                                   ),
-                                  SizedBox(
-                                    width: responsive.s(7),
-                                  ),
+                                  SizedBox(width: responsive.s(7)),
                                   Text(
-                                    _l10n.text(
-                                      'createPostPagePhoto',
-                                    ),
+                                    _l10n.text('createPostPagePhoto'),
                                     style: TextStyle(
                                       fontFamily: 'Montserrat',
                                       color: _primaryText,
@@ -258,9 +235,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
                       if (_showPhotoMessage)
                         InlineFieldMessage(
-                          helper: _l10n.text(
-                            'createPostPagePhotoUnavailable',
-                          ),
+                          helper: _l10n.text('createPostPagePhotoUnavailable'),
                         ),
                     ],
                   ),

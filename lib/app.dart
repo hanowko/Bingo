@@ -19,8 +19,7 @@ class BingoApp extends StatefulWidget {
 }
 
 class _BingoAppState extends State<BingoApp> {
-  final GlobalKey<NavigatorState> _navigatorKey =
-      GlobalKey<NavigatorState>();
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
   static const String _themeKey = 'bingo_theme_mode';
   static const String _localeKey = 'bingo_locale';
@@ -35,9 +34,7 @@ class _BingoAppState extends State<BingoApp> {
   void initState() {
     super.initState();
 
-    SessionStore.nickname.addListener(
-      _handleSessionChanged,
-    );
+    SessionStore.nickname.addListener(_handleSessionChanged);
 
     _restoreSession();
   }
@@ -45,14 +42,11 @@ class _BingoAppState extends State<BingoApp> {
   Future<void> _restoreSession() async {
     // Restore UI preferences independently of authentication.
     try {
-      final preferences =
-          await SharedPreferences.getInstance();
+      final preferences = await SharedPreferences.getInstance();
 
-      final savedTheme =
-          preferences.getString(_themeKey);
+      final savedTheme = preferences.getString(_themeKey);
 
-      final savedLocale =
-          preferences.getString(_localeKey);
+      final savedLocale = preferences.getString(_localeKey);
 
       if (savedTheme == 'light') {
         _themeMode = ThemeMode.light;
@@ -80,27 +74,20 @@ class _BingoAppState extends State<BingoApp> {
         try {
           // A locally stored token does not prove that the
           // session is still valid. Ask the backend.
-          final response =
-              await ApiService.getCurrentUser();
+          final response = await ApiService.getCurrentUser();
 
           final user = response['user'];
 
           if (user is! Map) {
-            throw const ApiException(
-              'INVALID_SERVER_RESPONSE',
-            );
+            throw const ApiException('INVALID_SERVER_RESPONSE');
           }
 
-          final nickname = (
-            user['displayName'] ??
-            user['username'] ??
-            ''
-          ).toString().trim();
+          final nickname = (user['displayName'] ?? user['username'] ?? '')
+              .toString()
+              .trim();
 
           if (nickname.isEmpty) {
-            throw const ApiException(
-              'INVALID_SERVER_RESPONSE',
-            );
+            throw const ApiException('INVALID_SERVER_RESPONSE');
           }
 
           await SessionStore.saveNickname(nickname);
@@ -137,13 +124,9 @@ class _BingoAppState extends State<BingoApp> {
     });
   }
 
-  Future<void> _savePreference(
-    String key,
-    String value,
-  ) async {
+  Future<void> _savePreference(String key, String value) async {
     try {
-      final preferences =
-          await SharedPreferences.getInstance();
+      final preferences = await SharedPreferences.getInstance();
 
       await preferences.setString(key, value);
     } catch (_) {
@@ -173,16 +156,12 @@ class _BingoAppState extends State<BingoApp> {
 
       if (newNickname != null && newNickname.isNotEmpty) {
         navigator.pushAndRemoveUntil<void>(
-          MaterialPageRoute<void>(
-            builder: (_) => _homeScreen(newNickname),
-          ),
+          MaterialPageRoute<void>(builder: (_) => _homeScreen(newNickname)),
           (route) => false,
         );
       } else {
         navigator.pushAndRemoveUntil<void>(
-          MaterialPageRoute<void>(
-            builder: (_) => _welcomeScreen(),
-          ),
+          MaterialPageRoute<void>(builder: (_) => _welcomeScreen()),
           (route) => false,
         );
       }
@@ -191,32 +170,18 @@ class _BingoAppState extends State<BingoApp> {
 
   void _toggleTheme(bool isDark) {
     setState(() {
-      _themeMode = isDark
-          ? ThemeMode.dark
-          : ThemeMode.light;
+      _themeMode = isDark ? ThemeMode.dark : ThemeMode.light;
     });
 
-    unawaited(
-      _savePreference(
-        _themeKey,
-        isDark ? 'dark' : 'light',
-      ),
-    );
+    unawaited(_savePreference(_themeKey, isDark ? 'dark' : 'light'));
   }
 
   void _toggleLanguage(bool isEnglish) {
     setState(() {
-      _locale = isEnglish
-          ? const Locale('en')
-          : const Locale('ru');
+      _locale = isEnglish ? const Locale('en') : const Locale('ru');
     });
 
-    unawaited(
-      _savePreference(
-        _localeKey,
-        isEnglish ? 'en' : 'ru',
-      ),
-    );
+    unawaited(_savePreference(_localeKey, isEnglish ? 'en' : 'ru'));
   }
 
   WelcomeScreen _welcomeScreen() {
@@ -228,17 +193,12 @@ class _BingoAppState extends State<BingoApp> {
   }
 
   FeedScreen _homeScreen(String nickname) {
-    return FeedScreen(
-      nickname: nickname,
-      onLogout: ApiService.clearToken,
-    );
+    return FeedScreen(nickname: nickname, onLogout: ApiService.clearToken);
   }
 
   @override
   void dispose() {
-    SessionStore.nickname.removeListener(
-      _handleSessionChanged,
-    );
+    SessionStore.nickname.removeListener(_handleSessionChanged);
 
     super.dispose();
   }
@@ -266,14 +226,10 @@ class _BingoAppState extends State<BingoApp> {
       ],
 
       home: !_sessionReady
-          ? const Scaffold(
-              body: Center(
-                child: CircularProgressIndicator(),
-              ),
-            )
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : _activeNickname != null
-              ? _homeScreen(_activeNickname!)
-              : _welcomeScreen(),
+          ? _homeScreen(_activeNickname!)
+          : _welcomeScreen(),
     );
   }
 }

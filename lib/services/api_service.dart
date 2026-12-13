@@ -27,8 +27,7 @@ class ApiService {
   static const String _tokenKey = 'bingo_auth_token';
   static const Duration _timeout = Duration(seconds: 20);
 
-  static const FlutterSecureStorage _secureStorage =
-      FlutterSecureStorage();
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
   static final http.Client _client = http.Client();
 
@@ -40,9 +39,7 @@ class ApiService {
     return Uri.parse('$normalizedBase$path');
   }
 
-  static Map<String, dynamic> _decodeResponse(
-    http.Response response,
-  ) {
+  static Map<String, dynamic> _decodeResponse(http.Response response) {
     if (response.body.isEmpty) {
       return <String, dynamic>{};
     }
@@ -56,10 +53,7 @@ class ApiService {
     return Map<String, dynamic>.from(decoded);
   }
 
-  static String _serverError(
-    Map<String, dynamic> data,
-    int statusCode,
-  ) {
+  static String _serverError(Map<String, dynamic> data, int statusCode) {
     return (data['error'] ?? 'HTTP_$statusCode').toString();
   }
 
@@ -96,12 +90,8 @@ class ApiService {
 
       final data = _decodeResponse(response);
 
-      if (response.statusCode < 200 ||
-          response.statusCode >= 300) {
-        final code = _serverError(
-          data,
-          response.statusCode,
-        );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final code = _serverError(data, response.statusCode);
 
         if (_isAuthenticationError(code)) {
           await _clearTokenAfterRevocation();
@@ -141,12 +131,8 @@ class ApiService {
 
       final data = _decodeResponse(response);
 
-      if (response.statusCode < 200 ||
-          response.statusCode >= 300) {
-        final code = _serverError(
-          data,
-          response.statusCode,
-        );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final code = _serverError(data, response.statusCode);
 
         if (_isAuthenticationError(code)) {
           await _clearTokenAfterRevocation();
@@ -184,18 +170,13 @@ class ApiService {
     }
 
     if (trimmed.startsWith('+')) {
-      return trimmed.replaceAll(
-        RegExp(r'[\s()-]'),
-        '',
-      );
+      return trimmed.replaceAll(RegExp(r'[\s()-]'), '');
     }
 
     return trimmed;
   }
 
-  static Future<void> _saveToken(
-    Map<String, dynamic> response,
-  ) async {
+  static Future<void> _saveToken(Map<String, dynamic> response) async {
     final dynamic rawToken = response['token'];
 
     if (rawToken is! String || rawToken.trim().isEmpty) {
@@ -205,10 +186,7 @@ class ApiService {
     final token = rawToken.trim();
 
     try {
-      await _secureStorage.write(
-        key: _tokenKey,
-        value: token,
-      );
+      await _secureStorage.write(key: _tokenKey, value: token);
     } catch (_) {
       throw const ApiException('SECURE_STORAGE_UNAVAILABLE');
     }
@@ -222,10 +200,7 @@ class ApiService {
       // Защищённая копия уже записана.
     }
 
-    await SessionStore.saveFromAuthResponse(
-      response,
-      token,
-    );
+    await SessionStore.saveFromAuthResponse(response, token);
   }
 
   /// Получает токен из защищённого хранилища.
@@ -255,10 +230,7 @@ class ApiService {
       }
 
       try {
-        await _secureStorage.write(
-          key: _tokenKey,
-          value: legacyToken,
-        );
+        await _secureStorage.write(key: _tokenKey, value: legacyToken);
       } catch (_) {
         throw const ApiException('SECURE_STORAGE_UNAVAILABLE');
       }
@@ -306,13 +278,10 @@ class ApiService {
     required String nickname,
     required String contact,
   }) async {
-    await _post(
-      '/api/auth/register/start',
-      {
-        'nickname': nickname.trim().toLowerCase(),
-        'contact': _normalizeContact(contact),
-      },
-    );
+    await _post('/api/auth/register/start', {
+      'nickname': nickname.trim().toLowerCase(),
+      'contact': _normalizeContact(contact),
+    });
   }
 
   /// Проверка кода регистрации.
@@ -321,14 +290,11 @@ class ApiService {
     required String contact,
     required String code,
   }) async {
-    final response = await _post(
-      '/api/auth/register/verify',
-      {
-        'nickname': nickname.trim().toLowerCase(),
-        'contact': _normalizeContact(contact),
-        'code': code.trim(),
-      },
-    );
+    final response = await _post('/api/auth/register/verify', {
+      'nickname': nickname.trim().toLowerCase(),
+      'contact': _normalizeContact(contact),
+      'code': code.trim(),
+    });
 
     final dynamic token = response['verificationToken'];
 
@@ -344,13 +310,10 @@ class ApiService {
     required String verificationToken,
     required String password,
   }) async {
-    final response = await _post(
-      '/api/auth/register/complete',
-      {
-        'verificationToken': verificationToken,
-        'password': password,
-      },
-    );
+    final response = await _post('/api/auth/register/complete', {
+      'verificationToken': verificationToken,
+      'password': password,
+    });
 
     await _saveToken(response);
   }
@@ -360,13 +323,10 @@ class ApiService {
     required String identifier,
     required String password,
   }) async {
-    final response = await _post(
-      '/api/auth/login',
-      {
-        'identifier': _normalizeContact(identifier),
-        'password': password,
-      },
-    );
+    final response = await _post('/api/auth/login', {
+      'identifier': _normalizeContact(identifier),
+      'password': password,
+    });
 
     await _saveToken(response);
   }
@@ -388,15 +348,10 @@ class ApiService {
   }
 
   /// Начало восстановления пароля.
-  static Future<void> startPasswordReset({
-    required String contact,
-  }) async {
-    await _post(
-      '/api/auth/password/reset/start',
-      {
-        'contact': _normalizeContact(contact),
-      },
-    );
+  static Future<void> startPasswordReset({required String contact}) async {
+    await _post('/api/auth/password/reset/start', {
+      'contact': _normalizeContact(contact),
+    });
   }
 
   /// Проверка кода восстановления.
@@ -404,13 +359,10 @@ class ApiService {
     required String contact,
     required String code,
   }) async {
-    final response = await _post(
-      '/api/auth/password/reset/verify',
-      {
-        'contact': _normalizeContact(contact),
-        'code': code.trim(),
-      },
-    );
+    final response = await _post('/api/auth/password/reset/verify', {
+      'contact': _normalizeContact(contact),
+      'code': code.trim(),
+    });
 
     final dynamic token = response['verificationToken'];
 
@@ -426,13 +378,10 @@ class ApiService {
     required String verificationToken,
     required String password,
   }) async {
-    await _post(
-      '/api/auth/password/reset/complete',
-      {
-        'verificationToken': verificationToken,
-        'password': password,
-      },
-    );
+    await _post('/api/auth/password/reset/complete', {
+      'verificationToken': verificationToken,
+      'password': password,
+    });
   }
 
   /// Получение данных текущего пользователя.
@@ -443,17 +392,11 @@ class ApiService {
       throw const ApiException('AUTH_REQUIRED');
     }
 
-    return _get(
-      '/api/users/me',
-      token: token,
-    );
+    return _get('/api/users/me', token: token);
   }
 
   /// Перевод кодов backend в сообщения приложения.
-  static String errorMessage(
-    ApiException error, {
-    required bool english,
-  }) {
+  static String errorMessage(ApiException error, {required bool english}) {
     final en = english;
 
     switch (error.code) {

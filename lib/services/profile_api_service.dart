@@ -97,9 +97,7 @@ class ProfileApiService {
     }
   }
 
-  static Map<String, dynamic> _userFromResponse(
-    Map<String, dynamic> response,
-  ) {
+  static Map<String, dynamic> _userFromResponse(Map<String, dynamic> response) {
     final dynamic rawUser = response['user'] ?? response;
 
     if (rawUser is! Map) {
@@ -151,11 +149,7 @@ class ProfileApiService {
       throw const ApiException('INVALID_IMAGE');
     }
 
-    if (!const {
-      'image/jpeg',
-      'image/png',
-      'image/webp',
-    }.contains(mimeType)) {
+    if (!const {'image/jpeg', 'image/png', 'image/webp'}.contains(mimeType)) {
       throw const ApiException('UNSUPPORTED_IMAGE_TYPE');
     }
 

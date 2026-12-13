@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class Responsive {
@@ -13,8 +12,7 @@ class Responsive {
   double get height => size.height;
 
   // Масштабирование относительно базовой ширины 390 dp.
-  double get scale =>
-      (width / 390).clamp(0.85, 1.15).toDouble();
+  double get scale => (width / 390).clamp(0.85, 1.15).toDouble();
 
   // Масштабирование размеров элементов.
   double s(double value) => value * scale;

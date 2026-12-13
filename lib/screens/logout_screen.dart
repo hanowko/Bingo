@@ -8,10 +8,7 @@ import '../widgets/inline_field_message.dart';
 class LogoutScreen extends StatefulWidget {
   final Future<void> Function() onLogout;
 
-  const LogoutScreen({
-    super.key,
-    required this.onLogout,
-  });
+  const LogoutScreen({super.key, required this.onLogout});
 
   @override
   State<LogoutScreen> createState() => _LogoutScreenState();
@@ -21,35 +18,25 @@ class _LogoutScreenState extends State<LogoutScreen> {
   bool _isLoading = false;
   String? _error;
 
-  AppLocalizations get _l10n =>
-      AppLocalizations.of(context);
+  AppLocalizations get _l10n => AppLocalizations.of(context);
 
-  bool get _isDark =>
-      Theme.of(context).brightness == Brightness.dark;
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
-  Color get _background => _isDark
-      ? const Color(0xFF050505)
-      : Colors.white;
+  Color get _background => _isDark ? const Color(0xFF050505) : Colors.white;
 
-  Color get _primaryText => _isDark
-      ? const Color(0xFFF5F5F7)
-      : const Color(0xFF29292E);
+  Color get _primaryText =>
+      _isDark ? const Color(0xFFF5F5F7) : const Color(0xFF29292E);
 
-  Color get _secondaryText => _isDark
-      ? const Color(0xFFAAAAAF)
-      : const Color(0xFF777780);
+  Color get _secondaryText =>
+      _isDark ? const Color(0xFFAAAAAF) : const Color(0xFF777780);
 
-  Color get _fieldBackground => _isDark
-      ? const Color(0xFF202023)
-      : const Color(0xFFF0EFF4);
+  Color get _fieldBackground =>
+      _isDark ? const Color(0xFF202023) : const Color(0xFFF0EFF4);
 
-  Color get _buttonBackground => _isDark
-      ? const Color(0xFFF3F3F5)
-      : const Color(0xFF303036);
+  Color get _buttonBackground =>
+      _isDark ? const Color(0xFFF3F3F5) : const Color(0xFF303036);
 
-  Color get _buttonText => _isDark
-      ? const Color(0xFF252529)
-      : Colors.white;
+  Color get _buttonText => _isDark ? const Color(0xFF252529) : Colors.white;
 
   void _back() {
     if (_isLoading) return;
@@ -151,18 +138,11 @@ class _LogoutScreenState extends State<LogoutScreen> {
                         SizedBox(
                           height: imageHeight,
                           child: Transform.translate(
-                            offset: Offset(
-                              0,
-                              -responsive.s(45),
-                            ),
+                            offset: Offset(0, -responsive.s(45)),
                             child: Image.asset(
                               'assets/images/maskots/maskot_7.png',
                               fit: BoxFit.contain,
-                              errorBuilder: (
-                                context,
-                                error,
-                                stackTrace,
-                              ) {
+                              errorBuilder: (context, error, stackTrace) {
                                 return Icon(
                                   Icons.sentiment_dissatisfied_rounded,
                                   size: responsive.s(85),
@@ -173,9 +153,7 @@ class _LogoutScreenState extends State<LogoutScreen> {
                           ),
                         ),
 
-                        SizedBox(
-                          height: responsive.s(12),
-                        ),
+                        SizedBox(height: responsive.s(12)),
 
                         Text(
                           _l10n.text('logoutScreenTitle'),
@@ -188,9 +166,7 @@ class _LogoutScreenState extends State<LogoutScreen> {
                           ),
                         ),
 
-                        SizedBox(
-                          height: responsive.s(12),
-                        ),
+                        SizedBox(height: responsive.s(12)),
 
                         Text(
                           _l10n.text('logoutScreenSubtitle'),

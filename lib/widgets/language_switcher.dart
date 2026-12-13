@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class LanguageSwitcher extends StatelessWidget {
@@ -53,14 +52,9 @@ class LanguageSwitcher extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 13,
-          vertical: 8,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
-          color: selected
-              ? colorScheme.primary
-              : Colors.transparent,
+          color: selected ? colorScheme.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(24),
         ),
         child: Text(
@@ -69,9 +63,7 @@ class LanguageSwitcher extends StatelessWidget {
             fontFamily: 'Montserrat',
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: selected
-                ? colorScheme.onPrimary
-                : colorScheme.onSurface,
+            color: selected ? colorScheme.onPrimary : colorScheme.onSurface,
           ),
         ),
       ),

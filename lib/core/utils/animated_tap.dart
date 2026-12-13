@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -53,12 +52,8 @@ class _AnimatedTapState extends State<AnimatedTap> {
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown: widget.onTap == null
-          ? null
-          : (_) => _setPressed(true),
-      onTapUp: widget.onTap == null
-          ? null
-          : (_) => _setPressed(false),
+      onTapDown: widget.onTap == null ? null : (_) => _setPressed(true),
+      onTapUp: widget.onTap == null ? null : (_) => _setPressed(false),
       onTapCancel: () => _setPressed(false),
       onTap: _handleTap,
       child: AnimatedScale(

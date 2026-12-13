@@ -50,11 +50,7 @@ class ProfilePost {
   final String imageUrl;
   final String? caption;
 
-  const ProfilePost({
-    required this.id,
-    required this.imageUrl,
-    this.caption,
-  });
+  const ProfilePost({required this.id, required this.imageUrl, this.caption});
 }
 
 class ProfileScreen extends StatefulWidget {
@@ -78,24 +74,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
   bool get _isEnglish => _l10n.locale.languageCode == 'en';
 
-  Color get _background => _isDark
-      ? const Color(0xFF050505)
-      : const Color(0xFFF8F8FC);
-  Color get _surface => _isDark
-      ? const Color(0xFF19191D)
-      : Colors.white;
-  Color get _secondarySurface => _isDark
-      ? const Color(0xFF25252A)
-      : const Color(0xFFF0F0F4);
-  Color get _primaryText => _isDark
-      ? const Color(0xFFF5F5F7)
-      : const Color(0xFF202027);
-  Color get _secondaryText => _isDark
-      ? const Color(0xFF96969E)
-      : const Color(0xFF777780);
-  Color get _divider => _isDark
-      ? const Color(0xFF29292E)
-      : const Color(0xFFE5E5EA);
+  Color get _background =>
+      _isDark ? const Color(0xFF050505) : const Color(0xFFF8F8FC);
+  Color get _surface => _isDark ? const Color(0xFF19191D) : Colors.white;
+  Color get _secondarySurface =>
+      _isDark ? const Color(0xFF25252A) : const Color(0xFFF0F0F4);
+  Color get _primaryText =>
+      _isDark ? const Color(0xFFF5F5F7) : const Color(0xFF202027);
+  Color get _secondaryText =>
+      _isDark ? const Color(0xFF96969E) : const Color(0xFF777780);
+  Color get _divider =>
+      _isDark ? const Color(0xFF29292E) : const Color(0xFFE5E5EA);
 
   List<ProfilePost> get _visiblePosts =>
       _showTagged ? _profile.taggedPosts : _profile.posts;
@@ -190,8 +179,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: SizedBox(
               width: r.s(43),
               height: r.s(43),
-              child: Icon(Icons.arrow_back_rounded,
-                  color: _primaryText, size: r.s(22)),
+              child: Icon(
+                Icons.arrow_back_rounded,
+                color: _primaryText,
+                size: r.s(22),
+              ),
             ),
           ),
           Expanded(
@@ -328,16 +320,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 SizedBox(width: r.s(5)),
                 Tooltip(
                   message: _t('profileVerifiedTooltip'),
-                  child: Icon(Icons.verified_rounded,
-                      color: const Color(0xFF4798E8), size: r.s(18)),
+                  child: Icon(
+                    Icons.verified_rounded,
+                    color: const Color(0xFF4798E8),
+                    size: r.s(18),
+                  ),
                 ),
               ],
               if (_profile.isDeveloper) ...[
                 SizedBox(width: r.s(5)),
                 Tooltip(
                   message: _isEnglish ? 'Bingo developer' : 'Разработчик Bingo',
-                  child: Icon(Icons.verified_rounded,
-                      color: const Color(0xFF4798E8), size: r.s(18)),
+                  child: Icon(
+                    Icons.verified_rounded,
+                    color: const Color(0xFF4798E8),
+                    size: r.s(18),
+                  ),
                 ),
               ],
             ],
@@ -376,8 +374,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  bool _hasText(String? value) =>
-      value != null && value.trim().isNotEmpty;
+  bool _hasText(String? value) => value != null && value.trim().isNotEmpty;
 
   Widget _buildCover() {
     return GestureDetector(
@@ -391,7 +388,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Image.network(
                 _profile.coverUrl!,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => _buildCoverFallback(),
+                errorBuilder: (_, _, _) => _buildCoverFallback(),
                 loadingBuilder: (_, child, progress) =>
                     progress == null ? child : _buildCoverFallback(),
               )
@@ -414,11 +411,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF343744),
-            Color(0xFF242630),
-            Color(0xFF191B24),
-          ],
+          colors: [Color(0xFF343744), Color(0xFF242630), Color(0xFF191B24)],
         ),
       ),
       child: Stack(
@@ -473,7 +466,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Image.network(
                   _profile.avatarUrl!,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => _buildAvatarFallback(),
+                  errorBuilder: (_, _, _) => _buildAvatarFallback(),
                 )
               else
                 _buildAvatarFallback(),
@@ -513,8 +506,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: Colors.white,
               ),
             )
-          : Icon(Icons.edit_rounded,
-              size: compact ? 12 : 15, color: Colors.white),
+          : Icon(
+              Icons.edit_rounded,
+              size: compact ? 12 : 15,
+              color: Colors.white,
+            ),
     );
   }
 
@@ -552,15 +548,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         child: Row(
           children: [
-            Expanded(child: _buildStatistic(
-              publications.toString(), _t('profilePublications'))),
+            Expanded(
+              child: _buildStatistic(
+                publications.toString(),
+                _t('profilePublications'),
+              ),
+            ),
             _buildStatisticDivider(),
-            Expanded(child: _buildStatistic(
-              _profile.friendsCount?.toString() ?? '—', _t('profileFriends'))),
+            Expanded(
+              child: _buildStatistic(
+                _profile.friendsCount?.toString() ?? '—',
+                _t('profileFriends'),
+              ),
+            ),
             _buildStatisticDivider(),
-            Expanded(child: _buildStatistic(
-              _profile.subscriptionsCount?.toString() ?? '—',
-              _t('profileSubscriptions'))),
+            Expanded(
+              child: _buildStatistic(
+                _profile.subscriptionsCount?.toString() ?? '—',
+                _t('profileSubscriptions'),
+              ),
+            ),
           ],
         ),
       ),
@@ -572,14 +579,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(value, style: TextStyle(
-          fontFamily: 'Montserrat',
-          color: _primaryText,
-          fontSize: r.s(17),
-          fontWeight: FontWeight.w800,
-        )),
+        Text(
+          value,
+          style: TextStyle(
+            fontFamily: 'Montserrat',
+            color: _primaryText,
+            fontSize: r.s(17),
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         const SizedBox(height: 4),
-        Text(label,
+        Text(
+          label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
@@ -588,16 +599,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             color: _secondaryText,
             fontSize: r.s(9.5),
             fontWeight: FontWeight.w500,
-          )),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildStatisticDivider() => Container(
-        width: 1,
-        height: 32,
-        color: _divider,
-      );
+  Widget _buildStatisticDivider() =>
+      Container(width: 1, height: 32, color: _divider);
 
   Widget _buildTabs() {
     final r = Responsive(context);
@@ -605,20 +614,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
       padding: EdgeInsets.fromLTRB(r.s(15), r.s(12), r.s(15), 0),
       child: Row(
         children: [
-          Expanded(child: _buildTab(
-            _t('profilePostsTab'), !_showTagged,
-            () => setState(() => _showTagged = false))),
-          Expanded(child: _buildTab(
-            _t('profileTaggedTab'), _showTagged,
-            () => setState(() => _showTagged = true))),
+          Expanded(
+            child: _buildTab(
+              _t('profilePostsTab'),
+              !_showTagged,
+              () => setState(() => _showTagged = false),
+            ),
+          ),
+          Expanded(
+            child: _buildTab(
+              _t('profileTaggedTab'),
+              _showTagged,
+              () => setState(() => _showTagged = true),
+            ),
+          ),
           AnimatedTap(
             onTap: null,
             borderRadius: BorderRadius.circular(12),
             child: SizedBox(
               width: r.s(42),
               height: r.s(43),
-              child: Icon(Icons.tune_rounded,
-                  color: _secondaryText, size: r.s(20)),
+              child: Icon(
+                Icons.tune_rounded,
+                color: _secondaryText,
+                size: r.s(20),
+              ),
             ),
           ),
         ],
@@ -635,12 +655,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         height: r.s(43),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(
-            color: selected ? _primaryText : Colors.transparent,
-            width: 2,
-          )),
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? _primaryText : Colors.transparent,
+              width: 2,
+            ),
+          ),
         ),
-        child: Text(label,
+        child: Text(
+          label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
@@ -648,7 +671,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             color: selected ? _primaryText : _secondaryText,
             fontSize: r.s(11),
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          )),
+          ),
+        ),
       ),
     );
   }
@@ -662,10 +686,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,
-        errorBuilder: (_, __, ___) => _buildPostPlaceholder(),
-        loadingBuilder: (_, child, progress) => progress == null
-            ? child
-            : _buildPostPlaceholder(showLoader: true),
+        errorBuilder: (_, _, _) => _buildPostPlaceholder(),
+        loadingBuilder: (_, child, progress) =>
+            progress == null ? child : _buildPostPlaceholder(showLoader: true),
       ),
     );
   }
@@ -683,8 +706,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 color: _secondaryText,
               ),
             )
-          : Icon(Icons.image_not_supported_outlined,
-              size: 25, color: _secondaryText),
+          : Icon(
+              Icons.image_not_supported_outlined,
+              size: 25,
+              color: _secondaryText,
+            ),
     );
   }
 
@@ -721,23 +747,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               SizedBox(height: r.s(14)),
-              Text(title,
+              Text(
+                title,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   color: _primaryText,
                   fontSize: r.s(13),
                   fontWeight: FontWeight.w700,
-                )),
+                ),
+              ),
               SizedBox(height: r.s(6)),
-              Text(description,
+              Text(
+                description,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   color: _secondaryText,
                   fontSize: r.s(10.5),
                   height: 1.5,
-                )),
+                ),
+              ),
             ],
           ),
         ),
@@ -800,17 +830,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       final Uint8List bytes = await picked.readAsBytes();
       if (bytes.length > 4 * 1024 * 1024) {
-        _showNotice(_isEnglish
-            ? 'The image is too large. Choose an image under 4 MB.'
-            : 'Изображение слишком большое. Выберите файл до 4 МБ.');
+        _showNotice(
+          _isEnglish
+              ? 'The image is too large. Choose an image under 4 MB.'
+              : 'Изображение слишком большое. Выберите файл до 4 МБ.',
+        );
         return;
       }
 
       final mimeType = _mimeTypeFor(picked);
       if (mimeType == null) {
-        _showNotice(_isEnglish
-            ? 'Use a JPEG, PNG or WebP image.'
-            : 'Подойдёт изображение в формате JPEG, PNG или WebP.');
+        _showNotice(
+          _isEnglish
+              ? 'Use a JPEG, PNG or WebP image.'
+              : 'Подойдёт изображение в формате JPEG, PNG или WebP.',
+        );
         return;
       }
 
@@ -831,9 +865,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       if (!mounted) return;
       setState(() => _profile = _profileFromUser(user));
-      _showNotice(_isEnglish
-          ? (avatar ? 'Profile photo updated.' : 'Cover updated.')
-          : (avatar ? 'Фото профиля обновлено.' : 'Обложка обновлена.'));
+      _showNotice(
+        _isEnglish
+            ? (avatar ? 'Profile photo updated.' : 'Cover updated.')
+            : (avatar ? 'Фото профиля обновлено.' : 'Обложка обновлена.'),
+      );
     } catch (error) {
       if (mounted) _showNotice(_profileErrorText(error));
     } finally {
@@ -922,8 +958,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _openCommunities() {
-    unawaited(MainTabNavigation.switchTo(
-      context, const CommunitiesScreen()));
+    unawaited(MainTabNavigation.switchTo(context, const CommunitiesScreen()));
   }
 
   void _openChats() {
@@ -957,19 +992,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(items[index].icon,
-                        size: r.s(23),
-                        color: selected ? _primaryText : _secondaryText),
+                    Icon(
+                      items[index].icon,
+                      size: r.s(23),
+                      color: selected ? _primaryText : _secondaryText,
+                    ),
                     SizedBox(height: r.s(4)),
-                    Text(items[index].label,
+                    Text(
+                      items[index].label,
                       maxLines: 1,
                       style: TextStyle(
                         fontFamily: 'Montserrat',
                         fontSize: r.s(9.5),
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                         color: selected ? _primaryText : _secondaryText,
-                      )),
+                      ),
+                    ),
                     SizedBox(height: r.s(3)),
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
@@ -993,14 +1033,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _showNotice(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(message,
-            style: const TextStyle(fontFamily: 'Montserrat')),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: _isDark
-            ? const Color(0xFF29292E)
-            : const Color(0xFF303038),
-      ));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            message,
+            style: const TextStyle(fontFamily: 'Montserrat'),
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: _isDark
+              ? const Color(0xFF29292E)
+              : const Color(0xFF303038),
+        ),
+      );
   }
 }
 
@@ -1021,7 +1065,8 @@ class _ProfileEditorSheet extends StatefulWidget {
     required String displayName,
     required String username,
     required String bio,
-  }) onSave;
+  })
+  onSave;
 
   const _ProfileEditorSheet({
     required this.isDark,
@@ -1043,18 +1088,14 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
   late final TextEditingController _bio;
   bool _saving = false;
 
-  Color get _background => widget.isDark
-      ? const Color(0xFF19191D)
-      : Colors.white;
-  Color get _field => widget.isDark
-      ? const Color(0xFF25252A)
-      : const Color(0xFFF1F1F4);
-  Color get _primary => widget.isDark
-      ? const Color(0xFFF5F5F7)
-      : const Color(0xFF202027);
-  Color get _secondary => widget.isDark
-      ? const Color(0xFF96969E)
-      : const Color(0xFF777780);
+  Color get _background =>
+      widget.isDark ? const Color(0xFF19191D) : Colors.white;
+  Color get _fieldColor =>
+      widget.isDark ? const Color(0xFF25252A) : const Color(0xFFF1F1F4);
+  Color get _primary =>
+      widget.isDark ? const Color(0xFFF5F5F7) : const Color(0xFF202027);
+  Color get _secondary =>
+      widget.isDark ? const Color(0xFF96969E) : const Color(0xFF777780);
 
   @override
   void initState() {
@@ -1101,86 +1142,107 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          18, 12, 18, MediaQuery.viewInsetsOf(context).bottom + 18),
+          18,
+          12,
+          18,
+          MediaQuery.viewInsetsOf(context).bottom + 18,
+        ),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(child: Container(
-                width: 35,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: _secondary.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(10),
+              Center(
+                child: Container(
+                  width: 35,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: _secondary.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
-              )),
+              ),
               const SizedBox(height: 20),
-              Text(en ? 'Edit profile' : 'Редактировать профиль',
+              Text(
+                en ? 'Edit profile' : 'Редактировать профиль',
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   color: _primary,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                )),
+                ),
+              ),
               const SizedBox(height: 16),
               _field(_name, en ? 'Display name' : 'Имя', 64),
               const SizedBox(height: 10),
-              _field(_username, en ? 'Username' : 'Никнейм', 32,
-                  prefix: '@'),
+              _field(_username, en ? 'Username' : 'Никнейм', 32, prefix: '@'),
               const SizedBox(height: 10),
               _field(_bio, en ? 'About me' : 'О себе', 500, lines: 4),
               const SizedBox(height: 14),
               Row(
                 children: [
-                  Expanded(child: _imageButton(
-                    Icons.person_outline_rounded,
-                    en ? 'Avatar' : 'Аватар',
-                    widget.onPickAvatar,
-                  )),
+                  Expanded(
+                    child: _imageButton(
+                      Icons.person_outline_rounded,
+                      en ? 'Avatar' : 'Аватар',
+                      widget.onPickAvatar,
+                    ),
+                  ),
                   const SizedBox(width: 9),
-                  Expanded(child: _imageButton(
-                    Icons.panorama_outlined,
-                    en ? 'Cover' : 'Обложка',
-                    widget.onPickCover,
-                  )),
+                  Expanded(
+                    child: _imageButton(
+                      Icons.panorama_outlined,
+                      en ? 'Cover' : 'Обложка',
+                      widget.onPickCover,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 18),
               Row(
                 children: [
-                  Expanded(child: TextButton(
-                    onPressed: _saving ? null : () => Navigator.pop(context),
-                    child: Text(en ? 'Cancel' : 'Отмена',
-                      style: TextStyle(
-                        fontFamily: 'Montserrat', color: _secondary)),
-                  )),
-                  const SizedBox(width: 10),
-                  Expanded(child: ElevatedButton(
-                    onPressed: _saving ? null : _save,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _primary,
-                      foregroundColor: widget.isDark
-                          ? const Color(0xFF111116)
-                          : Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(13),
+                  Expanded(
+                    child: TextButton(
+                      onPressed: _saving ? null : () => Navigator.pop(context),
+                      child: Text(
+                        en ? 'Cancel' : 'Отмена',
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          color: _secondary,
+                        ),
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
-                    child: _saving
-                        ? const SizedBox(
-                            width: 17,
-                            height: 17,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(en ? 'Save' : 'Сохранить',
-                            style: const TextStyle(
-                              fontFamily: 'Montserrat',
-                              fontWeight: FontWeight.w700,
-                            )),
-                  )),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _saving ? null : _save,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _primary,
+                        foregroundColor: widget.isDark
+                            ? const Color(0xFF111116)
+                            : Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                      ),
+                      child: _saving
+                          ? const SizedBox(
+                              width: 17,
+                              height: 17,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(
+                              en ? 'Save' : 'Сохранить',
+                              style: const TextStyle(
+                                fontFamily: 'Montserrat',
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -1203,22 +1265,26 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
       maxLines: lines,
       minLines: lines == 1 ? 1 : 3,
       textCapitalization: TextCapitalization.sentences,
-      style: TextStyle(
-        fontFamily: 'Montserrat',
-        color: _primary,
-        fontSize: 12,
-      ),
+      style: TextStyle(fontFamily: 'Montserrat', color: _primary, fontSize: 12),
       decoration: InputDecoration(
         labelText: label,
         prefixText: prefix,
         labelStyle: TextStyle(
-          fontFamily: 'Montserrat', color: _secondary, fontSize: 12),
+          fontFamily: 'Montserrat',
+          color: _secondary,
+          fontSize: 12,
+        ),
         counterStyle: TextStyle(
-          fontFamily: 'Montserrat', color: _secondary, fontSize: 9),
+          fontFamily: 'Montserrat',
+          color: _secondary,
+          fontSize: 9,
+        ),
         filled: true,
-        fillColor: _field,
+        fillColor: _fieldColor,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14, vertical: 13),
+          horizontal: 14,
+          vertical: 13,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(13),
           borderSide: BorderSide.none,
@@ -1235,15 +1301,18 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
     return OutlinedButton.icon(
       onPressed: _saving ? null : () => onTap(),
       icon: Icon(icon, size: 17),
-      label: Text(label, style: const TextStyle(
-        fontFamily: 'Montserrat', fontSize: 11)),
+      label: Text(
+        label,
+        style: const TextStyle(fontFamily: 'Montserrat', fontSize: 11),
+      ),
       style: OutlinedButton.styleFrom(
         foregroundColor: _primary,
-        side: BorderSide(color: widget.isDark
-            ? const Color(0xFF38383F)
-            : const Color(0xFFE2E2E8)),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12)),
+        side: BorderSide(
+          color: widget.isDark
+              ? const Color(0xFF38383F)
+              : const Color(0xFFE2E2E8),
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       ),
     );

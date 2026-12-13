@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class InlineFieldMessage extends StatelessWidget {
@@ -44,8 +43,8 @@ class InlineFieldMessage extends StatelessWidget {
                 color: isError
                     ? const Color(0xFFE65368)
                     : Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFAAAAAF)
-                        : const Color(0xFF777780),
+                    ? const Color(0xFFAAAAAF)
+                    : const Color(0xFF777780),
               ),
             ),
           ),

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../core/utils/animated_tap.dart';
@@ -42,15 +41,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       curve: Curves.easeOutCubic,
     );
 
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.035),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _entryController,
-        curve: Curves.easeOutCubic,
-      ),
-    );
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.035), end: Offset.zero).animate(
+          CurvedAnimation(parent: _entryController, curve: Curves.easeOutCubic),
+        );
 
     _entryController.forward();
   }
@@ -65,13 +59,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   Widget build(BuildContext context) {
     final r = Responsive(context);
     final l10n = AppLocalizations.of(context);
-    final isEnglish =
-        Localizations.localeOf(context).languageCode == 'en';
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
     final isDark = widget.isDark;
 
-    final background = isDark
-        ? const Color(0xFF050505)
-        : Colors.white;
+    final background = isDark ? const Color(0xFF050505) : Colors.white;
 
     final primaryText = isDark
         ? const Color(0xFFF5F5F5)
@@ -97,17 +88,14 @@ class _WelcomeScreenState extends State<WelcomeScreen>
           child: SlideTransition(
             position: _slideAnimation,
             child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: r.s(22),
-              ),
+              padding: EdgeInsets.symmetric(horizontal: r.s(22)),
               child: Column(
                 children: [
                   SizedBox(height: r.s(22)),
 
                   // Верхняя панель.
                   Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       // Переключение темы.
                       AnimatedTap(
@@ -274,37 +262,29 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     onTap: () {
                       Navigator.of(context).push(
                         PageRouteBuilder<void>(
-                          transitionDuration:
-                              const Duration(milliseconds: 320),
-                          pageBuilder: (
-                            context,
-                            animation,
-                            secondaryAnimation,
-                          ) {
-                            return AuthScreen(isDark: isDark);
-                          },
-                          transitionsBuilder: (
-                            context,
-                            animation,
-                            secondaryAnimation,
-                            child,
-                          ) {
-                            final curved = CurvedAnimation(
-                              parent: animation,
-                              curve: Curves.easeOutCubic,
-                            );
+                          transitionDuration: const Duration(milliseconds: 320),
+                          pageBuilder:
+                              (context, animation, secondaryAnimation) {
+                                return AuthScreen(isDark: isDark);
+                              },
+                          transitionsBuilder:
+                              (context, animation, secondaryAnimation, child) {
+                                final curved = CurvedAnimation(
+                                  parent: animation,
+                                  curve: Curves.easeOutCubic,
+                                );
 
-                            return FadeTransition(
-                              opacity: curved,
-                              child: SlideTransition(
-                                position: Tween<Offset>(
-                                  begin: const Offset(0.04, 0),
-                                  end: Offset.zero,
-                                ).animate(curved),
-                                child: child,
-                              ),
-                            );
-                          },
+                                return FadeTransition(
+                                  opacity: curved,
+                                  child: SlideTransition(
+                                    position: Tween<Offset>(
+                                      begin: const Offset(0.04, 0),
+                                      end: Offset.zero,
+                                    ).animate(curved),
+                                    child: child,
+                                  ),
+                                );
+                              },
                         ),
                       );
                     },
@@ -317,9 +297,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                         borderRadius: BorderRadius.circular(50),
                         boxShadow: [
                           BoxShadow(
-                            color: buttonBackground.withValues(
-                              alpha: 0.16,
-                            ),
+                            color: buttonBackground.withValues(alpha: 0.16),
                             blurRadius: 16,
                             offset: const Offset(0, 5),
                           ),
