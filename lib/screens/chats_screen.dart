@@ -535,54 +535,67 @@ class _ChatsScreenState extends State<ChatsScreen> {
                               ),
               ),
               Container(
-                decoration: BoxDecoration(
-                  color: _background,
-                  border: Border(
-                    top: BorderSide(
-                      color: _divider,
-                      width: 0.7,
-                    ),
-                  ),
-                ),
+                color: _background,
                 child: SafeArea(
                   top: false,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: responsive.s(8),
-                      vertical: responsive.s(6),
-                    ),
-                    child: Row(
-                      children: [
-                        _navItem(
-                          Icons.home_rounded,
-                          _t('feedTabFeed'),
-                          false,
-                          _openHome,
-                        ),
-                        _navItem(
-                          Icons.groups_rounded,
-                          _t('feedTabCommunities'),
-                          false,
-                          _openCommunities,
-                        ),
-                        _navItem(
-                          Icons.chat_bubble_rounded,
-                          _t('feedTabChats'),
-                          true,
-                          () {},
-                        ),
-                        _navItem(
-                          Icons.person_outline_rounded,
-                          _t('feedTabProfile'),
-                          false,
-                          _openProfile,
-                        ),
-                      ],
-                    ),
-                  ),
+                  child: _buildBottomNavigation(),
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // BOTTOM NAVIGATION
+  // ============================================================
+
+  Widget _buildBottomNavigation() {
+    final responsive = Responsive(context);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: _background.withValues(alpha: 0.97),
+        border: Border(
+          top: BorderSide(
+            color: _divider,
+            width: 0.7,
+          ),
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        responsive.s(8),
+        responsive.s(7),
+        responsive.s(8),
+        responsive.s(7),
+      ),
+      child: Row(
+        children: [
+          _navItem(
+            Icons.home_rounded,
+            _t('feedTabFeed'),
+            false,
+            _openHome,
+          ),
+          _navItem(
+            Icons.groups_rounded,
+            _t('feedTabCommunities'),
+            false,
+            _openCommunities,
+          ),
+          _navItem(
+            Icons.chat_bubble_rounded,
+            _t('feedTabChats'),
+            true,
+            () {},
+          ),
+          _navItem(
+            Icons.person_outline_rounded,
+            _t('feedTabProfile'),
+            false,
+            _openProfile,
           ),
         ],
       ),
@@ -600,35 +613,47 @@ class _ChatsScreenState extends State<ChatsScreen> {
     return Expanded(
       child: AnimatedTap(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: EdgeInsets.symmetric(
-            vertical: responsive.s(4),
+            vertical: responsive.s(3),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 icon,
-                size: responsive.s(22),
+                size: responsive.s(23),
                 color: selected
                     ? _primaryText
                     : _secondaryText,
               ),
-              const SizedBox(height: 3),
+              SizedBox(height: responsive.s(4)),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontFamily: 'Montserrat',
-                  color: selected
-                      ? _primaryText
-                      : _secondaryText,
-                  fontSize: responsive.s(9),
+                  fontSize: responsive.s(9.5),
                   fontWeight: selected
                       ? FontWeight.w700
                       : FontWeight.w500,
+                  color: selected
+                      ? _primaryText
+                      : _secondaryText,
+                ),
+              ),
+              SizedBox(height: responsive.s(3)),
+              AnimatedContainer(
+                duration: const Duration(
+                  milliseconds: 180,
+                ),
+                width: selected ? responsive.s(27) : 0,
+                height: 2,
+                decoration: BoxDecoration(
+                  color: _primaryText,
+                  borderRadius: BorderRadius.circular(5),
                 ),
               ),
             ],
