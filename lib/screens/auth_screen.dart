@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -20,7 +21,6 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   final TextEditingController _loginController = TextEditingController();
-
   final TextEditingController _passwordController = TextEditingController();
 
   final FocusNode _loginFocusNode = FocusNode();
@@ -66,7 +66,10 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
-  void _setFieldError({required bool loginField, required String message}) {
+  void _setFieldError({
+    required bool loginField,
+    required String message,
+  }) {
     _errorTimer?.cancel();
 
     setState(() {
@@ -91,7 +94,8 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   void _clearFieldError({required bool loginField}) {
-    final hasError = loginField ? _loginError != null : _passwordError != null;
+    final hasError =
+        loginField ? _loginError != null : _passwordError != null;
 
     if (!hasError) return;
 
@@ -337,7 +341,6 @@ class _AuthScreenState extends State<AuthScreen> {
             final media = MediaQuery.of(context);
 
             final keyboardHeight = media.viewInsets.bottom;
-
             final keyboardOpen = keyboardHeight > 0;
             final compact = constraints.maxHeight < 650;
 
@@ -348,13 +351,61 @@ class _AuthScreenState extends State<AuthScreen> {
 
             final bottomKeyboardSpace = keyboardOpen
                 ? (keyboardHeight - media.viewPadding.bottom)
-                      .clamp(0.0, constraints.maxHeight * 0.65)
-                      .toDouble()
+                    .clamp(0.0, constraints.maxHeight * 0.65)
+                    .toDouble()
                 : 0.0;
+
+            final horizontalPadding = constraints.maxWidth > 568
+                ? (constraints.maxWidth - 520) / 2
+                : 24.0;
+
+            Widget buildPrimaryButton() {
+              return AnimatedTap(
+                borderRadius: BorderRadius.circular(50),
+                onTap: _isLoading
+                    ? () {}
+                    : (_passwordStep
+                        ? _finishLogin
+                        : _continueToPassword),
+                child: Container(
+                  width: double.infinity,
+                  height: buttonHeight,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: buttonBackground,
+                    borderRadius: BorderRadius.circular(50),
+                  ),
+                  child: _isLoading
+                      ? SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: buttonText,
+                          ),
+                        )
+                      : AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 200),
+                          child: Text(
+                            _passwordStep
+                                ? l10n.text('authFinish')
+                                : l10n.text('authContinue'),
+                            key: ValueKey(_passwordStep),
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontSize: compact ? 17 : 18,
+                              fontWeight: FontWeight.w700,
+                              color: buttonText,
+                            ),
+                          ),
+                        ),
+                ),
+              );
+            }
 
             return Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: 24,
+                horizontal: horizontalPadding,
                 vertical: compact ? 6 : 10,
               ),
               child: Column(
@@ -396,9 +447,11 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
 
                   Expanded(
-                    flex: keyboardOpen ? 2 : 5,
+                    flex: keyboardOpen ? 1 : 5,
                     child: Padding(
-                      padding: EdgeInsets.only(top: keyboardOpen ? 0 : 5),
+                      padding: EdgeInsets.only(
+                        top: keyboardOpen ? 0 : 5,
+                      ),
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 350),
                         switchInCurve: Curves.easeOutBack,
@@ -458,7 +511,9 @@ class _AuthScreenState extends State<AuthScreen> {
                           ? l10n.text(
                               'authWelcomeName',
                               args: {
-                                'name': _displayName(l10n.text('authFriend')),
+                                'name': _displayName(
+                                  l10n.text('authFriend'),
+                                ),
                               },
                             )
                           : l10n.text('authWelcomeBack'),
@@ -493,7 +548,9 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   ],
 
-                  SizedBox(height: keyboardOpen ? 10 : (compact ? 20 : 28)),
+                  SizedBox(
+                    height: keyboardOpen ? 10 : (compact ? 20 : 28),
+                  ),
 
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
@@ -602,51 +659,12 @@ class _AuthScreenState extends State<AuthScreen> {
                   ],
 
                   if (keyboardOpen) ...[
+                    buildPrimaryButton(),
                     SizedBox(height: bottomKeyboardSpace),
                   ] else ...[
                     const Spacer(),
 
-                    AnimatedTap(
-                      borderRadius: BorderRadius.circular(50),
-                      onTap: _isLoading
-                          ? () {}
-                          : (_passwordStep
-                                ? _finishLogin
-                                : _continueToPassword),
-                      child: Container(
-                        width: double.infinity,
-                        height: buttonHeight,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: buttonBackground,
-                          borderRadius: BorderRadius.circular(50),
-                        ),
-                        child: _isLoading
-                            ? SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: buttonText,
-                                ),
-                              )
-                            : AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 200),
-                                child: Text(
-                                  _passwordStep
-                                      ? l10n.text('authFinish')
-                                      : l10n.text('authContinue'),
-                                  key: ValueKey(_passwordStep),
-                                  style: TextStyle(
-                                    fontFamily: 'Montserrat',
-                                    fontSize: compact ? 17 : 18,
-                                    fontWeight: FontWeight.w700,
-                                    color: buttonText,
-                                  ),
-                                ),
-                              ),
-                      ),
-                    ),
+                    buildPrimaryButton(),
 
                     SizedBox(height: compact ? 12 : 17),
 
@@ -691,7 +709,10 @@ class _AuthScreenState extends State<AuthScreen> {
                         decoration: BoxDecoration(
                           color: background,
                           borderRadius: BorderRadius.circular(50),
-                          border: Border.all(color: borderColor, width: 1.3),
+                          border: Border.all(
+                            color: borderColor,
+                            width: 1.3,
+                          ),
                         ),
                         child: Text(
                           l10n.text('signUp'),

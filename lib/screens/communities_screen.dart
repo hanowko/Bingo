@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -438,7 +439,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
             color: selected
                 ? (_isDark ? Colors.black : Colors.white)
                 : _secondaryText,
-            fontSize: 10.5,
+            fontSize: 12,
             fontWeight: selected
                 ? FontWeight.w700
                 : FontWeight.w500,
@@ -529,7 +530,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   color: _secondaryText,
-                  fontSize: responsive.s(10),
+                  fontSize: responsive.s(11),
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -595,7 +596,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                     style: TextStyle(
                       fontFamily: 'Montserrat',
                       color: _primaryText,
-                      fontSize: 9.5,
+                      fontSize: 11,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -688,7 +689,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                         style: TextStyle(
                           fontFamily: 'Montserrat',
                           color: _secondaryText,
-                          fontSize: responsive.s(9.5),
+                          fontSize: responsive.s(11),
                         ),
                       ),
                     ],
@@ -710,7 +711,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
             style: TextStyle(
               fontFamily: 'Montserrat',
               color: _secondaryText,
-              fontSize: responsive.s(10.5),
+              fontSize: responsive.s(12),
               height: 1.45,
             ),
           ),
@@ -1462,121 +1463,129 @@ class _CommunityDetailsSheet extends StatelessWidget {
         ? const Color(0xFF96969E)
         : const Color(0xFF777780);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(25),
-        ),
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 35,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: secondary.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              const SizedBox(height: 23),
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: community.color,
-                  borderRadius: BorderRadius.circular(21),
-                ),
-                child: Icon(
-                  community.icon,
-                  color: Colors.white,
-                  size: 35,
-                ),
-              ),
-              const SizedBox(height: 15),
-              Text(
-                name,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  color: primary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '$typeLabel · $membersLabel',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  color: secondary,
-                  fontSize: 11,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                description.isEmpty
-                    ? AppLocalizations.of(context).text(
-                        'communitiesNoDescription',
-                      )
-                    : description,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  color: secondary,
-                  height: 1.5,
-                  fontSize: 12,
-                ),
-              ),
-              const SizedBox(height: 22),
-              SizedBox(
-                width: double.infinity,
-                height: 47,
-                child: FilledButton(
-                  onPressed: () => onAction(!joined),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: joined
-                        ? fieldBackground
-                        : (isDark
-                            ? const Color(0xFFF1F1F4)
-                            : const Color(0xFF29292F)),
-                    foregroundColor: joined
-                        ? primary
-                        : (isDark ? Colors.black : Colors.white),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
+      child: Container(
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(25),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 35,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: secondary.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  child: Text(
-                    joined ? leaveLabel : joinLabel,
-                    style: const TextStyle(
+                  const SizedBox(height: 23),
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: community.color,
+                      borderRadius: BorderRadius.circular(21),
+                    ),
+                    child: Icon(
+                      community.icon,
+                      color: Colors.white,
+                      size: 35,
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  Text(
+                    name,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
                       fontFamily: 'Montserrat',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      color: primary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(
-                  closeLabel,
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    color: secondary,
-                    fontSize: 11,
+                  const SizedBox(height: 6),
+                  Text(
+                    '$typeLabel · $membersLabel',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      color: secondary,
+                      fontSize: 12,
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 14),
+                  Text(
+                    description.isEmpty
+                        ? AppLocalizations.of(context).text(
+                            'communitiesNoDescription',
+                          )
+                        : description,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      color: secondary,
+                      height: 1.5,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 47,
+                    child: FilledButton(
+                      onPressed: () => onAction(!joined),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: joined
+                            ? fieldBackground
+                            : (isDark
+                                ? const Color(0xFFF1F1F4)
+                                : const Color(0xFF29292F)),
+                        foregroundColor: joined
+                            ? primary
+                            : (isDark ? Colors.black : Colors.white),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                      ),
+                      child: Text(
+                        joined ? leaveLabel : joinLabel,
+                        style: const TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(
+                      closeLabel,
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        color: secondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

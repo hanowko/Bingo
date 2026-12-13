@@ -1,3 +1,4 @@
+
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -604,6 +605,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Image.network(
                   _profile.avatarUrl!,
                   fit: BoxFit.cover,
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) {
+                      return child;
+                    }
+
+                    return _buildAvatarFallback();
+                  },
                   errorBuilder: (_, _, _) => _buildAvatarFallback(),
                 )
               else
@@ -759,7 +767,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           style: TextStyle(
             fontFamily: 'Montserrat',
             color: _secondaryText,
-            fontSize: r.s(9.5),
+            fontSize: r.s(11),
             fontWeight: FontWeight.w500,
           ),
         ),

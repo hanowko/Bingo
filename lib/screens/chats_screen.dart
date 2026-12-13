@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -892,9 +893,19 @@ class _UserSearchSheetState extends State<_UserSearchSheet> {
   @override
   Widget build(BuildContext context) {
     final responsive = Responsive(context);
+    final media = MediaQuery.of(context);
+
+    final availableHeight = (
+      media.size.height -
+      media.viewInsets.bottom -
+      media.viewPadding.top
+    ).clamp(0.0, media.size.height).toDouble();
 
     return Container(
-      height: MediaQuery.sizeOf(context).height * 0.78,
+      height: availableHeight * 0.9,
+      constraints: BoxConstraints(
+        maxHeight: availableHeight * 0.92,
+      ),
       decoration: BoxDecoration(
         color: widget.isDark
             ? const Color(0xFF19191D)
@@ -1414,7 +1425,6 @@ class _ChatConversationScreenState
     final responsive = Responsive(context);
     final outgoing = message.senderId == widget.currentUserId;
 
-    // Монохромные цвета для исходящих и входящих сообщений.
     final bubbleColor = outgoing
         ? (_isDark
             ? const Color(0xFF343438)

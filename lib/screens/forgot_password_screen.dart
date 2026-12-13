@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -392,11 +393,57 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     .toDouble()
                 : 0.0;
 
+            final horizontalPadding = constraints.maxWidth > 568
+                ? (constraints.maxWidth - 520) / 2
+                : 24.0;
+
+            Widget buildPrimaryButton() {
+              return AnimatedTap(
+                borderRadius: BorderRadius.circular(50),
+                onTap: _isLoading ? () {} : _nextStep,
+                child: Container(
+                  width: double.infinity,
+                  height: buttonHeight,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: buttonBackground,
+                    borderRadius: BorderRadius.circular(50),
+                  ),
+                  child: _isLoading
+                      ? SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: buttonText,
+                          ),
+                        )
+                      : AnimatedSwitcher(
+                          duration: const Duration(
+                            milliseconds: 200,
+                          ),
+                          child: Text(
+                            _currentStep == 0
+                                ? _t('resetSendCode')
+                                : _currentStep == 1
+                                    ? _t('resetVerifyCode')
+                                    : _t('resetSavePassword'),
+                            key: ValueKey(_currentStep),
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontSize: compact ? 17 : 18,
+                              fontWeight: FontWeight.w700,
+                              color: buttonText,
+                            ),
+                          ),
+                        ),
+                ),
+              );
+            }
+
             return Padding(
               padding: EdgeInsets.symmetric(
-                horizontal: constraints.maxWidth >= 600
-                    ? 48
-                    : 24,
+                horizontal: horizontalPadding,
                 vertical: compact ? 6 : 10,
               ),
               child: Column(
@@ -440,7 +487,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
 
                   Expanded(
-                    flex: keyboardOpen ? 2 : 4,
+                    flex: keyboardOpen ? 1 : 4,
                     child: Center(
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 300),
@@ -463,7 +510,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           ),
                           width: compact ? 190 : 230,
                           height: keyboardOpen
-                              ? (compact ? 105 : 125)
+                              ? (compact ? 85 : 105)
                               : (compact ? 175 : 220),
                           fit: BoxFit.contain,
                           filterQuality: FilterQuality.high,
@@ -565,51 +612,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ],
 
                   if (keyboardOpen) ...[
+                    buildPrimaryButton(),
                     SizedBox(height: bottomKeyboardSpace),
                   ] else ...[
                     const Spacer(),
 
-                    AnimatedTap(
-                      borderRadius: BorderRadius.circular(50),
-                      onTap: _isLoading ? () {} : _nextStep,
-                      child: Container(
-                        width: double.infinity,
-                        height: buttonHeight,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: buttonBackground,
-                          borderRadius: BorderRadius.circular(50),
-                        ),
-                        child: _isLoading
-                            ? SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: buttonText,
-                                ),
-                              )
-                            : AnimatedSwitcher(
-                                duration: const Duration(
-                                  milliseconds: 200,
-                                ),
-                                child: Text(
-                                  _currentStep == 0
-                                      ? _t('resetSendCode')
-                                      : _currentStep == 1
-                                          ? _t('resetVerifyCode')
-                                          : _t('resetSavePassword'),
-                                  key: ValueKey(_currentStep),
-                                  style: TextStyle(
-                                    fontFamily: 'Montserrat',
-                                    fontSize: compact ? 17 : 18,
-                                    fontWeight: FontWeight.w700,
-                                    color: buttonText,
-                                  ),
-                                ),
-                              ),
-                      ),
-                    ),
+                    buildPrimaryButton(),
 
                     SizedBox(height: compact ? 12 : 17),
 

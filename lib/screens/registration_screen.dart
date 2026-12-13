@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -542,8 +543,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             final keyboardOpen = keyboardHeight > 0;
             final compact = constraints.maxHeight < 700;
 
-            final horizontalPadding = constraints.maxWidth >= 600
-                ? 48.0
+            final horizontalPadding = constraints.maxWidth > 568
+                ? (constraints.maxWidth - 520) / 2
                 : 24.0;
 
             final buttonHeight = compact ? 54.0 : 58.0;
@@ -560,6 +561,63 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         )
                         .toDouble()
                     : 0.0;
+
+            Widget buildPrimaryButton() {
+              return AnimatedTap(
+                borderRadius: BorderRadius.circular(50),
+                onTap: _isLoading
+                    ? () {}
+                    : _currentStep == 2
+                        ? _continueAfterConfirmation
+                        : _nextStep,
+                child: Container(
+                  width: double.infinity,
+                  height: buttonHeight,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: buttonBackground,
+                    borderRadius: BorderRadius.circular(50),
+                    boxShadow: [
+                      BoxShadow(
+                        color: buttonBackground.withValues(
+                          alpha: 0.14,
+                        ),
+                        blurRadius: 16,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: _isLoading
+                      ? SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: buttonText,
+                          ),
+                        )
+                      : AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 200),
+                          child: Text(
+                            _currentStep == 2
+                                ? _t('registrationEnterCode')
+                                : _currentStep == 3
+                                    ? _t('registrationConfirmCode')
+                                    : _currentStep == 4
+                                        ? _t('registrationCreateAccount')
+                                        : _t('continue'),
+                            key: ValueKey(_currentStep),
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              fontSize: compact ? 17 : 18,
+                              fontWeight: FontWeight.w700,
+                              color: buttonText,
+                            ),
+                          ),
+                        ),
+                ),
+              );
+            }
 
             return Padding(
               padding: EdgeInsets.symmetric(
@@ -617,7 +675,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   ),
 
                   Expanded(
-                    flex: keyboardOpen ? 2 : 5,
+                    flex: keyboardOpen ? 1 : 5,
                     child: Padding(
                       padding: EdgeInsets.symmetric(
                         vertical: keyboardOpen ? 0 : 5,
@@ -884,67 +942,12 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   ],
 
                   if (keyboardOpen) ...[
-                    if (bottomKeyboardSpace > 0)
-                      SizedBox(height: bottomKeyboardSpace),
+                    buildPrimaryButton(),
+                    SizedBox(height: bottomKeyboardSpace),
                   ] else ...[
                     const Spacer(),
 
-                    AnimatedTap(
-                      borderRadius: BorderRadius.circular(50),
-                      onTap: _isLoading
-                          ? () {}
-                          : _currentStep == 2
-                              ? _continueAfterConfirmation
-                              : _nextStep,
-                      child: Container(
-                        width: double.infinity,
-                        height: buttonHeight,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: buttonBackground,
-                          borderRadius: BorderRadius.circular(50),
-                          boxShadow: [
-                            BoxShadow(
-                              color: buttonBackground.withValues(
-                                alpha: 0.14,
-                              ),
-                              blurRadius: 16,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
-                        ),
-                        child: _isLoading
-                            ? SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: buttonText,
-                                ),
-                              )
-                            : AnimatedSwitcher(
-                                duration: const Duration(
-                                  milliseconds: 200,
-                                ),
-                                child: Text(
-                                  _currentStep == 2
-                                      ? _t('registrationEnterCode')
-                                      : _currentStep == 3
-                                          ? _t('registrationConfirmCode')
-                                          : _currentStep == 4
-                                              ? _t('registrationCreateAccount')
-                                              : _t('continue'),
-                                  key: ValueKey(_currentStep),
-                                  style: TextStyle(
-                                    fontFamily: 'Montserrat',
-                                    fontSize: compact ? 17 : 18,
-                                    fontWeight: FontWeight.w700,
-                                    color: buttonText,
-                                  ),
-                                ),
-                              ),
-                      ),
-                    ),
+                    buildPrimaryButton(),
 
                     SizedBox(height: compact ? 12 : 17),
 
