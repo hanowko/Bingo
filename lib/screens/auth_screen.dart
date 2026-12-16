@@ -1,3 +1,4 @@
+import '../core/theme/app_colors.dart';
 
 import 'dart:async';
 
@@ -66,10 +67,7 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
-  void _setFieldError({
-    required bool loginField,
-    required String message,
-  }) {
+  void _setFieldError({required bool loginField, required String message}) {
     _errorTimer?.cancel();
 
     setState(() {
@@ -94,8 +92,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   void _clearFieldError({required bool loginField}) {
-    final hasError =
-        loginField ? _loginError != null : _passwordError != null;
+    final hasError = loginField ? _loginError != null : _passwordError != null;
 
     if (!hasError) return;
 
@@ -308,29 +305,27 @@ class _AuthScreenState extends State<AuthScreen> {
     final l10n = AppLocalizations.of(context);
     final isDark = widget.isDark;
 
-    final background = isDark ? const Color(0xFF050505) : Colors.white;
+    final background = isDark
+        ? AppColors.darkBackground
+        : AppColors.lightSurface;
 
-    final primaryText = isDark
-        ? const Color(0xFFF5F5F5)
-        : const Color(0xFF29292E);
+    final primaryText = isDark ? AppColors.darkPrimary : AppColors.darkBorder;
 
     final secondaryText = isDark
-        ? const Color(0xFFAAAAAF)
-        : const Color(0xFF777780);
+        ? AppColors.darkSecondaryText
+        : AppColors.lightSecondaryText;
 
-    final fieldBackground = isDark
-        ? const Color(0xFF202023)
-        : const Color(0xFFF0EFF4);
+    final fieldBackground = isDark ? AppColors.darkField : AppColors.lightField;
 
     final buttonBackground = isDark
-        ? const Color(0xFFF3F3F5)
-        : const Color(0xFF303036);
+        ? AppColors.darkPrimary
+        : AppColors.lightPrimary;
 
-    final buttonText = isDark ? const Color(0xFF252529) : Colors.white;
+    final buttonText = isDark
+        ? AppColors.darkOnPrimary
+        : AppColors.lightSurface;
 
-    final borderColor = isDark
-        ? const Color(0xFF55555A)
-        : const Color(0xFF777780);
+    final borderColor = isDark ? AppColors.muted : AppColors.lightSecondaryText;
 
     return Scaffold(
       backgroundColor: background,
@@ -351,8 +346,8 @@ class _AuthScreenState extends State<AuthScreen> {
 
             final bottomKeyboardSpace = keyboardOpen
                 ? (keyboardHeight - media.viewPadding.bottom)
-                    .clamp(0.0, constraints.maxHeight * 0.65)
-                    .toDouble()
+                      .clamp(0.0, constraints.maxHeight * 0.65)
+                      .toDouble()
                 : 0.0;
 
             final horizontalPadding = constraints.maxWidth > 568
@@ -364,9 +359,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 borderRadius: BorderRadius.circular(50),
                 onTap: _isLoading
                     ? () {}
-                    : (_passwordStep
-                        ? _finishLogin
-                        : _continueToPassword),
+                    : (_passwordStep ? _finishLogin : _continueToPassword),
                 child: Container(
                   width: double.infinity,
                   height: buttonHeight,
@@ -449,9 +442,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   Expanded(
                     flex: keyboardOpen ? 1 : 5,
                     child: Padding(
-                      padding: EdgeInsets.only(
-                        top: keyboardOpen ? 0 : 5,
-                      ),
+                      padding: EdgeInsets.only(top: keyboardOpen ? 0 : 5),
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 350),
                         switchInCurve: Curves.easeOutBack,
@@ -511,9 +502,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           ? l10n.text(
                               'authWelcomeName',
                               args: {
-                                'name': _displayName(
-                                  l10n.text('authFriend'),
-                                ),
+                                'name': _displayName(l10n.text('authFriend')),
                               },
                             )
                           : l10n.text('authWelcomeBack'),
@@ -548,9 +537,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                   ],
 
-                  SizedBox(
-                    height: keyboardOpen ? 10 : (compact ? 20 : 28),
-                  ),
+                  SizedBox(height: keyboardOpen ? 10 : (compact ? 20 : 28)),
 
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
@@ -672,7 +659,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       children: [
                         Expanded(
                           child: Divider(
-                            color: borderColor.withOpacity(0.55),
+                            color: borderColor.withValues(alpha: 0.55),
                             thickness: 1,
                           ),
                         ),
@@ -690,7 +677,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                         Expanded(
                           child: Divider(
-                            color: borderColor.withOpacity(0.55),
+                            color: borderColor.withValues(alpha: 0.55),
                             thickness: 1,
                           ),
                         ),
@@ -709,10 +696,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         decoration: BoxDecoration(
                           color: background,
                           borderRadius: BorderRadius.circular(50),
-                          border: Border.all(
-                            color: borderColor,
-                            width: 1.3,
-                          ),
+                          border: Border.all(color: borderColor, width: 1.3),
                         ),
                         child: Text(
                           l10n.text('signUp'),
@@ -818,7 +802,7 @@ class _AuthInputField extends StatelessWidget {
               ),
             ),
           ),
-          if (suffix != null) suffix!,
+          ?suffix,
         ],
       ),
     );

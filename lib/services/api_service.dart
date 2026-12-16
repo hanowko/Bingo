@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,10 +20,12 @@ class ApiException implements Exception {
 class ApiService {
   ApiService._();
 
-  static const String baseUrl = String.fromEnvironment(
-    'BINGO_API_URL',
-    defaultValue: 'http://d2.linterna.cloud:4053',
-  );
+  static const _configured = String.fromEnvironment('BINGO_API_URL');
+  static final String baseUrl = _configured.isNotEmpty
+      ? _configured
+      : kIsWeb && Uri.base.scheme == 'https'
+      ? Uri.base.origin
+      : 'http://d2.linterna.cloud:4053';
 
   static const String _tokenKey = 'bingo_auth_token';
   static const Duration _timeout = Duration(seconds: 20);

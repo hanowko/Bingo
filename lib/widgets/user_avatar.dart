@@ -1,3 +1,5 @@
+import '../core/theme/app_colors.dart';
+
 import 'package:flutter/material.dart';
 
 import '../services/profile_api_service.dart';
@@ -19,9 +21,7 @@ class UserAvatar extends StatelessWidget {
 
     if (value.isEmpty) return '?';
 
-    return String.fromCharCode(
-      value.runes.first,
-    ).toUpperCase();
+    return String.fromCharCode(value.runes.first).toUpperCase();
   }
 
   Widget _fallback() {
@@ -31,10 +31,7 @@ class UserAvatar extends StatelessWidget {
       decoration: const BoxDecoration(
         shape: BoxShape.circle,
         gradient: LinearGradient(
-          colors: [
-            Color(0xFF9656E8),
-            Color(0xFF6540B8),
-          ],
+          colors: [AppColors.lavender, AppColors.violet],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -43,7 +40,7 @@ class UserAvatar extends StatelessWidget {
       child: Text(
         _initial,
         style: TextStyle(
-          color: Colors.white,
+          color: AppColors.lightSurface,
           fontSize: size * 0.4,
           fontWeight: FontWeight.w700,
           fontFamily: 'Montserrat',
@@ -54,9 +51,7 @@ class UserAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final url = ProfileApiService.resolveMediaUrl(
-      imageUrl,
-    );
+    final url = ProfileApiService.resolveMediaUrl(imageUrl);
 
     return SizedBox(
       width: size,
@@ -66,23 +61,15 @@ class UserAvatar extends StatelessWidget {
             ? _fallback()
             : Image.network(
                 url,
+                cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+                    .ceil(),
                 width: size,
                 height: size,
                 fit: BoxFit.cover,
-                loadingBuilder: (
-                  context,
-                  child,
-                  progress,
-                ) {
-                  return progress == null
-                      ? child
-                      : _fallback();
+                loadingBuilder: (context, child, progress) {
+                  return progress == null ? child : _fallback();
                 },
-                errorBuilder: (
-                  context,
-                  error,
-                  stackTrace,
-                ) {
+                errorBuilder: (context, error, stackTrace) {
                   return _fallback();
                 },
               ),

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
@@ -15,33 +14,21 @@ class AppTheme {
         ? AppColors.darkBackground
         : AppColors.lightBackground;
 
-    final surface = dark
-        ? AppColors.darkSurface
-        : AppColors.lightSurface;
+    final surface = dark ? AppColors.darkSurface : AppColors.lightSurface;
 
-    final primary = dark
-        ? AppColors.darkPrimary
-        : AppColors.lightPrimary;
+    final primary = dark ? AppColors.darkPrimary : AppColors.lightPrimary;
 
-    final onPrimary = dark
-        ? AppColors.darkOnPrimary
-        : AppColors.lightOnPrimary;
+    final onPrimary = dark ? AppColors.darkOnPrimary : AppColors.lightOnPrimary;
 
-    final text = dark
-        ? AppColors.darkText
-        : AppColors.lightText;
+    final text = dark ? AppColors.darkText : AppColors.lightText;
 
     final secondaryText = dark
         ? AppColors.darkSecondaryText
         : AppColors.lightSecondaryText;
 
-    final border = dark
-        ? AppColors.darkBorder
-        : AppColors.lightBorder;
+    final border = dark ? AppColors.darkBorder : AppColors.lightBorder;
 
-    final brightness = dark
-        ? Brightness.dark
-        : Brightness.light;
+    final brightness = dark ? Brightness.dark : Brightness.light;
 
     final colorScheme = ColorScheme.fromSeed(
       seedColor: secondaryText,
@@ -58,12 +45,14 @@ class AppTheme {
 
       surface: surface,
       onSurface: text,
+      surfaceContainerLowest: background,
+      onSurfaceVariant: secondaryText,
 
       error: AppColors.error,
-      onError: Colors.white,
+      onError: AppColors.onAccent,
 
       outline: border,
-      surfaceTint: Colors.transparent,
+      surfaceTint: AppColors.clear,
     );
 
     return ThemeData(
@@ -76,30 +65,12 @@ class AppTheme {
       scaffoldBackgroundColor: background,
 
       textTheme: TextTheme(
-        displayLarge: TextStyle(
-          color: text,
-          fontWeight: FontWeight.w700,
-        ),
-        headlineLarge: TextStyle(
-          color: text,
-          fontWeight: FontWeight.w700,
-        ),
-        headlineMedium: TextStyle(
-          color: text,
-          fontWeight: FontWeight.w600,
-        ),
-        titleLarge: TextStyle(
-          color: text,
-          fontWeight: FontWeight.w600,
-        ),
-        titleMedium: TextStyle(
-          color: text,
-          fontWeight: FontWeight.w500,
-        ),
-        bodyLarge: TextStyle(
-          color: text,
-          fontWeight: FontWeight.w400,
-        ),
+        displayLarge: TextStyle(color: text, fontWeight: FontWeight.w700),
+        headlineLarge: TextStyle(color: text, fontWeight: FontWeight.w700),
+        headlineMedium: TextStyle(color: text, fontWeight: FontWeight.w600),
+        titleLarge: TextStyle(color: text, fontWeight: FontWeight.w600),
+        titleMedium: TextStyle(color: text, fontWeight: FontWeight.w500),
+        bodyLarge: TextStyle(color: text, fontWeight: FontWeight.w400),
         bodyMedium: TextStyle(
           color: secondaryText,
           fontWeight: FontWeight.w400,
@@ -118,10 +89,7 @@ class AppTheme {
           backgroundColor: primary,
           foregroundColor: onPrimary,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 16,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -137,10 +105,7 @@ class AppTheme {
         filled: true,
         fillColor: surface,
 
-        hintStyle: TextStyle(
-          color: secondaryText,
-          fontFamily: 'Montserrat',
-        ),
+        hintStyle: TextStyle(color: secondaryText, fontFamily: 'Montserrat'),
 
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
@@ -159,10 +124,7 @@ class AppTheme {
 
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(
-            color: primary,
-            width: 1.5,
-          ),
+          borderSide: BorderSide(color: primary, width: 1.5),
         ),
       ),
 
@@ -172,9 +134,7 @@ class AppTheme {
         selectionHandleColor: primary,
       ),
 
-      progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: primary,
-      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: primary),
 
       dividerColor: border,
     );

@@ -1,3 +1,9 @@
+import '../core/theme/app_colors.dart';
+import '../services/chat_api_service.dart';
+import '../widgets/user_avatar.dart';
+import 'public_profile_screen.dart';
+
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
 import '../core/utils/animated_tap.dart';
@@ -25,7 +31,117 @@ class FeedScreen extends StatefulWidget {
 class _FeedScreenState extends State<FeedScreen> {
   String _feedScope = 'home';
 
-  // Публикации будут поступать из серверной части.
+  int _revision = 0;
+  bool _loading = true, _more = false;
+  int? _beforeId, _beforeLikes;
+  final _pending = <int>{};
+  @override
+  void initState() {
+    super.initState();
+    ChatApiService.socialChanges.addListener(_reload);
+    _reload();
+  }
+
+  @override
+  void dispose() {
+    ChatApiService.socialChanges.removeListener(_reload);
+    super.dispose();
+  }
+
+  Future<void> _reload({bool older = false}) async {
+    final version = ++_revision;
+    try {
+      final data = await ChatApiService.request(
+        'GET',
+        '/api/posts',
+        queryParameters: {
+          'scope': _feedScope,
+          if (older && _beforeId != null) 'before': '$_beforeId',
+          if (older && _feedScope == 'popular' && _beforeLikes != null)
+            'beforeLikes': '$_beforeLikes',
+        },
+      );
+      if (!mounted || version != _revision) return;
+      final rows = data['posts'] as List;
+      final posts = rows.map((p) {
+        final date = DateTime.parse(p['created']).toLocal();
+        final dateText = MaterialLocalizations.of(context)
+            .formatShortDate(date);
+        final time = TimeOfDay.fromDateTime(date).format(context);
+        return _FeedPost(
+            id: p['id'],
+            userId: p['author'],
+            avatar: p['avatar'],
+            author: p['name'],
+            time: '$dateText · $time',
+            text: p['body'],
+            likes: p['likes'],
+            commentsCount: p['comments'],
+            shares: 0,
+            imageUrl: null,
+            imageAspectRatio: 1.5,
+            isFromFollowing: p['subscribed'] == 1,
+          )
+          ..isLiked = p['liked'] == 1
+          ..isSaved = p['saved'] == 1;
+      }).toList();
+      setState(() {
+        _loading = false;
+        _more = rows.length == 50;
+        if (!older) _posts.clear();
+        _beforeId = posts.isEmpty ? null : posts.last.id;
+        _beforeLikes = posts.isEmpty ? null : posts.last.likes;
+        final ids = _posts.map((post) => post.id).toSet();
+        _posts.addAll(posts.where((post) => ids.add(post.id)));
+      });
+    } catch (_) {
+      if (mounted && version == _revision) {
+        setState(() => _loading = false);
+        _showNotice(_t('profileNetworkError'));
+      }
+    }
+  }
+
+  Future<void> _react(_FeedPost post, String kind) async {
+    if (!_pending.add(post.id)) return;
+    final enabled = kind == 'like'
+        ? !post.isLiked
+        : kind == 'save'
+        ? !post.isSaved
+        : true;
+    try {
+      await ChatApiService.request(
+        'PUT',
+        '/api/posts/${post.id}/$kind',
+        body: {'enabled': enabled},
+      );
+      if (!mounted) return;
+      setState(() {
+        if (kind == 'like') {
+          post.isLiked = enabled;
+          post.likes += enabled ? 1 : -1;
+        }
+        if (kind == 'save') post.isSaved = enabled;
+        if (kind == 'hide') _posts.remove(post);
+      });
+      if (kind != 'like') {
+        _showNotice(
+          _t(
+            kind == 'hide'
+                ? 'feedHidden'
+                : enabled
+                ? 'feedSaved'
+                : 'feedRemovedSaved',
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) _showNotice(_t('profileNetworkError'));
+    } finally {
+      _pending.remove(post.id);
+    }
+  }
+
   final List<_FeedPost> _posts = [];
 
   AppLocalizations get _l10n => AppLocalizations.of(context);
@@ -35,19 +151,17 @@ class _FeedScreenState extends State<FeedScreen> {
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
   Color get _background =>
-      _isDark ? const Color(0xFF050505) : const Color(0xFFF8F8FC);
+      _isDark ? AppColors.darkBackground : AppColors.lightBackground;
 
   Color get _secondarySurface =>
-      _isDark ? const Color(0xFF202024) : const Color(0xFFEFEFF3);
+      _isDark ? AppColors.darkField : AppColors.lightField;
 
-  Color get _primaryText =>
-      _isDark ? const Color(0xFFF5F5F7) : const Color(0xFF202027);
+  Color get _primaryText => _isDark ? AppColors.darkText : AppColors.lightText;
 
   Color get _secondaryText =>
-      _isDark ? const Color(0xFF96969E) : const Color(0xFF777780);
+      _isDark ? AppColors.darkSecondaryText : AppColors.lightSecondaryText;
 
-  Color get _divider =>
-      _isDark ? const Color(0xFF29292E) : const Color(0xFFE5E5EA);
+  Color get _divider => _isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
   List<_FeedPost> get _visiblePosts {
     final result = _posts.where((post) {
@@ -80,7 +194,7 @@ class _FeedScreenState extends State<FeedScreen> {
             children: [
               Container(
                 width: double.infinity,
-                color: _isDark ? const Color(0xFF0D0D10) : Colors.white,
+                color: _isDark ? AppColors.darkBar : AppColors.lightSurface,
                 child: SafeArea(
                   bottom: false,
                   child: Column(
@@ -94,7 +208,14 @@ class _FeedScreenState extends State<FeedScreen> {
                 ),
               ),
               Expanded(
-                child: SafeArea(top: false, bottom: false, child: _buildFeed()),
+                child: SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: RefreshIndicator(
+                    onRefresh: _reload,
+                    child: _buildFeed(),
+                  ),
+                ),
               ),
               Container(
                 color: _background,
@@ -195,70 +316,64 @@ class _FeedScreenState extends State<FeedScreen> {
   Widget _buildFeed() {
     final posts = _visiblePosts;
 
-    if (posts.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 68,
-                height: 68,
-                decoration: BoxDecoration(
-                  color: _secondarySurface,
-                  shape: BoxShape.circle,
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemCount: posts.length + 1,
+      padding: const EdgeInsets.only(bottom: 16),
+      itemBuilder: (_, index) {
+        if (index < posts.length) return _buildPost(posts[index]);
+        return Column(
+          children: [
+            if (posts.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 50,
+                  horizontal: 20,
                 ),
-                child: Icon(
-                  Icons.dynamic_feed_outlined,
-                  size: 31,
-                  color: _secondaryText,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                _t('feedEmptyTitle'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: _primaryText,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _t('feedEmptyText'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 12,
-                  height: 1.5,
-                  color: _secondaryText,
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.dynamic_feed_outlined,
+                      size: 40,
+                      color: _secondaryText,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _t('feedEmptyTitle'),
+                      style: TextStyle(
+                        color: _primaryText,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      _t('feedEmptyText'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: _secondaryText),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return ListView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 12),
-      children: [
-        for (final post in posts) _buildPost(post),
-      ],
+            if (_more)
+              TextButton(
+                onPressed: () => _reload(older: true),
+                child: Text(_t('morePosts')),
+              ),
+          ],
+        );
+      },
     );
   }
 
-  // ============================================================
   // STORIES
   // ============================================================
 
   Widget _buildStories() {
     return SizedBox(
-      height: 99,
+      height:
+          Responsive(context).s(65) +
+          MediaQuery.textScalerOf(context).scale(23) +
+          18,
       child: ListView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -268,8 +383,8 @@ class _FeedScreenState extends State<FeedScreen> {
             name: _t('feedStoryMine'),
             initials: _initialOf(widget.nickname),
             color: _isDark
-                ? const Color(0xFF34343A)
-                : const Color(0xFF777780),
+                ? AppColors.darkRaised
+                : AppColors.lightSecondaryText,
             isMine: true,
             onTap: () {
               _showNotice(_t('feedStoryCreateUnavailable'));
@@ -310,8 +425,8 @@ class _FeedScreenState extends State<FeedScreen> {
                         color: isMine
                             ? _divider
                             : (_isDark
-                                  ? const Color(0xFFE1E1E5)
-                                  : const Color(0xFF777780)),
+                                  ? AppColors.lightBorder
+                                  : AppColors.lightSecondaryText),
                         width: 1.5,
                       ),
                     ),
@@ -325,7 +440,7 @@ class _FeedScreenState extends State<FeedScreen> {
                         initials,
                         style: TextStyle(
                           fontFamily: 'Montserrat',
-                          color: Colors.white,
+                          color: AppColors.lightSurface,
                           fontWeight: FontWeight.w700,
                           fontSize: responsive.s(21),
                         ),
@@ -341,15 +456,17 @@ class _FeedScreenState extends State<FeedScreen> {
                         height: responsive.s(21),
                         decoration: BoxDecoration(
                           color: _isDark
-                              ? const Color(0xFFF5F5F7)
-                              : const Color(0xFF25252B),
+                              ? AppColors.darkText
+                              : AppColors.darkField,
                           shape: BoxShape.circle,
                           border: Border.all(color: _background, width: 1.5),
                         ),
                         child: Icon(
                           Icons.add_rounded,
                           size: responsive.s(16),
-                          color: _isDark ? Colors.black : Colors.white,
+                          color: _isDark
+                              ? AppColors.shadow
+                              : AppColors.lightSurface,
                         ),
                       ),
                     ),
@@ -394,10 +511,21 @@ class _FeedScreenState extends State<FeedScreen> {
           ),
           child: Row(
             children: [
-              _avatar(
-                initials: post.initials,
-                color: post.avatarColor,
-                size: responsive.s(38),
+              AnimatedTap(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => PublicProfileScreen(
+                      userId: post.userId,
+                      fallbackName: post.author,
+                    ),
+                  ),
+                ),
+                child: UserAvatar(
+                  name: post.author,
+                  imageUrl: post.avatar,
+                  size: responsive.s(38),
+                ),
               ),
               SizedBox(width: responsive.s(10)),
               Expanded(
@@ -512,12 +640,7 @@ class _FeedScreenState extends State<FeedScreen> {
                     : Icons.favorite_border_rounded,
                 label: _formatCount(post.likes),
                 color: _primaryText,
-                onTap: () {
-                  setState(() {
-                    post.isLiked = !post.isLiked;
-                    post.likes += post.isLiked ? 1 : -1;
-                  });
-                },
+                onTap: () => _react(post, 'like'),
               ),
               SizedBox(width: responsive.s(6)),
               _postAction(
@@ -530,19 +653,13 @@ class _FeedScreenState extends State<FeedScreen> {
                 icon: Icons.shortcut_rounded,
                 label: _formatCount(post.shares),
                 onTap: () {
-                  _showNotice(_t('feedShareUnavailable'));
+                  Clipboard.setData(ClipboardData(text: post.text));
+                  _showNotice(_t('copied'));
                 },
               ),
               const Spacer(),
               AnimatedTap(
-                onTap: () {
-                  setState(() {
-                    post.isSaved = !post.isSaved;
-                  });
-                  _showNotice(
-                    post.isSaved ? _t('feedSaved') : _t('feedRemovedSaved'),
-                  );
-                },
+                onTap: () => _react(post, 'save'),
                 borderRadius: BorderRadius.circular(25),
                 child: Container(
                   width: responsive.s(37),
@@ -565,28 +682,6 @@ class _FeedScreenState extends State<FeedScreen> {
         ),
         Divider(height: 1, color: _divider),
       ],
-    );
-  }
-
-  Widget _avatar({
-    required String initials,
-    required Color color,
-    required double size,
-  }) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-      child: Text(
-        initials,
-        style: TextStyle(
-          fontFamily: 'Montserrat',
-          color: Colors.white,
-          fontSize: size * 0.39,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
     );
   }
 
@@ -772,9 +867,14 @@ class _FeedScreenState extends State<FeedScreen> {
       return;
     }
 
+    if (result == _feedScope) return;
     setState(() {
       _feedScope = result;
+      _loading = true;
+      _more = false;
+      _posts.clear();
     });
+    await _reload();
   }
 
   // ============================================================
@@ -810,19 +910,11 @@ class _FeedScreenState extends State<FeedScreen> {
 
     switch (result) {
       case 'save':
-        setState(() {
-          post.isSaved = !post.isSaved;
-        });
-        _showNotice(post.isSaved ? _t('feedSaved') : _t('feedRemovedSaved'));
+        await _react(post, 'save');
         break;
-
       case 'hide':
-        setState(() {
-          _posts.remove(post);
-        });
-        _showNotice(_t('feedHidden'));
+        await _react(post, 'hide');
         break;
-
       case 'report':
         _showNotice(_t('feedReportUnavailable'));
         break;
@@ -837,8 +929,8 @@ class _FeedScreenState extends State<FeedScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
+      backgroundColor: AppColors.clear,
+      barrierColor: AppColors.scrim,
       builder: (sheetContext) {
         return _BingoActionSheet(
           title: title,
@@ -886,45 +978,70 @@ class _FeedScreenState extends State<FeedScreen> {
 
     if (text.isEmpty) return;
 
-    setState(() {
-      _posts.insert(
-        0,
-        _FeedPost(
-          author: widget.nickname,
-          initials: _initialOf(widget.nickname),
-          time: _t('feedJustNow'),
-          text: text,
-          likes: 0,
-          commentsCount: 0,
-          shares: 0,
-          imageUrl: null,
-          imageAspectRatio: 1.5,
-          avatarColor: const Color(0xFF34343A),
-          isFromFollowing: false,
+    try {
+      await ChatApiService.request('POST', '/api/posts', body: {'body': text});
+      if (!mounted) return;
+      setState(() => _feedScope = 'home');
+      ChatApiService.socialChanges.value++;
+    } catch (_) {
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(_t('publishFailed')),
+          content: SingleChildScrollView(child: SelectableText(text)),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: text));
+                Navigator.pop(c);
+              },
+              child: Text(_t('copyText')),
+            ),
+          ],
         ),
       );
-
-      _feedScope = 'home';
-    });
+    }
   }
 
-  // ============================================================
   // COMMENTS
   // ============================================================
 
-  void _showComments(_FeedPost post) {
+  Future<void> _showComments(_FeedPost post) async {
+    try {
+      final response = await ChatApiService.request(
+        'GET',
+        '/api/posts/${post.id}/comments',
+      );
+      if (!mounted) return;
+      post.comments
+        ..clear()
+        ..addAll(
+          (response['comments'] as List).map(
+            (e) => "${e['name']} · ${e['body']}",
+          ),
+        );
+    } catch (_) {
+      if (mounted) _showNotice(_t('profileNetworkError'));
+      return;
+    }
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
+      backgroundColor: AppColors.clear,
+      barrierColor: AppColors.scrim,
       builder: (_) {
         return _CommentsSheet(
           l10n: _l10n,
           isDark: _isDark,
           initialComments: List<String>.from(post.comments),
-          onSend: (text) {
+          onSend: (text) async {
+            await ChatApiService.request(
+              'POST',
+              '/api/posts/${post.id}/comments',
+              body: {'body': text},
+            );
             if (!mounted) return;
 
             setState(() {
@@ -947,8 +1064,8 @@ class _FeedScreenState extends State<FeedScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
+      backgroundColor: AppColors.clear,
+      barrierColor: AppColors.scrim,
       builder: (_) {
         return _BingoInfoSheet(
           isDark: _isDark,
@@ -1007,8 +1124,8 @@ class _FeedScreenState extends State<FeedScreen> {
           ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: _isDark
-              ? const Color(0xFF29292E)
-              : const Color(0xFF303038),
+              ? AppColors.darkBorder
+              : AppColors.lightPrimary,
         ),
       );
   }
@@ -1047,13 +1164,13 @@ class _NavItem {
 
 class _FeedPost {
   final String author;
-  final String initials;
+  final int id, userId;
+  final String? avatar;
   final String time;
   final String text;
 
   final String? imageUrl;
   final double imageAspectRatio;
-  final Color avatarColor;
 
   final List<String> comments = [];
 
@@ -1068,7 +1185,9 @@ class _FeedPost {
 
   _FeedPost({
     required this.author,
-    required this.initials,
+    required this.id,
+    required this.userId,
+    required this.avatar,
     required this.time,
     required this.text,
     required this.likes,
@@ -1076,7 +1195,7 @@ class _FeedPost {
     required this.shares,
     required this.imageUrl,
     required this.imageAspectRatio,
-    required this.avatarColor,
+
     required this.isFromFollowing,
   });
 }
@@ -1111,7 +1230,6 @@ class _BingoActionSheet extends StatelessWidget {
   final bool isDark;
 
   const _BingoActionSheet({
-    super.key,
     required this.title,
     required this.actions,
     required this.isDark,
@@ -1119,17 +1237,15 @@ class _BingoActionSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = isDark ? const Color(0xFF19191D) : Colors.white;
+    final background = isDark ? AppColors.darkSurface : AppColors.lightSurface;
 
-    final rowBackground = isDark
-        ? const Color(0xFF25252A)
-        : const Color(0xFFF1F1F4);
+    final rowBackground = isDark ? AppColors.darkField : AppColors.lightField;
 
-    final primary = isDark ? const Color(0xFFF5F5F7) : const Color(0xFF202027);
+    final primary = isDark ? AppColors.darkText : AppColors.lightText;
 
     final secondary = isDark
-        ? const Color(0xFF96969E)
-        : const Color(0xFF777780);
+        ? AppColors.darkSecondaryText
+        : AppColors.lightSecondaryText;
 
     return Container(
       decoration: BoxDecoration(
@@ -1186,9 +1302,7 @@ class _BingoActionSheet extends StatelessWidget {
                         Icon(
                           action.icon,
                           size: 21,
-                          color: action.destructive
-                              ? const Color(0xFFE36A78)
-                              : primary,
+                          color: action.destructive ? AppColors.error : primary,
                         ),
                         const SizedBox(width: 13),
                         Expanded(
@@ -1197,7 +1311,7 @@ class _BingoActionSheet extends StatelessWidget {
                             style: TextStyle(
                               fontFamily: 'Montserrat',
                               color: action.destructive
-                                  ? const Color(0xFFE36A78)
+                                  ? AppColors.error
                                   : primary,
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
@@ -1228,7 +1342,7 @@ class _CommentsSheet extends StatefulWidget {
   final AppLocalizations l10n;
   final bool isDark;
   final List<String> initialComments;
-  final ValueChanged<String> onSend;
+  final Future<void> Function(String) onSend;
 
   const _CommentsSheet({
     required this.l10n,
@@ -1259,35 +1373,42 @@ class _CommentsSheetState extends State<_CommentsSheet> {
     super.dispose();
   }
 
-  void _send() {
-    final value = _controller.text.trim();
-
-    if (value.isEmpty) return;
-
-    widget.onSend(value);
-
-    setState(() {
-      _comments.add(value);
-    });
-
-    _controller.clear();
+  bool _pending = false;
+  Future<void> _send() async {
+    final draft = _controller.text, value = draft.trim();
+    if (value.isEmpty || _pending) return;
+    _pending = true;
+    try {
+      await widget.onSend(value);
+      if (!mounted) return;
+      setState(() => _comments.add(value));
+      if (_controller.text == draft) _controller.clear();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(widget.l10n.text('profileNetworkError'))),
+        );
+      }
+    } finally {
+      _pending = false;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final background = widget.isDark ? const Color(0xFF19191D) : Colors.white;
+    final background = widget.isDark
+        ? AppColors.darkSurface
+        : AppColors.lightSurface;
 
     final fieldBackground = widget.isDark
-        ? const Color(0xFF25252A)
-        : const Color(0xFFF1F1F4);
+        ? AppColors.darkField
+        : AppColors.lightField;
 
-    final primary = widget.isDark
-        ? const Color(0xFFF5F5F7)
-        : const Color(0xFF202027);
+    final primary = widget.isDark ? AppColors.darkText : AppColors.lightText;
 
     final secondary = widget.isDark
-        ? const Color(0xFF96969E)
-        : const Color(0xFF777780);
+        ? AppColors.darkSecondaryText
+        : AppColors.lightSecondaryText;
 
     return Container(
       height: MediaQuery.sizeOf(context).height * 0.64,
@@ -1344,7 +1465,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                     : ListView.separated(
                         physics: const BouncingScrollPhysics(),
                         itemCount: _comments.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {
                           return Container(
                             padding: const EdgeInsets.all(12),
@@ -1440,13 +1561,13 @@ class _BingoInfoSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = isDark ? const Color(0xFF19191D) : Colors.white;
+    final background = isDark ? AppColors.darkSurface : AppColors.lightSurface;
 
-    final primary = isDark ? const Color(0xFFF5F5F7) : const Color(0xFF202027);
+    final primary = isDark ? AppColors.darkText : AppColors.lightText;
 
     final secondary = isDark
-        ? const Color(0xFF96969E)
-        : const Color(0xFF777780);
+        ? AppColors.darkSecondaryText
+        : AppColors.lightSecondaryText;
 
     return Container(
       decoration: BoxDecoration(
@@ -1473,9 +1594,7 @@ class _BingoInfoSheet extends StatelessWidget {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF25252A)
-                      : const Color(0xFFF1F1F4),
+                  color: isDark ? AppColors.darkField : AppColors.lightField,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, size: 29, color: primary),

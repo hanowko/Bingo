@@ -1,3 +1,5 @@
+import '../core/theme/app_colors.dart';
+
 import 'package:flutter/material.dart';
 
 import '../core/utils/animated_tap.dart';
@@ -22,21 +24,22 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
-  Color get _background => _isDark ? const Color(0xFF050505) : Colors.white;
+  Color get _background =>
+      _isDark ? AppColors.darkBackground : AppColors.lightSurface;
 
-  Color get _primaryText =>
-      _isDark ? const Color(0xFFF5F5F7) : const Color(0xFF29292E);
+  Color get _primaryText => _isDark ? AppColors.darkText : AppColors.darkBorder;
 
   Color get _secondaryText =>
-      _isDark ? const Color(0xFFAAAAAF) : const Color(0xFF777780);
+      _isDark ? AppColors.darkSecondaryText : AppColors.lightSecondaryText;
 
   Color get _fieldBackground =>
-      _isDark ? const Color(0xFF202023) : const Color(0xFFF0EFF4);
+      _isDark ? AppColors.darkField : AppColors.lightField;
 
   Color get _buttonBackground =>
-      _isDark ? const Color(0xFFF3F3F5) : const Color(0xFF303036);
+      _isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
 
-  Color get _buttonText => _isDark ? const Color(0xFF252529) : Colors.white;
+  Color get _buttonText =>
+      _isDark ? AppColors.darkOnPrimary : AppColors.lightSurface;
 
   @override
   void initState() {

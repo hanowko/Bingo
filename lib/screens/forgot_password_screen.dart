@@ -1,3 +1,4 @@
+import '../core/theme/app_colors.dart';
 
 import 'dart:async';
 
@@ -12,25 +13,18 @@ import '../widgets/inline_field_message.dart';
 class ForgotPasswordScreen extends StatefulWidget {
   final bool isDark;
 
-  const ForgotPasswordScreen({
-    super.key,
-    required this.isDark,
-  });
+  const ForgotPasswordScreen({super.key, required this.isDark});
 
   @override
-  State<ForgotPasswordScreen> createState() =>
-      _ForgotPasswordScreenState();
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  final TextEditingController _contactController =
-      TextEditingController();
+  final TextEditingController _contactController = TextEditingController();
 
-  final TextEditingController _codeController =
-      TextEditingController();
+  final TextEditingController _codeController = TextEditingController();
 
-  final TextEditingController _passwordController =
-      TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
 
   final TextEditingController _repeatPasswordController =
       TextEditingController();
@@ -119,19 +113,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
 
     if (value.contains('@')) {
-      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-          .hasMatch(value)) {
+      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value)) {
         _setError(_t('resetEmailInvalid'));
         return false;
       }
     } else {
-      final normalized = value.replaceAll(
-        RegExp(r'[\s()-]'),
-        '',
-      );
+      final normalized = value.replaceAll(RegExp(r'[\s()-]'), '');
 
-      if (!RegExp(r'^\+[1-9]\d{7,14}$')
-          .hasMatch(normalized)) {
+      if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(normalized)) {
         _setError(_t('resetPhoneInvalid'));
         return false;
       }
@@ -234,6 +223,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (_currentStep == 2) {
       final password = _passwordController.text;
 
+      if (password.length > 128) {
+        _setError(_errorText(const ApiException('PASSWORD_RULE')));
+        return;
+      }
       if (password.length < 8) {
         _setError(_t('resetPasswordTooShort'));
         return;
@@ -265,11 +258,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
         if (!mounted) return;
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(_t('resetPasswordChanged')),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_t('resetPasswordChanged'))));
 
         Navigator.of(context).pop();
       } on ApiException catch (error) {
@@ -338,36 +328,34 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final l10n = _l10n;
 
     final background = _isDark
-        ? const Color(0xFF050505)
-        : Colors.white;
+        ? AppColors.darkBackground
+        : AppColors.lightSurface;
 
-    final primaryText = _isDark
-        ? const Color(0xFFF5F5F7)
-        : const Color(0xFF29292E);
+    final primaryText = _isDark ? AppColors.darkText : AppColors.darkBorder;
 
     final secondaryText = _isDark
-        ? const Color(0xFFAAAAAF)
-        : const Color(0xFF777780);
+        ? AppColors.darkSecondaryText
+        : AppColors.lightSecondaryText;
 
     final fieldBackground = _isDark
-        ? const Color(0xFF202023)
-        : const Color(0xFFF1F1F4);
+        ? AppColors.darkField
+        : AppColors.lightField;
 
     final buttonBackground = _isDark
-        ? Colors.white
-        : const Color(0xFF303036);
+        ? AppColors.lightSurface
+        : AppColors.lightPrimary;
 
     final buttonText = _isDark
-        ? const Color(0xFF252529)
-        : Colors.white;
+        ? AppColors.darkOnPrimary
+        : AppColors.lightSurface;
 
     final title = _t('resetTitle');
 
     final subtitle = _currentStep == 0
         ? _t('resetContactSubtitle')
         : _currentStep == 1
-            ? _t('resetCodeSubtitle')
-            : _t('resetPasswordSubtitle');
+        ? _t('resetCodeSubtitle')
+        : _t('resetPasswordSubtitle');
 
     return Scaffold(
       backgroundColor: background,
@@ -386,11 +374,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
             final bottomKeyboardSpace = keyboardOpen
                 ? (keyboardHeight - media.viewPadding.bottom)
-                    .clamp(
-                      0.0,
-                      constraints.maxHeight * 0.65,
-                    )
-                    .toDouble()
+                      .clamp(0.0, constraints.maxHeight * 0.65)
+                      .toDouble()
                 : 0.0;
 
             final horizontalPadding = constraints.maxWidth > 568
@@ -419,15 +404,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           ),
                         )
                       : AnimatedSwitcher(
-                          duration: const Duration(
-                            milliseconds: 200,
-                          ),
+                          duration: const Duration(milliseconds: 200),
                           child: Text(
                             _currentStep == 0
                                 ? _t('resetSendCode')
                                 : _currentStep == 1
-                                    ? _t('resetVerifyCode')
-                                    : _t('resetSavePassword'),
+                                ? _t('resetVerifyCode')
+                                : _t('resetSavePassword'),
                             key: ValueKey(_currentStep),
                             style: TextStyle(
                               fontFamily: 'Montserrat',
@@ -455,9 +438,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       onTap: _back,
                       child: Container(
                         height: 40,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 13),
                         decoration: BoxDecoration(
                           color: fieldBackground,
                           borderRadius: BorderRadius.circular(40),
@@ -505,9 +486,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         },
                         child: Image.asset(
                           'assets/images/maskots/maskot_4.png',
-                          key: ValueKey(
-                            'reset-mascot-$_currentStep',
-                          ),
+                          key: ValueKey('reset-mascot-$_currentStep'),
                           width: compact ? 190 : 230,
                           height: keyboardOpen
                               ? (compact ? 85 : 105)
@@ -590,8 +569,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     helper: _currentStep == 0
                         ? _t('resetContactHelper')
                         : _currentStep == 1
-                            ? _t('resetCodeEntryHelper')
-                            : _t('resetPasswordHelper'),
+                        ? _t('resetCodeEntryHelper')
+                        : _t('resetPasswordHelper'),
                     error: _fieldError,
                     fontSize: compact ? 12 : 13,
                     textAlign: TextAlign.center,
@@ -857,7 +836,7 @@ class _ResetInputField extends StatelessWidget {
               ),
             ),
           ),
-          if (suffix != null) suffix!,
+          ?suffix,
         ],
       ),
     );

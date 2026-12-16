@@ -1,3 +1,5 @@
+import 'core/utils/main_tab_navigation.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -92,7 +94,8 @@ class _BingoAppState extends State<BingoApp> {
 
           await SessionStore.saveNickname(nickname);
         } on ApiException catch (error) {
-          if (error.code == 'AUTH_REQUIRED' ||
+          if (error.code == 'SESSION_REVOKED' ||
+              error.code == 'AUTH_REQUIRED' ||
               error.code == 'INVALID_OR_EXPIRED_TOKEN' ||
               error.code == 'USER_NOT_FOUND') {
             await ApiService.clearToken();
@@ -141,7 +144,10 @@ class _BingoAppState extends State<BingoApp> {
 
     if (newNickname == _activeNickname) return;
 
+    final wasActive = _activeNickname != null;
     _activeNickname = newNickname;
+    if (wasActive && newNickname != null) return;
+    WidgetsBinding.instance.ensureVisualUpdate();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -192,9 +198,15 @@ class _BingoAppState extends State<BingoApp> {
     );
   }
 
-  FeedScreen _homeScreen(String nickname) {
-    return FeedScreen(nickname: nickname, onLogout: ApiService.clearToken);
-  }
+  Widget _homeScreen(String nickname) => MainTabNavigation(
+    home: ValueListenableBuilder<String?>(
+      valueListenable: SessionStore.nickname,
+      builder: (_, name, _) => FeedScreen(
+        nickname: name ?? nickname,
+        onLogout: ApiService.clearToken,
+      ),
+    ),
+  );
 
   @override
   void dispose() {

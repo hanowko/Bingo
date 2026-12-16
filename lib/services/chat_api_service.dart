@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, ValueNotifier;
 import 'package:http/http.dart' as http;
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
@@ -24,9 +24,7 @@ class ChatUser {
     return ChatUser(
       id: _toInt(json['id']),
       username: (json['username'] ?? '').toString(),
-      displayName: (
-        json['displayName'] ?? json['username'] ?? ''
-      ).toString(),
+      displayName: (json['displayName'] ?? json['username'] ?? '').toString(),
       avatarUrl: json['avatarUrl']?.toString(),
     );
   }
@@ -38,6 +36,7 @@ class ChatConversation {
   final String peerUsername;
   final String peerDisplayName;
   final String? peerAvatarUrl;
+  final int lastId;
   final String lastMessage;
   final DateTime? lastMessageAt;
   final DateTime? createdAt;
@@ -48,6 +47,7 @@ class ChatConversation {
     required this.peerUsername,
     required this.peerDisplayName,
     this.peerAvatarUrl,
+    this.lastId = 0,
     required this.lastMessage,
     required this.lastMessageAt,
     required this.createdAt,
@@ -62,12 +62,10 @@ class ChatConversation {
           ? null
           : _toInt(json['peerUserId']),
       peerUsername: (json['peerUsername'] ?? '').toString(),
-      peerDisplayName: (
-        json['peerDisplayName'] ??
-        json['peerUsername'] ??
-        'Диалог $rawId'
-      ).toString(),
+      peerDisplayName: (json['peerDisplayName'] ?? json['peerUsername'] ?? '')
+          .toString(),
       peerAvatarUrl: json['peerAvatarUrl']?.toString(),
+      lastId: _toInt(json['lastId']),
       lastMessage: (json['lastMessage'] ?? '').toString(),
       lastMessageAt: _toDateTime(json['lastMessageAt']),
       createdAt: _toDateTime(json['createdAt']),
@@ -79,6 +77,7 @@ class ChatMessage {
   final int id;
   final int conversationId;
   final int senderId;
+  final String? quote;
   final String senderUsername;
   final String senderDisplayName;
   final String body;
@@ -87,6 +86,7 @@ class ChatMessage {
   const ChatMessage({
     required this.id,
     required this.conversationId,
+    this.quote,
     required this.senderId,
     required this.senderUsername,
     required this.senderDisplayName,
@@ -98,13 +98,12 @@ class ChatMessage {
     return ChatMessage(
       id: _toInt(json['id']),
       conversationId: _toInt(json['conversationId']),
+      quote: json['quote'] as String?,
       senderId: _toInt(json['senderId']),
       senderUsername: (json['senderUsername'] ?? '').toString(),
-      senderDisplayName: (
-        json['senderDisplayName'] ??
-        json['senderUsername'] ??
-        ''
-      ).toString(),
+      senderDisplayName:
+          (json['senderDisplayName'] ?? json['senderUsername'] ?? '')
+              .toString(),
       body: (json['body'] ?? '').toString(),
       createdAt: _toDateTime(json['createdAt']) ?? DateTime.now(),
     );
@@ -138,25 +137,16 @@ class ChatApiService {
     return token;
   }
 
-  static Uri _uri(
-    String path, {
-    Map<String, String>? queryParameters,
-  }) {
-    final baseUrl = ApiService.baseUrl.replaceFirst(
-      RegExp(r'/+$'),
-      '',
-    );
+  static Uri _uri(String path, {Map<String, String>? queryParameters}) {
+    final baseUrl = ApiService.baseUrl.replaceFirst(RegExp(r'/+$'), '');
 
-    final normalizedPath = path.startsWith('/')
-        ? path
-        : '/$path';
+    final normalizedPath = path.startsWith('/') ? path : '/$path';
 
-    return Uri.parse('$baseUrl$normalizedPath').replace(
-      queryParameters: queryParameters,
-    );
+    return Uri.parse('$baseUrl$normalizedPath')
+        .replace(queryParameters: queryParameters);
   }
 
-  static Future<Map<String, dynamic>> _request(
+  static Future<Map<String, dynamic>> request(
     String method,
     String path, {
     Map<String, dynamic>? body,
@@ -164,10 +154,7 @@ class ChatApiService {
   }) async {
     final token = await _requireToken();
 
-    final uri = _uri(
-      path,
-      queryParameters: queryParameters,
-    );
+    final uri = _uri(path, queryParameters: queryParameters);
 
     final headers = <String, String>{
       'Accept': 'application/json',
@@ -178,22 +165,16 @@ class ChatApiService {
       late final http.Response response;
 
       if (method == 'GET') {
-        response = await _client
-            .get(uri, headers: headers)
-            .timeout(_timeout);
+        response = await _client.get(uri, headers: headers).timeout(_timeout);
       } else {
-        headers['Content-Type'] =
-            'application/json; charset=utf-8';
+        headers['Content-Type'] = 'application/json; charset=utf-8';
 
-        response = await _client
-            .post(
-              uri,
-              headers: headers,
-              body: jsonEncode(
-                body ?? const <String, dynamic>{},
-              ),
-            )
-            .timeout(_timeout);
+        final send = method == 'PUT' ? _client.put : _client.post;
+        response = await send(
+          uri,
+          headers: headers,
+          body: jsonEncode(body ?? const <String, dynamic>{}),
+        ).timeout(_timeout);
       }
 
       final dynamic decoded = response.body.isEmpty
@@ -206,11 +187,9 @@ class ChatApiService {
 
       final data = Map<String, dynamic>.from(decoded);
 
-      if (response.statusCode < 200 ||
-          response.statusCode >= 300) {
-        final code = (
-          data['error'] ?? 'HTTP_${response.statusCode}'
-        ).toString();
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final code = (data['error'] ?? 'HTTP_${response.statusCode}')
+            .toString();
 
         if (code == 'SESSION_REVOKED' ||
             code == 'INVALID_OR_EXPIRED_TOKEN' ||
@@ -236,9 +215,7 @@ class ChatApiService {
   }
 
   // Поиск пользователей.
-  static Future<List<ChatUser>> searchUsers(
-    String query,
-  ) async {
+  static Future<List<ChatUser>> searchUsers(String query) async {
     final normalizedQuery = query.trim();
 
     if (normalizedQuery.isEmpty) return const [];
@@ -247,12 +224,10 @@ class ChatApiService {
       throw const ApiException('SEARCH_QUERY_TOO_LONG');
     }
 
-    final data = await _request(
+    final data = await request(
       'GET',
       '/api/users',
-      queryParameters: {
-        'q': normalizedQuery,
-      },
+      queryParameters: {'q': normalizedQuery},
     );
 
     final users = data['users'];
@@ -261,27 +236,18 @@ class ChatApiService {
 
     return users
         .whereType<Map>()
-        .map(
-          (item) => ChatUser.fromJson(
-            Map<String, dynamic>.from(item),
-          ),
-        )
+        .map((item) => ChatUser.fromJson(Map<String, dynamic>.from(item)))
         .where((user) => user.id > 0)
         .toList();
   }
 
   // Загрузка публичного профиля другого пользователя.
-  static Future<Map<String, dynamic>> getUserProfile(
-    int userId,
-  ) async {
+  static Future<Map<String, dynamic>> getUserProfile(int userId) async {
     if (userId <= 0) {
       throw const ApiException('INVALID_USER_ID');
     }
 
-    final data = await _request(
-      'GET',
-      '/api/users/$userId',
-    );
+    final data = await request('GET', '/api/users/$userId');
 
     final user = data['user'];
 
@@ -294,10 +260,7 @@ class ChatApiService {
 
   // Получение списка чатов.
   static Future<List<ChatConversation>> getConversations() async {
-    final data = await _request(
-      'GET',
-      '/api/conversations',
-    );
+    final data = await request('GET', '/api/conversations');
 
     final conversations = data['conversations'];
 
@@ -306,9 +269,7 @@ class ChatApiService {
     return conversations
         .whereType<Map>()
         .map(
-          (item) => ChatConversation.fromJson(
-            Map<String, dynamic>.from(item),
-          ),
+          (item) => ChatConversation.fromJson(Map<String, dynamic>.from(item)),
         )
         .where((conversation) => conversation.id > 0)
         .toList();
@@ -320,12 +281,10 @@ class ChatApiService {
       throw const ApiException('INVALID_USER_ID');
     }
 
-    final data = await _request(
+    final data = await request(
       'POST',
       '/api/conversations',
-      body: {
-        'userId': userId,
-      },
+      body: {'userId': userId},
     );
 
     final id = _toInt(data['conversationId']);
@@ -338,59 +297,57 @@ class ChatApiService {
   }
 
   // Получение сообщений.
-  static Future<List<ChatMessage>> getMessages(
+  static Future<({List<ChatMessage> items, int seen})> history(
     int conversationId, {
     int? before,
+    int? after,
   }) async {
-    if (conversationId <= 0 ||
-        (before != null && before <= 0)) {
+    if (conversationId <= 0 || (before != null && before <= 0)) {
       throw const ApiException('INVALID_MESSAGE_CURSOR');
     }
 
-    final data = await _request(
+    final data = await request(
       'GET',
       '/api/conversations/$conversationId/messages',
-      queryParameters: before == null
-          ? null
-          : {'before': '$before'},
+      queryParameters: {
+        if (before != null) 'before': '$before',
+        if (after != null) 'after': '$after',
+      },
     );
-
     final messages = data['messages'];
-
-    if (messages is! List) return const [];
-
-    return messages
+    if (messages is! List) throw const ApiException('INVALID_SERVER_RESPONSE');
+    final items = messages
         .whereType<Map>()
-        .map(
-          (item) => ChatMessage.fromJson(
-            Map<String, dynamic>.from(item),
-          ),
-        )
+        .map((item) => ChatMessage.fromJson(Map<String, dynamic>.from(item)))
         .where((message) => message.id > 0)
         .toList();
+    return (items: items, seen: _toInt(data['seen']));
   }
 
   // Отправка сообщения.
   static Future<ChatMessage> sendMessage(
     int conversationId,
-    String body,
-  ) async {
+    String body, {
+    String? clientKey,
+    int? replyTo,
+  }) async {
     final normalizedBody = body.trim();
 
     if (conversationId <= 0) {
       throw const ApiException('INVALID_CONVERSATION_ID');
     }
 
-    if (normalizedBody.isEmpty ||
-        normalizedBody.length > 5000) {
+    if (normalizedBody.isEmpty || normalizedBody.length > 5000) {
       throw const ApiException('MESSAGE_LENGTH');
     }
 
-    final data = await _request(
+    final data = await request(
       'POST',
       '/api/conversations/$conversationId/messages',
       body: {
         'body': normalizedBody,
+        'clientKey': ?clientKey,
+        'replyTo': ?replyTo,
       },
     );
 
@@ -400,9 +357,27 @@ class ChatApiService {
       throw const ApiException('INVALID_SERVER_RESPONSE');
     }
 
-    return ChatMessage.fromJson(
-      Map<String, dynamic>.from(message),
-    );
+    return ChatMessage.fromJson(Map<String, dynamic>.from(message));
+  }
+
+  static final socialChanges = ValueNotifier<int>(0);
+  static Future<io.Socket>? _shared;
+  static Future<io.Socket> socket() => _shared ??= createSocket().then(
+    (s) {
+      s.connect();
+      return s;
+    },
+    onError: (Object e) {
+      _shared = null;
+      throw e;
+    },
+  );
+  static void closeSocket() {
+    final previous = _shared;
+    _shared = null;
+    previous?.then((s) {
+      s.dispose();
+    }, onError: (Object _) {});
   }
 
   // Socket.IO.
@@ -413,9 +388,8 @@ class ChatApiService {
         .setAuth({'token': token})
         .setTimeout(20000)
         .enableReconnection()
-        .setReconnectionAttempts(12)
         .setReconnectionDelay(1000)
-        .setReconnectionDelayMax(5000)
+        .setReconnectionDelayMax(15000)
         .enableForceNew()
         .disableAutoConnect();
 
@@ -425,9 +399,6 @@ class ChatApiService {
       builder.setTransports(['websocket']);
     }
 
-    return io.io(
-      ApiService.baseUrl,
-      builder.build(),
-    );
+    return io.io(ApiService.baseUrl, builder.build());
   }
 }

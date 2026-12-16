@@ -1,7 +1,9 @@
+import '../core/theme/app_colors.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as io;
 
 import '../core/utils/animated_tap.dart';
 import '../core/utils/main_tab_navigation.dart';
@@ -29,7 +31,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
   List<ChatConversation> _conversations = [];
 
-  IO.Socket? _socket;
+  io.Socket? _socket;
 
   int _currentUserId = 0;
 
@@ -39,38 +41,23 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
   String? _error;
 
-  AppLocalizations get _l10n =>
-      AppLocalizations.of(context);
+  AppLocalizations get _l10n => AppLocalizations.of(context);
 
   String _t(String key) => _l10n.text(key);
 
-  bool get _isDark =>
-      Theme.of(context).brightness == Brightness.dark;
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
   Color get _background =>
-      _isDark
-          ? const Color(0xFF050505)
-          : const Color(0xFFF8F8FC);
+      _isDark ? AppColors.darkBackground : AppColors.lightBackground;
 
-  Color get _surface =>
-      _isDark
-          ? const Color(0xFF202024)
-          : const Color(0xFFEFEFF3);
+  Color get _surface => _isDark ? AppColors.darkField : AppColors.lightField;
 
-  Color get _primaryText =>
-      _isDark
-          ? const Color(0xFFF5F5F7)
-          : const Color(0xFF202027);
+  Color get _primaryText => _isDark ? AppColors.darkText : AppColors.lightText;
 
   Color get _secondaryText =>
-      _isDark
-          ? const Color(0xFF96969E)
-          : const Color(0xFF777780);
+      _isDark ? AppColors.darkSecondaryText : AppColors.lightSecondaryText;
 
-  Color get _divider =>
-      _isDark
-          ? const Color(0xFF29292E)
-          : const Color(0xFFE5E5EA);
+  Color get _divider => _isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
   @override
   void initState() {
@@ -89,77 +76,67 @@ class _ChatsScreenState extends State<ChatsScreen> {
     _socket?.off('message:new', _handleSocketMessage);
     _socket?.off('connect', _handleSocketConnect);
 
-    _socket?.disconnect();
-    _socket?.dispose();
-
+    _socket?.off('conversation:new', _refresh);
+    _refreshTimer?.cancel();
     super.dispose();
+  }
+
+  Timer? _refreshTimer;
+  int _revision = 0;
+  void _refresh(dynamic _) {
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer(const Duration(milliseconds: 180), () {
+      if (mounted) unawaited(_loadConversations());
+    });
   }
 
   // Загружает пользователя и его диалоги.
   Future<void> _loadConversations() async {
-    if (mounted) {
+    if (!mounted) return;
+    final stamp = ++_revision;
+    if (_conversations.isEmpty) {
       setState(() {
         _loading = true;
         _error = null;
       });
     }
-
     try {
-      final current = await ApiService.getCurrentUser();
-
-      final user = current['user'];
-
-      if (user is! Map) {
-        throw const ApiException(
-          'INVALID_SERVER_RESPONSE',
-        );
+      final chats = ChatApiService.getConversations();
+      if (_currentUserId == 0) {
+        final (current, items) = await (
+          ApiService.getCurrentUser(),
+          chats,
+        ).wait;
+        if (!mounted || stamp != _revision) return;
+        final user = current['user'];
+        _currentUserId = _intValue(user['id']);
+        _currentUserName = user['displayName'] ?? user['username'];
+        _conversations = items;
+      } else {
+        final items = await chats;
+        if (!mounted || stamp != _revision) return;
+        _conversations = items;
       }
-
-      final userId = _intValue(user['id']);
-
-      if (userId <= 0) {
-        throw const ApiException(
-          'INVALID_SERVER_RESPONSE',
-        );
-      }
-
-      final username = (
-        user['displayName'] ??
-        user['username'] ??
-        ''
-      ).toString();
-
-      final conversations =
-          await ChatApiService.getConversations();
-
-      if (!mounted) return;
-
       setState(() {
-        _currentUserId = userId;
-        _currentUserName = username;
-        _conversations = conversations;
         _loading = false;
+        _error = null;
       });
-
-      _joinAllConversations();
     } catch (error) {
-      if (!mounted) return;
-
+      if (!mounted || stamp != _revision) return;
       setState(() {
         _loading = false;
-        _error = _errorText(error);
+        if (_conversations.isEmpty) _error = _errorText(error);
       });
+      if (_conversations.isNotEmpty) _showNotice(_errorText(error));
     }
   }
 
   // Подключение Socket.IO.
   Future<void> _connectSocket() async {
     try {
-      final socket =
-          await ChatApiService.createSocket();
+      final socket = await ChatApiService.socket();
 
       if (!mounted) {
-        socket.dispose();
         return;
       }
 
@@ -167,12 +144,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
       socket.onConnect(_handleSocketConnect);
 
-      socket.on(
-        'message:new',
-        _handleSocketMessage,
-      );
+      socket.on('message:new', _handleSocketMessage);
 
-      socket.connect();
+      socket.on('conversation:new', _refresh);
+      if (socket.connected) _refresh(null);
     } catch (_) {
       // REST продолжает работать без Socket.IO.
     }
@@ -181,19 +156,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
   void _handleSocketConnect(dynamic _) {
     if (!mounted) return;
 
-    _joinAllConversations();
-  }
-
-  void _joinAllConversations() {
-    final socket = _socket;
-
-    if (socket == null || !socket.connected) return;
-
-    for (final conversation in _conversations) {
-      socket.emit('conversation:join', {
-        'conversationId': conversation.id,
-      });
-    }
+    _refresh(null);
   }
 
   // Обработка новых сообщений.
@@ -201,26 +164,26 @@ class _ChatsScreenState extends State<ChatsScreen> {
     if (data is! Map) return;
 
     try {
-      final message = ChatMessage.fromJson(
-        Map<String, dynamic>.from(data),
-      );
+      final message = ChatMessage.fromJson(Map<String, dynamic>.from(data));
 
       if (!mounted || message.id <= 0) return;
 
       final index = _conversations.indexWhere(
-        (conversation) =>
-            conversation.id == message.conversationId,
+        (conversation) => conversation.id == message.conversationId,
       );
 
       if (index < 0) {
-        unawaited(_loadConversations());
+        _refresh(null);
         return;
       }
 
       final old = _conversations[index];
+      if (old.lastId >= message.id) return;
+      _revision++;
 
       final updated = ChatConversation(
         id: old.id,
+        lastId: message.id,
         peerUserId: old.peerUserId,
         peerUsername: old.peerUsername,
         peerDisplayName: old.peerDisplayName,
@@ -231,9 +194,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
       );
 
       setState(() {
-        _conversations = List<ChatConversation>.from(
-          _conversations,
-        )
+        _conversations = List<ChatConversation>.from(_conversations)
           ..removeAt(index)
           ..insert(0, updated);
       });
@@ -244,33 +205,24 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
   // Фильтрация списка.
   List<ChatConversation> get _visibleConversations {
-    final query = _searchController.text
-        .trim()
-        .toLowerCase();
+    final query = _searchController.text.trim().toLowerCase();
 
     if (query.isEmpty) return _conversations;
 
     return _conversations.where((conversation) {
-      return conversation.peerDisplayName
-              .toLowerCase()
-              .contains(query) ||
-          conversation.peerUsername
-              .toLowerCase()
-              .contains(query) ||
-          conversation.lastMessage
-              .toLowerCase()
-              .contains(query);
+      return conversation.peerDisplayName.toLowerCase().contains(query) ||
+          conversation.peerUsername.toLowerCase().contains(query) ||
+          conversation.lastMessage.toLowerCase().contains(query);
     }).toList();
   }
 
   // Создание нового чата.
   Future<void> _createConversation() async {
-    final selectedUser =
-        await showModalBottomSheet<ChatUser>(
+    final selectedUser = await showModalBottomSheet<ChatUser>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.clear,
       builder: (context) => _UserSearchSheet(
         currentUserId: _currentUserId,
         isDark: _isDark,
@@ -285,8 +237,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
     if (!mounted || selectedUser == null) return;
 
     try {
-      final conversationId =
-          await ChatApiService.createConversation(
+      final conversationId = await ChatApiService.createConversation(
         selectedUser.id,
       );
 
@@ -310,22 +261,13 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
       await _openConversation(conversation);
     } catch (error) {
-      _showNotice(_errorText(error));
+      if (mounted) _showNotice(_errorText(error));
     }
   }
 
   // Открытие отдельного окна переписки.
-  Future<void> _openConversation(
-    ChatConversation conversation,
-  ) async {
+  Future<void> _openConversation(ChatConversation conversation) async {
     final socket = _socket;
-
-    if (socket != null && socket.connected) {
-      socket.emit('conversation:join', {
-        'conversationId': conversation.id,
-      });
-    }
-
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => ChatConversationScreen(
@@ -336,15 +278,11 @@ class _ChatsScreenState extends State<ChatsScreen> {
       ),
     );
 
-    if (mounted) {
-      unawaited(_loadConversations());
-    }
+    if (mounted && socket?.connected != true) _refresh(null);
   }
 
   // Открытие чужого профиля.
-  void _openPublicProfile(
-    ChatConversation conversation,
-  ) {
+  void _openPublicProfile(ChatConversation conversation) {
     final userId = conversation.peerUserId;
 
     if (userId == null || userId <= 0) return;
@@ -372,20 +310,14 @@ class _ChatsScreenState extends State<ChatsScreen> {
   }
 
   String _dialogFallbackName(int id) {
-    return _t('chatsDialogFallback').replaceAll(
-      '{id}',
-      id.toString(),
-    );
+    return _t('chatsDialogFallback').replaceAll('{id}', id.toString());
   }
 
   void _showNotice(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
   }
 
@@ -394,22 +326,13 @@ class _ChatsScreenState extends State<ChatsScreen> {
     unawaited(
       MainTabNavigation.switchTo(
         context,
-        ProfileScreen(
-          profile: ProfileData(
-            nickname: _currentUserName,
-          ),
-        ),
+        ProfileScreen(profile: ProfileData(nickname: _currentUserName)),
       ),
     );
   }
 
   void _openCommunities() {
-    unawaited(
-      MainTabNavigation.switchTo(
-        context,
-        const CommunitiesScreen(),
-      ),
-    );
+    unawaited(MainTabNavigation.switchTo(context, const CommunitiesScreen()));
   }
 
   void _openHome() {
@@ -428,19 +351,13 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
       body: Stack(
         children: [
-          Positioned.fill(
-            child: BingoBackgroundPattern(
-              isDark: _isDark,
-            ),
-          ),
+          Positioned.fill(child: BingoBackgroundPattern(isDark: _isDark)),
 
           Column(
             children: [
               // Верхняя панель.
               Container(
-                color: _isDark
-                    ? const Color(0xFF0D0D10)
-                    : Colors.white,
+                color: _isDark ? AppColors.darkBar : AppColors.lightSurface,
                 child: SafeArea(
                   bottom: false,
                   child: Column(
@@ -460,17 +377,17 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                 style: TextStyle(
                                   fontFamily: 'Montserrat',
                                   color: _primaryText,
-                                  fontSize:
-                                      responsive.s(25),
-                                  fontWeight:
-                                      FontWeight.w800,
+                                  fontSize: responsive.s(25),
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
 
                             IconButton(
                               tooltip: _t('chatsNewChat'),
-                              onPressed: _createConversation,
+                              onPressed: _currentUserId == 0
+                                  ? null
+                                  : _createConversation,
                               icon: Icon(
                                 Icons.edit_rounded,
                                 color: _primaryText,
@@ -502,28 +419,25 @@ class _ChatsScreenState extends State<ChatsScreen> {
                               Icons.search_rounded,
                               color: _secondaryText,
                             ),
-                            suffixIcon:
-                                _searchController.text.isEmpty
-                                    ? null
-                                    : IconButton(
-                                        onPressed: () {
-                                          _searchController.clear();
-                                          setState(() {});
-                                        },
-                                        icon: Icon(
-                                          Icons.close_rounded,
-                                          color: _secondaryText,
-                                        ),
-                                      ),
+                            suffixIcon: _searchController.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      setState(() {});
+                                    },
+                                    icon: Icon(
+                                      Icons.close_rounded,
+                                      color: _secondaryText,
+                                    ),
+                                  ),
                             filled: true,
                             fillColor: _surface,
                             border: OutlineInputBorder(
-                              borderRadius:
-                                  BorderRadius.circular(25),
+                              borderRadius: BorderRadius.circular(25),
                               borderSide: BorderSide.none,
                             ),
-                            contentPadding:
-                                const EdgeInsets.symmetric(
+                            contentPadding: const EdgeInsets.symmetric(
                               vertical: 10,
                             ),
                           ),
@@ -537,47 +451,49 @@ class _ChatsScreenState extends State<ChatsScreen> {
               // Список чатов.
               Expanded(
                 child: _loading
-                    ? const Center(
-                        child: CircularProgressIndicator(),
-                      )
+                    ? const Center(child: CircularProgressIndicator())
                     : _error != null
-                        ? _buildErrorState()
-                        : conversations.isEmpty
-                            ? _buildEmptyState()
-                            : RefreshIndicator(
-                                onRefresh: _loadConversations,
-                                child: ListView.separated(
-                                  physics:
-                                      const AlwaysScrollableScrollPhysics(),
-                                  padding: EdgeInsets.fromLTRB(
-                                    responsive.s(12),
-                                    responsive.s(8),
-                                    responsive.s(12),
-                                    responsive.s(18),
-                                  ),
-                                  itemCount: conversations.length,
-                                  separatorBuilder: (_, __) =>
-                                      Divider(
-                                    height: 1,
-                                    indent: responsive.s(76),
-                                    color: _divider,
-                                  ),
-                                  itemBuilder: (context, index) {
-                                    return _buildConversationTile(
-                                      conversations[index],
-                                    );
-                                  },
-                                ),
-                              ),
+                    ? _buildErrorState()
+                    : conversations.isEmpty
+                    ? RefreshIndicator(
+                        onRefresh: _loadConversations,
+                        child: CustomScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: _buildEmptyState(),
+                            ),
+                          ],
+                        ),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: _loadConversations,
+                        child: ListView.separated(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(
+                            responsive.s(12),
+                            responsive.s(8),
+                            responsive.s(12),
+                            responsive.s(18),
+                          ),
+                          itemCount: conversations.length,
+                          separatorBuilder: (_, _) => Divider(
+                            height: 1,
+                            indent: responsive.s(76),
+                            color: _divider,
+                          ),
+                          itemBuilder: (context, index) {
+                            return _buildConversationTile(conversations[index]);
+                          },
+                        ),
+                      ),
               ),
 
               // Нижняя навигация.
               Container(
                 color: _background,
-                child: SafeArea(
-                  top: false,
-                  child: _buildBottomNavigation(),
-                ),
+                child: SafeArea(top: false, child: _buildBottomNavigation()),
               ),
             ],
           ),
@@ -587,9 +503,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
   }
 
   // Элемент списка чатов.
-  Widget _buildConversationTile(
-    ChatConversation conversation,
-  ) {
+  Widget _buildConversationTile(ChatConversation conversation) {
     final responsive = Responsive(context);
 
     final name = conversation.peerDisplayName.trim().isEmpty
@@ -607,9 +521,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
         child: Row(
           children: [
             GestureDetector(
-              onTap: () => _openPublicProfile(
-                conversation,
-              ),
+              onTap: () => _openPublicProfile(conversation),
               child: UserAvatar(
                 imageUrl: conversation.peerAvatarUrl,
                 name: name,
@@ -656,10 +568,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
             SizedBox(width: responsive.s(8)),
 
             Text(
-              _formatTime(
-                conversation.lastMessageAt ??
-                    conversation.createdAt,
-              ),
+              _formatTime(conversation.lastMessageAt ?? conversation.createdAt),
               style: TextStyle(
                 fontFamily: 'Montserrat',
                 color: _secondaryText,
@@ -680,11 +589,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.cloud_off_rounded,
-              size: 44,
-              color: _secondaryText,
-            ),
+            Icon(Icons.cloud_off_rounded, size: 44, color: _secondaryText),
 
             const SizedBox(height: 12),
 
@@ -702,10 +607,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
             Text(
               _error ?? '',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: _secondaryText,
-                fontSize: 11,
-              ),
+              style: TextStyle(color: _secondaryText, fontSize: 11),
             ),
 
             const SizedBox(height: 14),
@@ -764,7 +666,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
             SizedBox(height: responsive.s(13)),
 
             FilledButton.icon(
-              onPressed: _createConversation,
+              onPressed: _currentUserId == 0 ? null : _createConversation,
               icon: const Icon(Icons.edit_rounded),
               label: Text(_t('chatsNewChat')),
             ),
@@ -781,12 +683,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
     return Container(
       decoration: BoxDecoration(
         color: _background.withValues(alpha: 0.97),
-        border: Border(
-          top: BorderSide(
-            color: _divider,
-            width: 0.7,
-          ),
-        ),
+        border: Border(top: BorderSide(color: _divider, width: 0.7)),
       ),
       padding: EdgeInsets.fromLTRB(
         responsive.s(8),
@@ -796,12 +693,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
       ),
       child: Row(
         children: [
-          _navItem(
-            Icons.home_rounded,
-            _t('feedTabFeed'),
-            false,
-            _openHome,
-          ),
+          _navItem(Icons.home_rounded, _t('feedTabFeed'), false, _openHome),
 
           _navItem(
             Icons.groups_rounded,
@@ -810,12 +702,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
             _openCommunities,
           ),
 
-          _navItem(
-            Icons.chat_bubble_rounded,
-            _t('feedTabChats'),
-            true,
-            () {},
-          ),
+          _navItem(Icons.chat_bubble_rounded, _t('feedTabChats'), true, () {}),
 
           _navItem(
             Icons.person_outline_rounded,
@@ -841,18 +728,14 @@ class _ChatsScreenState extends State<ChatsScreen> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            vertical: responsive.s(3),
-          ),
+          padding: EdgeInsets.symmetric(vertical: responsive.s(3)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 icon,
                 size: responsive.s(23),
-                color: selected
-                    ? _primaryText
-                    : _secondaryText,
+                color: selected ? _primaryText : _secondaryText,
               ),
 
               SizedBox(height: responsive.s(4)),
@@ -864,20 +747,15 @@ class _ChatsScreenState extends State<ChatsScreen> {
                 style: TextStyle(
                   fontFamily: 'Montserrat',
                   fontSize: responsive.s(11.5),
-                  fontWeight: selected
-                      ? FontWeight.w700
-                      : FontWeight.w500,
-                  color: selected
-                      ? _primaryText
-                      : _secondaryText,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? _primaryText : _secondaryText,
                 ),
               ),
 
               SizedBox(height: responsive.s(3)),
 
               AnimatedContainer(
-                duration:
-                    const Duration(milliseconds: 180),
+                duration: const Duration(milliseconds: 180),
                 width: selected ? responsive.s(27) : 0,
                 height: 2,
                 decoration: BoxDecoration(
@@ -917,8 +795,7 @@ class _UserSearchSheet extends StatefulWidget {
   });
 
   @override
-  State<_UserSearchSheet> createState() =>
-      _UserSearchSheetState();
+  State<_UserSearchSheet> createState() => _UserSearchSheetState();
 }
 
 class _UserSearchSheetState extends State<_UserSearchSheet> {
@@ -932,19 +809,14 @@ class _UserSearchSheetState extends State<_UserSearchSheet> {
   String? _error;
 
   Color get _primaryText =>
-      widget.isDark
-          ? Colors.white
-          : const Color(0xFF202027);
+      widget.isDark ? AppColors.lightSurface : AppColors.lightText;
 
-  Color get _secondaryText =>
-      widget.isDark
-          ? const Color(0xFF96969E)
-          : const Color(0xFF777780);
+  Color get _secondaryText => widget.isDark
+      ? AppColors.darkSecondaryText
+      : AppColors.lightSecondaryText;
 
   Color get _surface =>
-      widget.isDark
-          ? const Color(0xFF202024)
-          : const Color(0xFFEFEFF3);
+      widget.isDark ? AppColors.darkField : AppColors.lightField;
 
   @override
   void initState() {
@@ -970,16 +842,13 @@ class _UserSearchSheetState extends State<_UserSearchSheet> {
     });
 
     try {
-      final users =
-          await ChatApiService.searchUsers(query);
+      final users = await ChatApiService.searchUsers(query);
 
       if (!mounted) return;
 
       setState(() {
         _users = users
-            .where(
-              (user) => user.id != widget.currentUserId,
-            )
+            .where((user) => user.id != widget.currentUserId)
             .toList();
 
         _loading = false;
@@ -1001,24 +870,17 @@ class _UserSearchSheetState extends State<_UserSearchSheet> {
 
     final media = MediaQuery.of(context);
 
-    final availableHeight = (
-      media.size.height -
-      media.viewInsets.bottom -
-      media.viewPadding.top
-    ).clamp(0.0, media.size.height).toDouble();
+    final availableHeight =
+        (media.size.height - media.viewInsets.bottom - media.viewPadding.top)
+            .clamp(0.0, media.size.height)
+            .toDouble();
 
     return Container(
       height: availableHeight * 0.9,
-      constraints: BoxConstraints(
-        maxHeight: availableHeight * 0.92,
-      ),
+      constraints: BoxConstraints(maxHeight: availableHeight * 0.92),
       decoration: BoxDecoration(
-        color: widget.isDark
-            ? const Color(0xFF19191D)
-            : Colors.white,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
+        color: widget.isDark ? AppColors.darkSurface : AppColors.lightSurface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: SafeArea(
         top: false,
@@ -1030,19 +892,15 @@ class _UserSearchSheetState extends State<_UserSearchSheet> {
             responsive.s(12),
           ),
           child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(
                 child: Container(
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: _secondaryText.withValues(
-                      alpha: 0.5,
-                    ),
-                    borderRadius:
-                        BorderRadius.circular(10),
+                    color: _secondaryText.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
               ),
@@ -1068,17 +926,13 @@ class _UserSearchSheetState extends State<_UserSearchSheet> {
                       controller: _controller,
                       autofocus: true,
                       onSubmitted: (_) => _search(),
-                      style: TextStyle(
-                        color: _primaryText,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: _primaryText, fontSize: 13),
                       decoration: InputDecoration(
                         hintText: widget.searchHint,
                         filled: true,
                         fillColor: _surface,
                         border: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(15),
+                          borderRadius: BorderRadius.circular(15),
                           borderSide: BorderSide.none,
                         ),
                       ),
@@ -1089,9 +943,7 @@ class _UserSearchSheetState extends State<_UserSearchSheet> {
 
                   IconButton.filled(
                     onPressed: _loading ? null : _search,
-                    icon: const Icon(
-                      Icons.search_rounded,
-                    ),
+                    icon: const Icon(Icons.search_rounded),
                   ),
                 ],
               ),
@@ -1100,79 +952,73 @@ class _UserSearchSheetState extends State<_UserSearchSheet> {
 
               Expanded(
                 child: _loading
-                    ? const Center(
-                        child:
-                            CircularProgressIndicator(),
-                      )
+                    ? const Center(child: CircularProgressIndicator())
                     : _error != null
-                        ? Center(
-                            child: Text(
-                              _error!,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: _secondaryText,
-                              ),
-                            ),
-                          )
-                        : _users.isEmpty
-                            ? Center(
-                                child: Text(
-                                  _hasSearched
-                                      ? widget.noResultsText
-                                      : widget.emptyText,
-                                  textAlign:
-                                      TextAlign.center,
-                                  style: TextStyle(
-                                    color: _secondaryText,
+                    ? Center(
+                        child: Text(
+                          _error!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: _secondaryText),
+                        ),
+                      )
+                    : _users.isEmpty
+                    ? Center(
+                        child: Text(
+                          _hasSearched
+                              ? widget.noResultsText
+                              : widget.emptyText,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: _secondaryText),
+                        ),
+                      )
+                    : ListView.separated(
+                        itemCount: _users.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final user = _users[index];
+
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+
+                            leading: GestureDetector(
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => PublicProfileScreen(
+                                    userId: user.id,
+                                    fallbackName: user.displayName,
+                                    fallbackUsername: user.username,
                                   ),
                                 ),
-                              )
-                            : ListView.separated(
-                                itemCount: _users.length,
-                                separatorBuilder: (_, __) =>
-                                    const Divider(
-                                  height: 1,
-                                ),
-                                itemBuilder: (
-                                  context,
-                                  index,
-                                ) {
-                                  final user = _users[index];
-
-                                  return ListTile(
-                                    contentPadding:
-                                        EdgeInsets.zero,
-
-                                    leading: UserAvatar(
-                                      imageUrl: user.avatarUrl,
-                                      name: user.displayName,
-                                      size: 45,
-                                    ),
-
-                                    title: Text(
-                                      user.displayName,
-                                      style: TextStyle(
-                                        color: _primaryText,
-                                        fontWeight:
-                                            FontWeight.w600,
-                                      ),
-                                    ),
-
-                                    subtitle: Text(
-                                      '@${user.username}',
-                                      style: TextStyle(
-                                        color: _secondaryText,
-                                        fontSize: 11,
-                                      ),
-                                    ),
-
-                                    onTap: () {
-                                      Navigator.of(context)
-                                          .pop(user);
-                                    },
-                                  );
-                                },
                               ),
+                              child: UserAvatar(
+                                imageUrl: user.avatarUrl,
+                                name: user.displayName,
+                                size: 45,
+                              ),
+                            ),
+
+                            title: Text(
+                              user.displayName,
+                              style: TextStyle(
+                                color: _primaryText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+
+                            subtitle: Text(
+                              '@${user.username}',
+                              style: TextStyle(
+                                color: _secondaryText,
+                                fontSize: 11,
+                              ),
+                            ),
+
+                            onTap: () {
+                              Navigator.of(context).pop(user);
+                            },
+                          );
+                        },
+                      ),
               ),
             ],
           ),
@@ -1189,10 +1035,7 @@ class _UserSearchSheetState extends State<_UserSearchSheet> {
 int _intValue(dynamic value) {
   if (value is int) return value;
 
-  return int.tryParse(
-        value?.toString() ?? '',
-      ) ??
-      0;
+  return int.tryParse(value?.toString() ?? '') ?? 0;
 }
 
 String _formatTime(DateTime? value) {
@@ -1209,16 +1052,14 @@ String _formatTime(DateTime? value) {
 
   if (sameDay) {
     final hour = local.hour.toString().padLeft(2, '0');
-    final minute =
-        local.minute.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
 
     return '$hour:$minute';
   }
 
   final day = local.day.toString().padLeft(2, '0');
 
-  final month =
-      local.month.toString().padLeft(2, '0');
+  final month = local.month.toString().padLeft(2, '0');
 
   return '$day.$month';
 }

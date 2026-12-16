@@ -1,3 +1,5 @@
+import '../theme/app_colors.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -68,7 +70,7 @@ class _AnimatedTapState extends State<AnimatedTap> {
             duration: widget.duration,
             curve: Curves.easeOutCubic,
             foregroundDecoration: BoxDecoration(
-              color: Colors.black.withValues(
+              color: AppColors.shadow.withValues(
                 alpha: _isPressed ? widget.overlayOpacity : 0,
               ),
               borderRadius: widget.borderRadius,

@@ -1,9 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
 
     // Flutter Gradle Plugin must be applied
     // after the Android and Kotlin plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keyFile = rootProject.file("key.properties")
+val releaseProperties = Properties()
+if (keyFile.isFile) {
+    keyFile.inputStream().use { releaseProperties.load(it) }
 }
 
 android {
@@ -18,7 +26,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.bingo"
+        applicationId = providers.gradleProperty("bingoApplicationId").orElse("com.example.bingo").get()
 
         minSdk = maxOf(
             flutter.minSdkVersion,
@@ -31,12 +39,22 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (keyFile.isFile) {
+            create("production") {
+                keyAlias = releaseProperties.getProperty("keyAlias")
+                keyPassword = releaseProperties.getProperty("keyPassword")
+                storeFile = file(requireNotNull(releaseProperties.getProperty("storeFile")))
+                storePassword = releaseProperties.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Temporary debug signing configuration.
-            // Replace with a production signing configuration
-            // before publishing the application.
-            signingConfig = signingConfigs.getByName("debug")
+            if (keyFile.isFile) {
+                signingConfig = signingConfigs.getByName("production")
+            }
         }
     }
 }

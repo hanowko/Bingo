@@ -1,3 +1,4 @@
+import '../core/theme/app_colors.dart';
 
 import 'dart:async';
 
@@ -12,28 +13,20 @@ import '../widgets/inline_field_message.dart';
 class RegistrationScreen extends StatefulWidget {
   final bool isDark;
 
-  const RegistrationScreen({
-    super.key,
-    required this.isDark,
-  });
+  const RegistrationScreen({super.key, required this.isDark});
 
   @override
-  State<RegistrationScreen> createState() =>
-      _RegistrationScreenState();
+  State<RegistrationScreen> createState() => _RegistrationScreenState();
 }
 
 class _RegistrationScreenState extends State<RegistrationScreen> {
-  final TextEditingController _nicknameController =
-      TextEditingController();
+  final TextEditingController _nicknameController = TextEditingController();
 
-  final TextEditingController _contactController =
-      TextEditingController();
+  final TextEditingController _contactController = TextEditingController();
 
-  final TextEditingController _codeController =
-      TextEditingController();
+  final TextEditingController _codeController = TextEditingController();
 
-  final TextEditingController _passwordController =
-      TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
 
   final FocusNode _nicknameFocus = FocusNode();
   final FocusNode _contactFocus = FocusNode();
@@ -167,7 +160,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
     // Российский номер 79991234567 автоматически становится +79991234567.
     // Дожидаемся 11 цифр, чтобы не испортить email, начинающийся с цифры.
-    if (!current.contains('@') &&
+    if (RegExp(r'^[0-9 ()-]+$').hasMatch(current) &&
         !current.startsWith('+') &&
         digitsOnly.length == 11 &&
         digitsOnly.startsWith('7')) {
@@ -175,9 +168,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
       _contactController.value = TextEditingValue(
         text: normalized,
-        selection: TextSelection.collapsed(
-          offset: normalized.length,
-        ),
+        selection: TextSelection.collapsed(offset: normalized.length),
       );
     }
   }
@@ -234,22 +225,16 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     }
 
     if (_isEmail) {
-      final emailPattern = RegExp(
-        r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-      );
+      final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
       if (!emailPattern.hasMatch(value)) {
         _setFieldError(_t('registrationEmailInvalidError'));
         return false;
       }
     } else {
-      final normalized = value.replaceAll(
-        RegExp(r'[\s()-]'),
-        '',
-      );
+      final normalized = value.replaceAll(RegExp(r'[\s()-]'), '');
 
-      if (!RegExp(r'^\+[1-9]\d{7,14}$')
-          .hasMatch(normalized)) {
+      if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(normalized)) {
         _setFieldError(_t('registrationPhoneInvalidError'));
         return false;
       }
@@ -379,6 +364,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     if (_currentStep == 4) {
       final password = _passwordController.text;
 
+      if (password.length > 128) {
+        _setFieldError(_errorText(const ApiException('PASSWORD_RULE')));
+        return;
+      }
       if (password.length < 8) {
         _setFieldError(_t('registrationPasswordTooShort'));
         return;
@@ -405,9 +394,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(_t('registrationAccountCreated')),
-          ),
+          SnackBar(content: Text(_t('registrationAccountCreated'))),
         );
 
         Navigator.of(context).pop();
@@ -508,28 +495,26 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     final l10n = _l10n;
 
     final background = _isDark
-        ? const Color(0xFF050505)
-        : Colors.white;
+        ? AppColors.darkBackground
+        : AppColors.lightSurface;
 
-    final primaryText = _isDark
-        ? const Color(0xFFF5F5F7)
-        : const Color(0xFF29292E);
+    final primaryText = _isDark ? AppColors.darkText : AppColors.darkBorder;
 
     final secondaryText = _isDark
-        ? const Color(0xFFAAAAAF)
-        : const Color(0xFF777780);
+        ? AppColors.darkSecondaryText
+        : AppColors.lightSecondaryText;
 
     final fieldBackground = _isDark
-        ? const Color(0xFF202023)
-        : const Color(0xFFF1F1F4);
+        ? AppColors.darkField
+        : AppColors.lightField;
 
     final buttonBackground = _isDark
-        ? Colors.white
-        : const Color(0xFF303036);
+        ? AppColors.lightSurface
+        : AppColors.lightPrimary;
 
     final buttonText = _isDark
-        ? const Color(0xFF252529)
-        : Colors.white;
+        ? AppColors.darkOnPrimary
+        : AppColors.lightSurface;
 
     return Scaffold(
       backgroundColor: background,
@@ -552,15 +537,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             final titleSize = compact ? 27.0 : 30.0;
             final titleGap = compact ? 8.0 : 12.0;
 
-            final bottomKeyboardSpace =
-                keyboardOpen && _currentStep != 2
-                    ? (keyboardHeight - media.viewPadding.bottom)
-                        .clamp(
-                          0.0,
-                          constraints.maxHeight * 0.65,
-                        )
-                        .toDouble()
-                    : 0.0;
+            final bottomKeyboardSpace = keyboardOpen && _currentStep != 2
+                ? (keyboardHeight - media.viewPadding.bottom)
+                      .clamp(0.0, constraints.maxHeight * 0.65)
+                      .toDouble()
+                : 0.0;
 
             Widget buildPrimaryButton() {
               return AnimatedTap(
@@ -568,8 +549,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 onTap: _isLoading
                     ? () {}
                     : _currentStep == 2
-                        ? _continueAfterConfirmation
-                        : _nextStep,
+                    ? _continueAfterConfirmation
+                    : _nextStep,
                 child: Container(
                   width: double.infinity,
                   height: buttonHeight,
@@ -579,9 +560,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     borderRadius: BorderRadius.circular(50),
                     boxShadow: [
                       BoxShadow(
-                        color: buttonBackground.withValues(
-                          alpha: 0.14,
-                        ),
+                        color: buttonBackground.withValues(alpha: 0.14),
                         blurRadius: 16,
                         offset: const Offset(0, 5),
                       ),
@@ -602,10 +581,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             _currentStep == 2
                                 ? _t('registrationEnterCode')
                                 : _currentStep == 3
-                                    ? _t('registrationConfirmCode')
-                                    : _currentStep == 4
-                                        ? _t('registrationCreateAccount')
-                                        : _t('continue'),
+                                ? _t('registrationConfirmCode')
+                                : _currentStep == 4
+                                ? _t('registrationCreateAccount')
+                                : _t('continue'),
                             key: ValueKey(_currentStep),
                             style: TextStyle(
                               fontFamily: 'Montserrat',
@@ -619,7 +598,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               );
             }
 
-            return Padding(
+            final content = Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: horizontalPadding,
                 vertical: compact ? 6 : 10,
@@ -633,9 +612,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       onTap: _back,
                       child: Container(
                         height: 40,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 13),
                         decoration: BoxDecoration(
                           color: fieldBackground,
                           borderRadius: BorderRadius.circular(40),
@@ -699,6 +676,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         child: Image.asset(
                           _mascotPath,
                           key: ValueKey(_mascotPath),
+                          height: keyboardOpen
+                              ? 0
+                              : _currentStep == 2
+                              ? 56
+                              : 100,
                           fit: BoxFit.contain,
                           errorBuilder: (context, error, stackTrace) {
                             return Icon(
@@ -735,11 +717,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       _currentStep == 2
                           ? _t('registrationConfirmSubtitle')
                           : _currentStep == 3
-                              ? _t('registrationCodeStepSubtitle')
-                              : _t('registrationSubtitle'),
-                      key: ValueKey(
-                        'registration_subtitle_$_currentStep',
-                      ),
+                          ? _t('registrationCodeStepSubtitle')
+                          : _t('registrationSubtitle'),
+                      key: ValueKey('registration_subtitle_$_currentStep'),
                       textAlign: TextAlign.center,
                       maxLines: 3,
                       style: TextStyle(
@@ -752,11 +732,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     ),
                   ),
 
-                  SizedBox(
-                    height: keyboardOpen
-                        ? 10
-                        : (compact ? 17 : 25),
-                  ),
+                  SizedBox(height: keyboardOpen ? 10 : (compact ? 17 : 25)),
 
                   if (_currentStep != 2)
                     AnimatedSwitcher(
@@ -784,15 +760,14 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         background: fieldBackground,
                         textColor: primaryText,
                         hintColor: secondaryText,
-                        obscureText:
-                            _currentStep == 4 && !_passwordVisible,
+                        obscureText: _currentStep == 4 && !_passwordVisible,
                         keyboardType: _currentStep == 1
                             ? TextInputType.emailAddress
                             : _currentStep == 3
-                                ? TextInputType.number
-                                : _currentStep == 4
-                                    ? TextInputType.visiblePassword
-                                    : TextInputType.text,
+                            ? TextInputType.number
+                            : _currentStep == 4
+                            ? TextInputType.visiblePassword
+                            : TextInputType.text,
                         inputFormatters: _currentStep == 3
                             ? [
                                 FilteringTextInputFormatter.digitsOnly,
@@ -817,8 +792,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             ? IconButton(
                                 onPressed: () {
                                   setState(() {
-                                    _passwordVisible =
-                                        !_passwordVisible;
+                                    _passwordVisible = !_passwordVisible;
                                   });
                                 },
                                 icon: Icon(
@@ -831,14 +805,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               )
                             : null,
                       ),
-                    ),
-
-                  if (_currentStep != 2)
-                    InlineFieldMessage(
-                      helper: _fieldHelper(),
-                      error: _fieldError,
-                      fontSize: compact ? 12 : 13,
-                      textAlign: TextAlign.center,
                     ),
 
                   if (_currentStep == 2) ...[
@@ -927,6 +893,14 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     ),
                   ],
 
+                  if (_currentStep != 2 || _fieldError != null)
+                    InlineFieldMessage(
+                      helper: _currentStep == 2 ? '' : _fieldHelper(),
+                      error: _fieldError,
+                      fontSize: compact ? 12 : 13,
+                      textAlign: TextAlign.center,
+                    ),
+
                   if (_currentStep == 3) ...[
                     const SizedBox(height: 12),
                     Text(
@@ -970,9 +944,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               color: secondaryText,
                             ),
                             children: [
-                              TextSpan(
-                                text: l10n.text('alreadyHaveAccount'),
-                              ),
+                              TextSpan(text: l10n.text('alreadyHaveAccount')),
                               TextSpan(
                                 text: l10n.text('logIn'),
                                 style: TextStyle(
@@ -990,6 +962,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   ],
                 ],
               ),
+            );
+            return CustomScrollView(
+              slivers: [
+                SliverFillRemaining(hasScrollBody: false, child: content),
+              ],
             );
           },
         ),
@@ -1146,7 +1123,7 @@ class _RegistrationInputField extends StatelessWidget {
               ),
             ),
           ),
-          if (suffix != null) suffix!,
+          ?suffix,
         ],
       ),
     );

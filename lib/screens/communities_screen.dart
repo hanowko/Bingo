@@ -1,3 +1,5 @@
+import '../core/theme/app_colors.dart';
+import '../services/chat_api_service.dart';
 
 import 'dart:async';
 
@@ -34,21 +36,20 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
   Color get _background =>
-      _isDark ? const Color(0xFF050505) : const Color(0xFFF8F8F8);
+      _isDark ? AppColors.darkBackground : AppColors.lightBackground;
 
-  Color get _surface => _isDark ? const Color(0xFF19191D) : Colors.white;
+  Color get _surface =>
+      _isDark ? AppColors.darkSurface : AppColors.lightSurface;
 
   Color get _secondarySurface =>
-      _isDark ? const Color(0xFF202024) : const Color(0xFFEFEFF3);
+      _isDark ? AppColors.darkField : AppColors.lightField;
 
-  Color get _primaryText =>
-      _isDark ? const Color(0xFFF5F5F7) : const Color(0xFF202027);
+  Color get _primaryText => _isDark ? AppColors.darkText : AppColors.lightText;
 
   Color get _secondaryText =>
-      _isDark ? const Color(0xFF96969E) : const Color(0xFF777780);
+      _isDark ? AppColors.darkSecondaryText : AppColors.lightSecondaryText;
 
-  Color get _divider =>
-      _isDark ? const Color(0xFF29292E) : const Color(0xFFE5E5EA);
+  Color get _divider => _isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
   @override
   void initState() {
@@ -56,65 +57,47 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
 
     _searchController = TextEditingController();
 
-    _communities = [
-      _Community(
-        id: 'bingo_news',
-        nameKey: 'communityNameBingo',
-        descriptionKey: 'communityDescriptionBingo',
-        kind: _CommunityKind.channel,
-        icon: Icons.campaign_outlined,
-        color: const Color(0xFF55555C),
-        members: 12400,
-        isJoined: true,
-        isVerified: true,
-      ),
-      _Community(
-        id: 'gaming',
-        nameKey: 'communityNameGaming',
-        descriptionKey: 'communityDescriptionGaming',
-        kind: _CommunityKind.group,
-        icon: Icons.sports_esports_outlined,
-        color: const Color(0xFF48484F),
-        members: 12400,
-        isJoined: true,
-      ),
-      _Community(
-        id: 'art',
-        nameKey: 'communityNameArt',
-        descriptionKey: 'communityDescriptionArt',
-        kind: _CommunityKind.group,
-        icon: Icons.palette_outlined,
-        color: const Color(0xFF68686F),
-        members: 8700,
-      ),
-      _Community(
-        id: 'music',
-        nameKey: 'communityNameMusic',
-        descriptionKey: 'communityDescriptionMusic',
-        kind: _CommunityKind.channel,
-        icon: Icons.headphones_outlined,
-        color: const Color(0xFF55555C),
-        members: 6200,
-      ),
-      _Community(
-        id: 'technology',
-        nameKey: 'communityNameTechnology',
-        descriptionKey: 'communityDescriptionTechnology',
-        kind: _CommunityKind.channel,
-        icon: Icons.devices_outlined,
-        color: const Color(0xFF45454C),
-        members: 4800,
-      ),
-      _Community(
-        id: 'anime',
-        nameKey: 'communityNameAnime',
-        descriptionKey: 'communityDescriptionAnime',
-        kind: _CommunityKind.group,
-        icon: Icons.auto_awesome_outlined,
-        color: const Color(0xFF626269),
-        members: 3900,
-      ),
-    ];
+    _communities = [];
+    _reload();
+  }
+
+  int _revision = 0;
+  void _failed() {
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_t('profileNetworkError'))));
+    }
+  }
+
+  Future<void> _reload() async {
+    final stamp = ++_revision;
+    try {
+      final data = await ChatApiService.request('GET', '/api/communities');
+      if (!mounted || stamp != _revision) return;
+      setState(() {
+        _communities
+          ..clear()
+          ..addAll(
+            (data['communities'] as List).map(
+              (e) => _Community(
+                id: e['id'].toString(),
+                localName: e['name'],
+                localDescription: e['description'],
+                kind: _CommunityKind.values.byName(e['kind']),
+                icon: e['kind'] == 'channel'
+                    ? Icons.campaign_outlined
+                    : Icons.groups_outlined,
+                color: AppColors.violet,
+                members: e['members'],
+                isJoined: e['joined'] == 1,
+                isVerified: false,
+              ),
+            ),
+          );
+      });
+    } catch (_) {
+      _failed();
+    }
   }
 
   @override
@@ -124,11 +107,11 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   }
 
   String _communityName(_Community community) {
-    return community.localName ?? _t(community.nameKey ?? '');
+    return community.localName;
   }
 
   String _communityDescription(_Community community) {
-    return community.localDescription ?? _t(community.descriptionKey ?? '');
+    return community.localDescription;
   }
 
   List<_Community> get _joinedCommunities {
@@ -186,16 +169,12 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
       backgroundColor: _background,
       body: Stack(
         children: [
-          Positioned.fill(
-            child: BingoBackgroundPattern(isDark: _isDark),
-          ),
+          Positioned.fill(child: BingoBackgroundPattern(isDark: _isDark)),
           Column(
             children: [
               Container(
                 width: double.infinity,
-                color: _isDark
-                    ? const Color(0xFF0D0D10)
-                    : Colors.white,
+                color: _isDark ? AppColors.darkBar : AppColors.lightSurface,
                 child: SafeArea(
                   bottom: false,
                   child: Column(
@@ -213,15 +192,15 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                 child: SafeArea(
                   top: false,
                   bottom: false,
-                  child: _buildContent(),
+                  child: RefreshIndicator(
+                    onRefresh: _reload,
+                    child: _buildContent(),
+                  ),
                 ),
               ),
               Container(
                 color: _background,
-                child: SafeArea(
-                  top: false,
-                  child: _buildBottomNavigation(),
-                ),
+                child: SafeArea(top: false, child: _buildBottomNavigation()),
               ),
             ],
           ),
@@ -288,11 +267,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
             color: _secondarySurface,
             shape: BoxShape.circle,
           ),
-          child: Icon(
-            icon,
-            size: responsive.s(22),
-            color: _primaryText,
-          ),
+          child: Icon(icon, size: responsive.s(22), color: _primaryText),
         ),
       ),
     );
@@ -354,9 +329,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                       size: responsive.s(18),
                     ),
                   ),
-            contentPadding: EdgeInsets.symmetric(
-              vertical: responsive.s(11),
-            ),
+            contentPadding: EdgeInsets.symmetric(vertical: responsive.s(11)),
             border: InputBorder.none,
           ),
         ),
@@ -370,22 +343,13 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
 
   Widget _buildCategories() {
     final categories = [
-      _CategoryData(
-        id: 'forYou',
-        label: _t('communitiesCategoryForYou'),
-      ),
+      _CategoryData(id: 'forYou', label: _t('communitiesCategoryForYou')),
       _CategoryData(
         id: 'subscriptions',
         label: _t('communitiesCategorySubscriptions'),
       ),
-      _CategoryData(
-        id: 'channels',
-        label: _t('communitiesCategoryChannels'),
-      ),
-      _CategoryData(
-        id: 'groups',
-        label: _t('communitiesCategoryGroups'),
-      ),
+      _CategoryData(id: 'channels', label: _t('communitiesCategoryChannels')),
+      _CategoryData(id: 'groups', label: _t('communitiesCategoryGroups')),
     ];
 
     return SizedBox(
@@ -395,7 +359,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         itemCount: categories.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final category = categories[index];
 
@@ -408,10 +372,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
     );
   }
 
-  Widget _buildCategoryChip(
-    _CategoryData category, {
-    required bool selected,
-  }) {
+  Widget _buildCategoryChip(_CategoryData category, {required bool selected}) {
     return AnimatedTap(
       onTap: () {
         setState(() {
@@ -420,15 +381,10 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
       },
       borderRadius: BorderRadius.circular(30),
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 8,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: selected
-              ? (_isDark
-                  ? const Color(0xFFF0F0F3)
-                  : const Color(0xFF29292F))
+              ? (_isDark ? AppColors.lightField : AppColors.darkBorder)
               : _secondarySurface,
           borderRadius: BorderRadius.circular(30),
         ),
@@ -437,12 +393,10 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
           style: TextStyle(
             fontFamily: 'Montserrat',
             color: selected
-                ? (_isDark ? Colors.black : Colors.white)
+                ? (_isDark ? AppColors.shadow : AppColors.lightSurface)
                 : _secondaryText,
             fontSize: 12,
-            fontWeight: selected
-                ? FontWeight.w700
-                : FontWeight.w500,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
       ),
@@ -482,10 +436,10 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
           _selectedCategory == 'subscriptions'
               ? _t('communitiesSubscriptionsTitle')
               : _selectedCategory == 'channels'
-                  ? _t('communitiesChannelsTitle')
-                  : _selectedCategory == 'groups'
-                      ? _t('communitiesGroupsTitle')
-                      : _t('communitiesRecommendedTitle'),
+              ? _t('communitiesChannelsTitle')
+              : _selectedCategory == 'groups'
+              ? _t('communitiesGroupsTitle')
+              : _t('communitiesRecommendedTitle'),
         ),
         const SizedBox(height: 12),
         if (visible.isEmpty)
@@ -546,12 +500,12 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
 
   Widget _buildMyCommunities(List<_Community> joined) {
     return SizedBox(
-      height: 94,
+      height: 116,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
         itemCount: joined.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 13),
+        separatorBuilder: (_, _) => const SizedBox(width: 13),
         itemBuilder: (context, index) {
           final community = joined[index];
 
@@ -570,8 +524,8 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: _isDark
-                            ? const Color(0xFFB8B8C0)
-                            : const Color(0xFF777780),
+                            ? AppColors.darkSecondaryText
+                            : AppColors.lightSecondaryText,
                         width: 1.4,
                       ),
                     ),
@@ -583,7 +537,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                       child: Icon(
                         community.icon,
                         size: 25,
-                        color: Colors.white,
+                        color: AppColors.lightSurface,
                       ),
                     ),
                   ),
@@ -619,14 +573,9 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
     return Container(
       padding: EdgeInsets.all(responsive.s(13)),
       decoration: BoxDecoration(
-        color: _surface.withValues(
-          alpha: _isDark ? 0.96 : 0.98,
-        ),
+        color: _surface.withValues(alpha: _isDark ? 0.96 : 0.98),
         borderRadius: BorderRadius.circular(19),
-        border: Border.all(
-          color: _divider.withValues(alpha: 0.65),
-          width: 0.7,
-        ),
+        border: Border.all(color: _divider.withValues(alpha: 0.65), width: 0.7),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -645,7 +594,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                   ),
                   child: Icon(
                     community.icon,
-                    color: Colors.white,
+                    color: AppColors.lightSurface,
                     size: responsive.s(25),
                   ),
                 ),
@@ -716,10 +665,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
             ),
           ),
           SizedBox(height: responsive.s(12)),
-          SizedBox(
-            width: double.infinity,
-            child: _membershipButton(community),
-          ),
+          SizedBox(width: double.infinity, child: _membershipButton(community)),
         ],
       ),
     );
@@ -738,20 +684,16 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
         decoration: BoxDecoration(
           color: joined
               ? _secondarySurface
-              : (_isDark
-                  ? const Color(0xFFF1F1F4)
-                  : const Color(0xFF29292F)),
+              : (_isDark ? AppColors.lightField : AppColors.darkBorder),
           borderRadius: BorderRadius.circular(30),
         ),
         child: Text(
-          joined
-              ? _t('communitiesLeave')
-              : _t('communitiesJoin'),
+          joined ? _t('communitiesLeave') : _t('communitiesJoin'),
           style: TextStyle(
             fontFamily: 'Montserrat',
             color: joined
                 ? _primaryText
-                : (_isDark ? Colors.black : Colors.white),
+                : (_isDark ? AppColors.shadow : AppColors.lightSurface),
             fontSize: responsive.s(11),
             fontWeight: FontWeight.w700,
           ),
@@ -778,9 +720,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
     }
 
     if (value >= 1000) {
-      final formatted = (value / 1000).toStringAsFixed(
-        value >= 10000 ? 0 : 1,
-      );
+      final formatted = (value / 1000).toStringAsFixed(value >= 10000 ? 0 : 1);
 
       final localizedNumber = _l10n.locale.languageCode == 'ru'
           ? formatted.replaceAll('.', ',')
@@ -850,30 +790,23 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   // SUBSCRIPTIONS
   // ============================================================
 
-  void _toggleMembership(_Community community) {
-    setState(() {
-      community.isJoined = !community.isJoined;
-
-      if (community.isJoined) {
-        community.members++;
-      } else if (community.members > 0) {
-        community.members--;
-      }
-    });
-  }
-
-  void _setMembership(_Community community, bool joined) {
-    if (community.isJoined == joined) return;
-
-    setState(() {
-      community.isJoined = joined;
-
-      if (joined) {
-        community.members++;
-      } else if (community.members > 0) {
-        community.members--;
-      }
-    });
+  final _pending = <String>{};
+  void _toggleMembership(_Community community) =>
+      _setMembership(community, !community.isJoined);
+  Future<void> _setMembership(_Community community, bool joined) async {
+    if (!_pending.add(community.id)) return;
+    try {
+      await ChatApiService.request(
+        'PUT',
+        '/api/communities/${community.id}/membership',
+        body: {'enabled': joined},
+      );
+      if (mounted) await _reload();
+    } catch (_) {
+      _failed();
+    } finally {
+      _pending.remove(community.id);
+    }
   }
 
   Future<void> _showCommunityDetails(_Community community) async {
@@ -881,8 +814,8 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
+      backgroundColor: AppColors.clear,
+      barrierColor: AppColors.scrim,
       builder: (_) {
         return _CommunityDetailsSheet(
           community: community,
@@ -918,39 +851,36 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
+      backgroundColor: AppColors.clear,
+      barrierColor: AppColors.scrim,
       builder: (_) {
-        return _CreateCommunitySheet(
-          l10n: _l10n,
-          isDark: _isDark,
-        );
+        return _CreateCommunitySheet(l10n: _l10n, isDark: _isDark);
       },
     );
 
     if (!mounted || draft == null) return;
 
-    final community = _Community(
-      id: 'local_${DateTime.now().microsecondsSinceEpoch}',
-      localName: draft.name,
-      localDescription: draft.description,
-      kind: draft.kind,
-      icon: draft.kind == _CommunityKind.channel
-          ? Icons.campaign_outlined
-          : Icons.groups_outlined,
-      color: const Color(0xFF55555C),
-      members: 1,
-      isJoined: true,
-    );
-
-    setState(() {
-      _communities.insert(0, community);
-      _selectedCategory = 'subscriptions';
-      _searchController.clear();
-    });
+    try {
+      await ChatApiService.request(
+        'POST',
+        '/api/communities',
+        body: {
+          'name': draft.name,
+          'description': draft.description,
+          'kind': draft.kind.name,
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _selectedCategory = 'subscriptions';
+        _searchController.clear();
+      });
+      await _reload();
+    } catch (_) {
+      _failed();
+    }
   }
 
-  // ============================================================
   // MAIN TAB NAVIGATION
   // ============================================================
 
@@ -959,12 +889,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   }
 
   void _openChatsTab() {
-    unawaited(
-      MainTabNavigation.switchTo(
-        context,
-        const ChatsScreen(),
-      ),
-    );
+    unawaited(MainTabNavigation.switchTo(context, const ChatsScreen()));
   }
 
   void _openProfileTab() {
@@ -977,9 +902,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
     unawaited(
       MainTabNavigation.switchTo(
         context,
-        ProfileScreen(
-          profile: ProfileData(nickname: nickname),
-        ),
+        ProfileScreen(profile: ProfileData(nickname: nickname)),
       ),
     );
   }
@@ -992,33 +915,16 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
     final responsive = Responsive(context);
 
     final items = [
-      _NavItem(
-        Icons.home_rounded,
-        _t('feedTabFeed'),
-      ),
-      _NavItem(
-        Icons.groups_rounded,
-        _t('feedTabCommunities'),
-      ),
-      _NavItem(
-        Icons.chat_bubble_outline_rounded,
-        _t('feedTabChats'),
-      ),
-      _NavItem(
-        Icons.person_outline_rounded,
-        _t('feedTabProfile'),
-      ),
+      _NavItem(Icons.home_rounded, _t('feedTabFeed')),
+      _NavItem(Icons.groups_rounded, _t('feedTabCommunities')),
+      _NavItem(Icons.chat_bubble_outline_rounded, _t('feedTabChats')),
+      _NavItem(Icons.person_outline_rounded, _t('feedTabProfile')),
     ];
 
     return Container(
       decoration: BoxDecoration(
         color: _background.withValues(alpha: 0.97),
-        border: Border(
-          top: BorderSide(
-            color: _divider,
-            width: 0.7,
-          ),
-        ),
+        border: Border(top: BorderSide(color: _divider, width: 0.7)),
       ),
       padding: EdgeInsets.fromLTRB(
         responsive.s(8),
@@ -1035,24 +941,20 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               onTap: index == 0
                   ? _goToHomeTab
                   : index == 2
-                      ? _openChatsTab
-                      : index == 3
-                          ? _openProfileTab
-                          : null,
+                  ? _openChatsTab
+                  : index == 3
+                  ? _openProfileTab
+                  : null,
               borderRadius: BorderRadius.circular(16),
               child: Padding(
-                padding: EdgeInsets.symmetric(
-                  vertical: responsive.s(3),
-                ),
+                padding: EdgeInsets.symmetric(vertical: responsive.s(3)),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       items[index].icon,
                       size: responsive.s(23),
-                      color: selected
-                          ? _primaryText
-                          : _secondaryText,
+                      color: selected ? _primaryText : _secondaryText,
                     ),
                     SizedBox(height: responsive.s(4)),
                     Text(
@@ -1065,9 +967,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                         fontWeight: selected
                             ? FontWeight.w700
                             : FontWeight.w500,
-                        color: selected
-                            ? _primaryText
-                            : _secondaryText,
+                        color: selected ? _primaryText : _secondaryText,
                       ),
                     ),
                     SizedBox(height: responsive.s(3)),
@@ -1099,14 +999,10 @@ class _CreateCommunitySheet extends StatefulWidget {
   final AppLocalizations l10n;
   final bool isDark;
 
-  const _CreateCommunitySheet({
-    required this.l10n,
-    required this.isDark,
-  });
+  const _CreateCommunitySheet({required this.l10n, required this.isDark});
 
   @override
-  State<_CreateCommunitySheet> createState() =>
-      _CreateCommunitySheetState();
+  State<_CreateCommunitySheet> createState() => _CreateCommunitySheetState();
 }
 
 class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
@@ -1119,16 +1015,17 @@ class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
   String _t(String key) => widget.l10n.text(key);
 
   Color get _background =>
-      widget.isDark ? const Color(0xFF19191D) : Colors.white;
+      widget.isDark ? AppColors.darkSurface : AppColors.lightSurface;
 
   Color get _fieldBackground =>
-      widget.isDark ? const Color(0xFF25252A) : const Color(0xFFF1F1F4);
+      widget.isDark ? AppColors.darkField : AppColors.lightField;
 
   Color get _primaryText =>
-      widget.isDark ? const Color(0xFFF5F5F7) : const Color(0xFF202027);
+      widget.isDark ? AppColors.darkText : AppColors.lightText;
 
-  Color get _secondaryText =>
-      widget.isDark ? const Color(0xFF96969E) : const Color(0xFF777780);
+  Color get _secondaryText => widget.isDark
+      ? AppColors.darkSecondaryText
+      : AppColors.lightSecondaryText;
 
   @override
   void initState() {
@@ -1156,13 +1053,9 @@ class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
       return;
     }
 
-    Navigator.of(context).pop(
-      _CommunityDraft(
-        name: name,
-        description: description,
-        kind: _kind,
-      ),
-    );
+    Navigator.of(
+      context,
+    ).pop(_CommunityDraft(name: name, description: description, kind: _kind));
   }
 
   @override
@@ -1172,9 +1065,7 @@ class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
     return Container(
       decoration: BoxDecoration(
         color: _background,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(25),
-        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
       ),
       child: SafeArea(
         top: false,
@@ -1255,7 +1146,7 @@ class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
                   _error!,
                   style: const TextStyle(
                     fontFamily: 'Montserrat',
-                    color: Color(0xFFE36A78),
+                    color: AppColors.error,
                     fontSize: 11,
                   ),
                 ),
@@ -1268,11 +1159,11 @@ class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
                   onPressed: _create,
                   style: FilledButton.styleFrom(
                     backgroundColor: widget.isDark
-                        ? const Color(0xFFF1F1F4)
-                        : const Color(0xFF29292F),
+                        ? AppColors.lightField
+                        : AppColors.darkBorder,
                     foregroundColor: widget.isDark
-                        ? Colors.black
-                        : Colors.white,
+                        ? AppColors.shadow
+                        : AppColors.lightSurface,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
@@ -1334,10 +1225,7 @@ class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
         ),
         filled: true,
         fillColor: _fieldBackground,
-        counterStyle: TextStyle(
-          color: _secondaryText,
-          fontSize: 9,
-        ),
+        counterStyle: TextStyle(color: _secondaryText, fontSize: 9),
         contentPadding: const EdgeInsets.all(13),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
@@ -1349,9 +1237,7 @@ class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(
-            color: _secondaryText.withValues(alpha: 0.5),
-          ),
+          borderSide: BorderSide(color: _secondaryText.withValues(alpha: 0.5)),
         ),
       ),
     );
@@ -1375,25 +1261,19 @@ class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
         height: 46,
         decoration: BoxDecoration(
           color: selected
-              ? (widget.isDark
-                  ? const Color(0xFF33333B)
-                  : const Color(0xFFE5E5EA))
+              ? (widget.isDark ? AppColors.darkRaised : AppColors.lightBorder)
               : _fieldBackground,
           borderRadius: BorderRadius.circular(15),
           border: Border.all(
             color: selected
                 ? _secondaryText.withValues(alpha: 0.45)
-                : Colors.transparent,
+                : AppColors.clear,
           ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 17,
-              color: _primaryText,
-            ),
+            Icon(icon, size: 17, color: _primaryText),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
@@ -1447,21 +1327,15 @@ class _CommunityDetailsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = isDark
-        ? const Color(0xFF19191D)
-        : Colors.white;
+    final background = isDark ? AppColors.darkSurface : AppColors.lightSurface;
 
-    final fieldBackground = isDark
-        ? const Color(0xFF25252A)
-        : const Color(0xFFF1F1F4);
+    final fieldBackground = isDark ? AppColors.darkField : AppColors.lightField;
 
-    final primary = isDark
-        ? const Color(0xFFF5F5F7)
-        : const Color(0xFF202027);
+    final primary = isDark ? AppColors.darkText : AppColors.lightText;
 
     final secondary = isDark
-        ? const Color(0xFF96969E)
-        : const Color(0xFF777780);
+        ? AppColors.darkSecondaryText
+        : AppColors.lightSecondaryText;
 
     return ConstrainedBox(
       constraints: BoxConstraints(
@@ -1470,9 +1344,7 @@ class _CommunityDetailsSheet extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: background,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(25),
-          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
         ),
         child: SafeArea(
           top: false,
@@ -1501,7 +1373,7 @@ class _CommunityDetailsSheet extends StatelessWidget {
                     ),
                     child: Icon(
                       community.icon,
-                      color: Colors.white,
+                      color: AppColors.lightSurface,
                       size: 35,
                     ),
                   ),
@@ -1529,9 +1401,8 @@ class _CommunityDetailsSheet extends StatelessWidget {
                   const SizedBox(height: 14),
                   Text(
                     description.isEmpty
-                        ? AppLocalizations.of(context).text(
-                            'communitiesNoDescription',
-                          )
+                        ? AppLocalizations.of(context)
+                              .text('communitiesNoDescription')
                         : description,
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -1551,11 +1422,13 @@ class _CommunityDetailsSheet extends StatelessWidget {
                         backgroundColor: joined
                             ? fieldBackground
                             : (isDark
-                                ? const Color(0xFFF1F1F4)
-                                : const Color(0xFF29292F)),
+                                  ? AppColors.lightField
+                                  : AppColors.darkBorder),
                         foregroundColor: joined
                             ? primary
-                            : (isDark ? Colors.black : Colors.white),
+                            : (isDark
+                                  ? AppColors.shadow
+                                  : AppColors.lightSurface),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(30),
@@ -1597,19 +1470,13 @@ class _CommunityDetailsSheet extends StatelessWidget {
 // MODELS
 // ============================================================
 
-enum _CommunityKind {
-  group,
-  channel,
-}
+enum _CommunityKind { group, channel }
 
 class _Community {
   final String id;
 
-  final String? nameKey;
-  final String? descriptionKey;
-
-  final String? localName;
-  final String? localDescription;
+  final String localName;
+  final String localDescription;
 
   final _CommunityKind kind;
   final IconData icon;
@@ -1621,16 +1488,15 @@ class _Community {
 
   _Community({
     required this.id,
-    this.nameKey,
-    this.descriptionKey,
-    this.localName,
-    this.localDescription,
+
+    required this.localName,
+    required this.localDescription,
     required this.kind,
     required this.icon,
     required this.color,
     required this.members,
-    this.isJoined = false,
-    this.isVerified = false,
+    required this.isJoined,
+    required this.isVerified,
   });
 }
 
@@ -1650,10 +1516,7 @@ class _CategoryData {
   final String id;
   final String label;
 
-  const _CategoryData({
-    required this.id,
-    required this.label,
-  });
+  const _CategoryData({required this.id, required this.label});
 }
 
 class _NavItem {

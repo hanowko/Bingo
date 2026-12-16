@@ -1,3 +1,5 @@
+import '../core/theme/app_colors.dart';
+
 import 'package:flutter/material.dart';
 
 class LanguageSwitcher extends StatelessWidget {
@@ -54,7 +56,7 @@ class LanguageSwitcher extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? colorScheme.primary : Colors.transparent,
+          color: selected ? colorScheme.primary : AppColors.clear,
           borderRadius: BorderRadius.circular(24),
         ),
         child: Text(
