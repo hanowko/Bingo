@@ -14,6 +14,7 @@ import '../services/chat_api_service.dart';
 import '../services/chat_drafts.dart';
 import '../widgets/bingo_background_pattern.dart';
 import '../widgets/user_avatar.dart';
+import '../widgets/chat_controls.dart';
 import 'public_profile_screen.dart';
 
 class ChatConversationScreen extends StatefulWidget {
@@ -32,6 +33,8 @@ class ChatConversationScreen extends StatefulWidget {
 
 class _ConversationState extends State<ChatConversationScreen>
     with WidgetsBindingObserver {
+  final _focus = FocusNode();
+  final _arrivals = <int, DateTime>{};
   final _draft = TextEditingController();
   final _scroll = ScrollController();
   final _items = <ChatMessage>[];
@@ -157,6 +160,7 @@ class _ConversationState extends State<ChatConversationScreen>
     _timer?.cancel();
     _scroll.dispose();
     _flush();
+    _focus.dispose();
     _draft.dispose();
     super.dispose();
   }
@@ -187,7 +191,7 @@ class _ConversationState extends State<ChatConversationScreen>
     final m = ChatMessage.fromJson(Map<String, dynamic>.from(data));
     if (m.id <= 0 || _ids.contains(m.id)) return;
     setState(() {
-      _add(m);
+      _add(m, live: true);
       if (!_bottom && m.senderId != widget.currentUserId) _unread = true;
       // Only a complete history page can advance the sync cursor.
       // A live event can arrive before events missed during a disconnect.
@@ -196,8 +200,13 @@ class _ConversationState extends State<ChatConversationScreen>
   }
 
   // Descending IDs keep the newest item at offset zero in a reversed list.
-  void _add(ChatMessage m) {
+  void _add(ChatMessage m, {bool live = false}) {
     if (!_ids.add(m.id)) return;
+    if (live) {
+      final now = DateTime.now();
+      _arrivals.removeWhere((_, time) => now.difference(time).inSeconds >= 1);
+      _arrivals[m.id] = now;
+    }
     if (_items.isEmpty || m.id < _items.last.id) {
       _items.add(m);
       return;
@@ -363,7 +372,7 @@ class _ConversationState extends State<ChatConversationScreen>
       _failedKey = null;
       _edited = true;
       _flush();
-      setState(() => _add(m));
+      setState(() => _add(m, live: true));
       _jump();
     } catch (e) {
       if (mounted) _notice(_describe(e));
@@ -387,35 +396,119 @@ class _ConversationState extends State<ChatConversationScreen>
     if (mounted) _sync();
   }
 
+  void _pending(ChatAction action) {
+    _notice(
+      AppLocalizations.of(context)
+          .text('chatPending', args: {'action': action.label(context)}),
+    );
+  }
+
+  Future<void> _attach() async {
+    final choice = await showAttachments(context);
+    if (mounted && choice != null) _pending(choice);
+  }
+
+  void _answer(ChatMessage m) {
+    setState(() => _reply = m);
+    _changed();
+    _focus.requestFocus();
+  }
+
   Future<void> _actions(ChatMessage m) async {
-    final action = await showModalBottomSheet<int>(
+    final own = m.senderId == widget.currentUserId;
+    final result = await showModalBottomSheet<Object>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
+      isScrollControlled: true,
       builder: (c) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.reply_rounded),
-              title: Text(t('reply')),
-              onTap: () => Navigator.pop(c, 1),
-            ),
-            ListTile(
-              leading: const Icon(Icons.copy_rounded),
-              title: Text(t('copyText')),
-              onTap: () => Navigator.pop(c, 2),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                t('chatQuickReply'),
+                style: Theme.of(c).textTheme.labelMedium,
+              ),
+              Wrap(
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final emoji in const [
+                    '❤️',
+                    '👍',
+                    '🔥',
+                    '😂',
+                    '🥰',
+                    '👏',
+                  ])
+                    IconButton(
+                      tooltip: emoji,
+                      onPressed: () => Navigator.pop(c, emoji),
+                      icon: Text(emoji, style: const TextStyle(fontSize: 24)),
+                    ),
+                ],
+              ),
+              const Divider(indent: 18, endIndent: 18),
+              ListTile(
+                leading: const Icon(Icons.reply_rounded),
+                title: Text(t('reply')),
+                onTap: () => Navigator.pop(c, 1),
+              ),
+              ListTile(
+                leading: const Icon(Icons.copy_rounded),
+                title: Text(t('copyText')),
+                onTap: () => Navigator.pop(c, 2),
+              ),
+              for (final action in [
+                ChatAction.forward,
+                ChatAction.pin,
+                if (own) ChatAction.edit,
+                if (own) ChatAction.delete,
+              ])
+                ListTile(
+                  leading: Icon(action.icon),
+                  title: Text(action.label(c)),
+                  trailing: Text(
+                    t('chatSoon'),
+                    style: Theme.of(c).textTheme.labelSmall,
+                  ),
+                  onTap: () => Navigator.pop(c, action),
+                ),
+            ],
+          ),
         ),
       ),
     );
-    if (!mounted) return;
-    if (action == 1) {
-      setState(() => _reply = m);
-      _changed();
+    if (!mounted || result == null) return;
+    if (result is ChatAction) {
+      _pending(result);
+      return;
     }
-    if (action == 2) await Clipboard.setData(ClipboardData(text: m.body));
+    if (result == 2) {
+      await Clipboard.setData(ClipboardData(text: m.body));
+      if (mounted) _notice(t('copied'));
+      return;
+    }
+    if (result is String) {
+      if (_draft.text.isNotEmpty) {
+        _notice(t('chatDraftBusy'));
+        return;
+      }
+      _draft.value = TextEditingValue(
+        text: result,
+        selection: TextSelection.collapsed(offset: result.length),
+      );
+    }
+    _answer(m);
+  }
+
+  String _day(DateTime date) {
+    final now = DateTime.now();
+    if (DateUtils.isSameDay(now, date)) return t('chatToday');
+    if (DateUtils.isSameDay(DateTime(now.year, now.month, now.day - 1), date)) {
+      return t('chatYesterday');
+    }
+    return MaterialLocalizations.of(context).formatMediumDate(date);
   }
 
   Widget _pill(Widget child) => DecoratedBox(
@@ -491,12 +584,49 @@ class _ConversationState extends State<ChatConversationScreen>
         ),
         const SizedBox(width: 6),
         _pill(
-          PopupMenuButton<int>(
-            icon: const Icon(Icons.more_vert_rounded),
-            onSelected: (v) => v == 1 ? _profile() : _sync(),
-            itemBuilder: (_) => [
-              PopupMenuItem(value: 1, child: Text(t('profileTitle'))),
-              PopupMenuItem(value: 2, child: Text(t('refreshChat'))),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (MediaQuery.sizeOf(context).width >= 380) ...[
+                for (final action in [
+                  ChatAction.audioCall,
+                  ChatAction.videoCall,
+                ])
+                  IconButton(
+                    tooltip: action.label(context),
+                    onPressed: () => _pending(action),
+                    icon: Icon(action.icon, size: 21),
+                  ),
+              ],
+              PopupMenuButton<int>(
+                icon: const Icon(Icons.more_vert_rounded),
+                onSelected: (v) {
+                  switch (v) {
+                    case 1:
+                      _profile();
+                    case 2:
+                      _sync();
+                    case 3:
+                      _pending(ChatAction.audioCall);
+                    case 4:
+                      _pending(ChatAction.videoCall);
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 1, child: Text(t('profileTitle'))),
+                  PopupMenuItem(value: 2, child: Text(t('refreshChat'))),
+                  if (MediaQuery.sizeOf(context).width < 380) ...[
+                    PopupMenuItem(
+                      value: 3,
+                      child: Text(ChatAction.audioCall.label(context)),
+                    ),
+                    PopupMenuItem(
+                      value: 4,
+                      child: Text(ChatAction.videoCall.label(context)),
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
         ),
@@ -534,13 +664,12 @@ class _ConversationState extends State<ChatConversationScreen>
             : 7,
       ),
     );
-    final hue = (m.id % 16) / 15;
-    final gradient = LinearGradient(
-      colors: [
-        Color.lerp(AppColors.berry, AppColors.violet, hue)!,
-        Color.lerp(AppColors.violet, AppColors.ocean, hue)!,
-      ],
+    const gradient = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFF8150D5), AppColors.violet],
     );
+    final arrival = _arrivals[m.id];
     return Column(
       children: [
         if (date)
@@ -553,7 +682,7 @@ class _ConversationState extends State<ChatConversationScreen>
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                MaterialLocalizations.of(context).formatMediumDate(m.createdAt),
+                _day(m.createdAt),
                 style: TextStyle(
                   color: colors.onSurface,
                   fontSize: 12,
@@ -562,93 +691,107 @@ class _ConversationState extends State<ChatConversationScreen>
               ),
             ),
           ),
-        Align(
-          alignment: out ? Alignment.centerRight : Alignment.centerLeft,
-          child: GestureDetector(
-            onLongPress: () => _actions(m),
-            child: Container(
-              margin: EdgeInsets.only(bottom: end ? 7 : 2),
-              padding: const EdgeInsets.fromLTRB(13, 9, 11, 6),
-              constraints: BoxConstraints(
-                maxWidth: min(500, Responsive(context).width * .81),
-              ),
-              decoration: BoxDecoration(
-                color: out ? null : colors.surface,
-                gradient: out ? gradient : null,
-                borderRadius: radius,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.shadow.withValues(alpha: .08),
-                    blurRadius: 4,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (m.quote != null)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 6),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ink.withValues(alpha: .10),
-                        border: Border(
-                          left: BorderSide(
-                            width: 3,
-                            color: ink.withValues(alpha: .7),
-                          ),
-                        ),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        m.quote!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: ink, fontSize: 12),
-                      ),
+        ReplySwipe(
+          onReply: () => _answer(m),
+          animate:
+              arrival != null &&
+              DateTime.now().difference(arrival).inMilliseconds < 350 &&
+              !MediaQuery.disableAnimationsOf(context),
+          child: Align(
+            alignment: out ? Alignment.centerRight : Alignment.centerLeft,
+            child: GestureDetector(
+              onLongPress: () => _actions(m),
+              child: Container(
+                margin: EdgeInsets.only(bottom: end ? 7 : 2),
+                padding: const EdgeInsets.fromLTRB(13, 9, 11, 6),
+                constraints: BoxConstraints(
+                  maxWidth: min(500, Responsive(context).width * .81),
+                ),
+                decoration: BoxDecoration(
+                  color: out ? null : colors.surface,
+                  gradient: out ? gradient : null,
+                  borderRadius: radius,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.shadow.withValues(alpha: .08),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
                     ),
-                  Wrap(
-                    alignment: WrapAlignment.end,
-                    crossAxisAlignment: WrapCrossAlignment.end,
-                    spacing: 9,
-                    children: [
-                      Text(
-                        m.body,
-                        style: TextStyle(
-                          fontSize: 15,
-                          height: 1.32,
-                          color: ink,
-                          fontWeight: FontWeight.w500,
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (m.quote != null)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: out
+                              ? ink.withValues(alpha: .15)
+                              : AppColors.lavender.withValues(alpha: .12),
+                          border: Border(
+                            left: BorderSide(
+                              width: 3,
+                              color: out
+                                  ? ink.withValues(alpha: .8)
+                                  : AppColors.lavender,
+                            ),
+                          ),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          m.quote!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: ink, fontSize: 12),
                         ),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            TimeOfDay.fromDateTime(m.createdAt).format(context),
-                            style: TextStyle(fontSize: 10.5, color: meta),
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      spacing: 9,
+                      children: [
+                        Text(
+                          m.body,
+                          style: TextStyle(
+                            fontSize: 15,
+                            height: 1.32,
+                            color: ink,
+                            fontWeight: FontWeight.w500,
                           ),
-                          if (out) ...[
-                            const SizedBox(width: 3),
-                            Icon(
-                              m.id <= _seen
-                                  ? Icons.done_all_rounded
-                                  : Icons.check_rounded,
-                              size: 16,
-                              color: meta,
-                              semanticLabel: t(m.id <= _seen ? 'seen' : 'sent'),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              TimeOfDay.fromDateTime(m.createdAt)
+                                  .format(context),
+                              style: TextStyle(fontSize: 10.5, color: meta),
                             ),
+                            if (out) ...[
+                              const SizedBox(width: 3),
+                              Icon(
+                                m.id <= _seen
+                                    ? Icons.done_all_rounded
+                                    : Icons.check_rounded,
+                                size: 16,
+                                color: meta,
+                                semanticLabel: t(
+                                  m.id <= _seen ? 'seen' : 'sent',
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -698,6 +841,7 @@ class _ConversationState extends State<ChatConversationScreen>
                 Expanded(
                   child: TextField(
                     controller: _draft,
+                    focusNode: _focus,
                     minLines: 1,
                     maxLines: 4,
                     textCapitalization: TextCapitalization.sentences,
@@ -715,30 +859,12 @@ class _ConversationState extends State<ChatConversationScreen>
                         ),
                   ),
                 ),
-                const SizedBox(width: 4),
-                DecoratedBox(
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: AppColors.accentGradient,
-                  ),
-                  child: IconButton(
-                    tooltip: t('sendChat'),
-                    onPressed: _sending ? null : _send,
-                    icon: _sending
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(
-                              color: AppColors.onAccent,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : const Icon(
-                            Icons.send_rounded,
-                            color: AppColors.onAccent,
-                            size: 21,
-                          ),
-                  ),
+                IconButton(
+                  tooltip: t('chatAttach'),
+                  onPressed: _attach,
+                  icon: const Icon(Icons.attach_file_rounded),
                 ),
+                ChatSendControl(draft: _draft, busy: _sending, onSend: _send),
               ],
             ),
           ],
