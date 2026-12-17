@@ -11,6 +11,7 @@ import '../core/utils/animated_tap.dart';
 import '../l10n/app_localizations.dart';
 import '../services/api_service.dart';
 import '../services/chat_api_service.dart';
+import '../services/chat_drafts.dart';
 import '../widgets/bingo_background_pattern.dart';
 import '../widgets/user_avatar.dart';
 import 'public_profile_screen.dart';
@@ -55,12 +56,75 @@ class _ConversationState extends State<ChatConversationScreen>
   ChatMessage? _reply;
   String? _error, _failedKey, _failedBody;
   int? _failedReply;
-  Timer? _timer;
+  Timer? _timer, _saveTimer;
+  late final _drafts = ChatDrafts(widget.currentUserId, chat.id);
+  bool _edited = false, _startedEditing = false;
+  String _lastText = '';
+
+  Future<void> _restoreDraft() async {
+    final saved = await _drafts.read();
+    if (!mounted ||
+        _startedEditing ||
+        saved == null ||
+        saved['text'] is! String) {
+      return;
+    }
+    final text = saved['text'] as String;
+    setState(() {
+      _lastText = text;
+      _draft.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+      if (saved['replyId'] is int) {
+        _reply = ChatMessage.fromJson({
+          'id': saved['replyId'],
+          'conversationId': chat.id,
+          'body': saved['quote'],
+        });
+      }
+      _failedKey = saved['clientKey'] as String?;
+      _failedBody = text.trim();
+      _failedReply = _reply?.id;
+    });
+  }
+
+  void _onText() {
+    if (_draft.text == _lastText) return;
+    _lastText = _draft.text;
+    _changed();
+  }
+
+  void _changed() {
+    _startedEditing = true;
+    _edited = true;
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 300), _flush);
+  }
+
+  void _flush() {
+    _saveTimer?.cancel();
+    if (!_edited) return;
+    _edited = false;
+    final retry =
+        _failedBody == _draft.text.trim() && _failedReply == _reply?.id;
+    unawaited(
+      _drafts.save(
+        _draft.text,
+        clientKey: retry ? _failedKey : null,
+        replyId: _reply?.id,
+        quote: _reply?.body,
+      ),
+    );
+  }
+
   bool get _bottom => !_scroll.hasClients || _scroll.offset < 65;
 
   @override
   void initState() {
     super.initState();
+    _draft.addListener(_onText);
+    unawaited(_restoreDraft());
     WidgetsBinding.instance.addObserver(this);
     socket?.on('message:new', _event);
     socket?.on('message:read', _receipt);
@@ -79,6 +143,7 @@ class _ConversationState extends State<ChatConversationScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _away = state != AppLifecycleState.resumed;
+    if (_away) _flush();
     if (!_away) _sync();
   }
 
@@ -91,6 +156,7 @@ class _ConversationState extends State<ChatConversationScreen>
     socket?.off('disconnect', _disconnect);
     _timer?.cancel();
     _scroll.dispose();
+    _flush();
     _draft.dispose();
     super.dispose();
   }
@@ -276,6 +342,12 @@ class _ConversationState extends State<ChatConversationScreen>
             4,
             (_) => _random.nextInt(1 << 30).toRadixString(16).padLeft(8, '0'),
           ).join();
+    final drafts = _drafts;
+    _failedKey = key;
+    _failedBody = body;
+    _failedReply = reply?.id;
+    _edited = true;
+    _flush();
     setState(() => _sending = true);
     try {
       final m = await ChatApiService.sendMessage(
@@ -284,16 +356,16 @@ class _ConversationState extends State<ChatConversationScreen>
         clientKey: key,
         replyTo: reply?.id,
       );
+      unawaited(drafts.acknowledge(key));
       if (!mounted) return;
-      if (_draft.text == original) _draft.clear();
+      if (_draft.text == original && _reply == reply) _draft.clear();
       if (_reply == reply) _reply = null;
       _failedKey = null;
+      _edited = true;
+      _flush();
       setState(() => _add(m));
       _jump();
     } catch (e) {
-      _failedKey = key;
-      _failedBody = body;
-      _failedReply = reply?.id;
       if (mounted) _notice(_describe(e));
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -339,7 +411,10 @@ class _ConversationState extends State<ChatConversationScreen>
       ),
     );
     if (!mounted) return;
-    if (action == 1) setState(() => _reply = m);
+    if (action == 1) {
+      setState(() => _reply = m);
+      _changed();
+    }
     if (action == 2) await Clipboard.setData(ClipboardData(text: m.body));
   }
 
@@ -604,7 +679,10 @@ class _ConversationState extends State<ChatConversationScreen>
                     ),
                   ),
                   IconButton(
-                    onPressed: () => setState(() => _reply = null),
+                    onPressed: () {
+                      setState(() => _reply = null);
+                      _changed();
+                    },
                     icon: const Icon(Icons.close),
                   ),
                 ],

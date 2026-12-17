@@ -66,6 +66,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final value = _controller.text.trim();
 
     if (value.isEmpty) return;
+    if (value.length > 10000) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_l10n.text('postTooLong'))),
+      );
+      return;
+    }
 
     FocusScope.of(context).unfocus();
 
@@ -147,6 +153,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     children: [
                       TextField(
                         controller: _controller,
+                        maxLength: 10000,
                         focusNode: _focusNode,
                         autofocus: true,
                         minLines: 5,

@@ -37,6 +37,7 @@ class ChatConversation {
   final String peerDisplayName;
   final String? peerAvatarUrl;
   final int lastId;
+  final int unreadCount;
   final String lastMessage;
   final DateTime? lastMessageAt;
   final DateTime? createdAt;
@@ -48,10 +49,43 @@ class ChatConversation {
     required this.peerDisplayName,
     this.peerAvatarUrl,
     this.lastId = 0,
+    this.unreadCount = 0,
     required this.lastMessage,
     required this.lastMessageAt,
     required this.createdAt,
   });
+
+  ChatConversation withMessage(ChatMessage message, int myId) {
+    if (id != message.conversationId || lastId >= message.id) return this;
+    return ChatConversation(
+      id: id,
+      peerUserId: peerUserId,
+      peerUsername: peerUsername,
+      peerDisplayName: peerDisplayName,
+      peerAvatarUrl: peerAvatarUrl,
+      createdAt: createdAt,
+      lastId: message.id,
+      lastMessage: message.body,
+      lastMessageAt: message.createdAt,
+      unreadCount: unreadCount + (message.senderId == myId ? 0 : 1),
+    );
+  }
+
+  // A socket event may arrive after the server took its HTTP snapshot.
+  static List<ChatConversation> mergeSnapshot(
+    List<ChatConversation> local,
+    List<ChatConversation> snapshot,
+  ) {
+    final byId = {for (final chat in snapshot) chat.id: chat};
+    final newer = [
+      for (final chat in local)
+        if (chat.lastId > (byId[chat.id]?.lastId ?? chat.lastId)) chat,
+    ];
+    for (final chat in newer) {
+      byId.remove(chat.id);
+    }
+    return [...newer, ...byId.values];
+  }
 
   factory ChatConversation.fromJson(Map<String, dynamic> json) {
     final rawId = json['conversationId'] ?? json['id'];
@@ -66,6 +100,7 @@ class ChatConversation {
           .toString(),
       peerAvatarUrl: json['peerAvatarUrl']?.toString(),
       lastId: _toInt(json['lastId']),
+      unreadCount: _toInt(json['unreadCount']),
       lastMessage: (json['lastMessage'] ?? '').toString(),
       lastMessageAt: _toDateTime(json['lastMessageAt']),
       createdAt: _toDateTime(json['createdAt']),

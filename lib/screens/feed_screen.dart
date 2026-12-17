@@ -121,7 +121,12 @@ class _FeedScreenState extends State<FeedScreen> {
           post.isLiked = enabled;
           post.likes += enabled ? 1 : -1;
         }
-        if (kind == 'save') post.isSaved = enabled;
+        if (kind == 'save') {
+          post.isSaved = enabled;
+          if (!enabled && _feedScope == 'saved') {
+            _posts.removeWhere((item) => item.id == post.id);
+          }
+        }
         if (kind == 'hide') _posts.remove(post);
       });
       if (kind != 'like') {
@@ -165,6 +170,7 @@ class _FeedScreenState extends State<FeedScreen> {
 
   List<_FeedPost> get _visiblePosts {
     final result = _posts.where((post) {
+      if (_feedScope == 'saved') return post.isSaved;
       if (_feedScope == 'following') {
         return post.isFromFollowing;
       }
@@ -852,6 +858,12 @@ class _FeedScreenState extends State<FeedScreen> {
           selected: _feedScope == 'popular',
         ),
         _SheetAction(
+          value: 'saved',
+          label: _t('feedScopeSaved'),
+          icon: Icons.bookmark_outline_rounded,
+          selected: _feedScope == 'saved',
+        ),
+        _SheetAction(
           value: 'logout',
           label: _t('feedLogout'),
           icon: Icons.logout_rounded,
@@ -1377,6 +1389,12 @@ class _CommentsSheetState extends State<_CommentsSheet> {
   Future<void> _send() async {
     final draft = _controller.text, value = draft.trim();
     if (value.isEmpty || _pending) return;
+    if (value.length > 5000) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(widget.l10n.text('commentTooLong'))),
+      );
+      return;
+    }
     _pending = true;
     try {
       await widget.onSend(value);
@@ -1491,6 +1509,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                   Expanded(
                     child: TextField(
                       controller: _controller,
+                      maxLength: 5000,
                       textCapitalization: TextCapitalization.sentences,
                       style: TextStyle(
                         fontFamily: 'Montserrat',

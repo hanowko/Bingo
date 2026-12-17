@@ -76,6 +76,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
     _socket?.off('message:new', _handleSocketMessage);
     _socket?.off('connect', _handleSocketConnect);
 
+    _socket?.off('message:read', _onRead);
     _socket?.off('conversation:new', _refresh);
     _refreshTimer?.cancel();
     super.dispose();
@@ -83,6 +84,12 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
   Timer? _refreshTimer;
   int _revision = 0;
+  void _onRead(dynamic data) {
+    if (mounted && data is Map && data['userId'] == _currentUserId) {
+      _refresh(null);
+    }
+  }
+
   void _refresh(dynamic _) {
     _refreshTimer?.cancel();
     _refreshTimer = Timer(const Duration(milliseconds: 180), () {
@@ -111,11 +118,11 @@ class _ChatsScreenState extends State<ChatsScreen> {
         final user = current['user'];
         _currentUserId = _intValue(user['id']);
         _currentUserName = user['displayName'] ?? user['username'];
-        _conversations = items;
+        _conversations = ChatConversation.mergeSnapshot(_conversations, items);
       } else {
         final items = await chats;
         if (!mounted || stamp != _revision) return;
-        _conversations = items;
+        _conversations = ChatConversation.mergeSnapshot(_conversations, items);
       }
       setState(() {
         _loading = false;
@@ -146,6 +153,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
       socket.on('message:new', _handleSocketMessage);
 
+      socket.on('message:read', _onRead);
       socket.on('conversation:new', _refresh);
       if (socket.connected) _refresh(null);
     } catch (_) {
@@ -178,20 +186,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
       }
 
       final old = _conversations[index];
-      if (old.lastId >= message.id) return;
-      _revision++;
-
-      final updated = ChatConversation(
-        id: old.id,
-        lastId: message.id,
-        peerUserId: old.peerUserId,
-        peerUsername: old.peerUsername,
-        peerDisplayName: old.peerDisplayName,
-        peerAvatarUrl: old.peerAvatarUrl,
-        lastMessage: message.body,
-        lastMessageAt: message.createdAt,
-        createdAt: old.createdAt,
-      );
+      final updated = old.withMessage(message, _currentUserId);
+      if (identical(old, updated)) return;
 
       setState(() {
         _conversations = List<ChatConversation>.from(_conversations)
@@ -278,7 +274,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
       ),
     );
 
-    if (mounted && socket?.connected != true) _refresh(null);
+    if (mounted) _refresh(null);
   }
 
   // Открытие чужого профиля.
@@ -567,13 +563,29 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
             SizedBox(width: responsive.s(8)),
 
-            Text(
-              _formatTime(conversation.lastMessageAt ?? conversation.createdAt),
-              style: TextStyle(
-                fontFamily: 'Montserrat',
-                color: _secondaryText,
-                fontSize: responsive.s(9),
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  _formatTime(
+                    conversation.lastMessageAt ?? conversation.createdAt,
+                  ),
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    color: _secondaryText,
+                    fontSize: responsive.s(9),
+                  ),
+                ),
+                if (conversation.unreadCount > 0) ...[
+                  const SizedBox(height: 5),
+                  Badge.count(
+                    count: conversation.unreadCount,
+                    maxCount: 99,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    textColor: Theme.of(context).colorScheme.onPrimary,
+                  ),
+                ],
+              ],
             ),
           ],
         ),
