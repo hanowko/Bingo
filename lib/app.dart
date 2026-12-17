@@ -220,7 +220,8 @@ class _BingoAppState extends State<BingoApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: _navigatorKey,
-      builder: (context, child) => UpdateBanner(child: child!),
+      builder: (context, child) =>
+          UpdateBanner(navigatorKey: _navigatorKey, child: child!),
       title: 'Bingo',
       debugShowCheckedModeBanner: false,
 

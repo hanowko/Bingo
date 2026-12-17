@@ -10,7 +10,15 @@ class AppUpdate {
   final int build;
   final Uri url;
 
-  const AppUpdate(this.version, this.build, this.url);
+  final int size;
+  final String digest;
+  const AppUpdate(
+    this.version,
+    this.build,
+    this.url, {
+    required this.size,
+    required this.digest,
+  });
 
   static AppUpdate? parse(Map<String, dynamic> release, int installed) {
     if (release['draft'] != false || release['prerelease'] != false) {
@@ -45,7 +53,19 @@ class AppUpdate {
               '$repository/releases/download/$tag/$name') {
         continue;
       }
-      return AppUpdate(match[1]!, build, url);
+      final hash = item['digest'];
+      if (hash is! String ||
+          !RegExp(r'^sha256:[a-f0-9]{64}$').hasMatch(hash) ||
+          item['size'] > 536870912) {
+        continue;
+      }
+      return AppUpdate(
+        match[1]!,
+        build,
+        url,
+        size: item['size'],
+        digest: hash.substring(7),
+      );
     }
     return null;
   }
@@ -54,7 +74,9 @@ class AppUpdate {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
     final package = await PackageInfo.fromPlatform();
     final installed = int.tryParse(package.buildNumber);
-    if (installed == null) return null;
+    if (installed == null || package.packageName != 'com.hanowko.bingo') {
+      return null;
+    }
     final client = http.Client();
     try {
       final result = await client
