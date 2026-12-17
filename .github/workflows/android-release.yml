@@ -1,0 +1,75 @@
+name: Bingo Android
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bingo-android-main
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'hanowko/Bingo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch 3.47.2 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+
+      - name: Verify client
+        run: |
+          flutter config --no-analytics
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub lib test
+          flutter test --no-pub
+
+      - name: Build Android release
+        run: |
+          version=$(awk '/^version:/{print $2; exit}' pubspec.yaml)
+          version=${version%%+*}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          build=$((1000 + GITHUB_RUN_NUMBER))
+          echo "TAG=v$version+$build" >> "$GITHUB_ENV"
+          export ORG_GRADLE_PROJECT_bingoApplicationId=com.hanowko.bingo
+          flutter build apk --release --no-pub --build-name="$version" --build-number="$build"
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/Bingo.apk"
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          echo "TOOLS=$tools" >> "$GITHUB_ENV"
+          info=$("$tools/aapt" dump badging "$RUNNER_TEMP/Bingo.apk")
+          grep -F "package: name='com.hanowko.bingo' versionCode='$build' versionName='$version'" <<< "$info"
+
+      - name: Sign and verify APK
+        env:
+          BINGO_KEYSTORE: ${{ secrets.BINGO_KEYSTORE }}
+          BINGO_STORE_PASSWORD: ${{ secrets.BINGO_STORE_PASSWORD }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/bingo.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$BINGO_KEYSTORE" | base64 --decode > "$key"
+          "$TOOLS/apksigner" sign --ks "$key" --ks-key-alias bingo --ks-pass env:BINGO_STORE_PASSWORD "$RUNNER_TEMP/Bingo.apk"
+          "$TOOLS/apksigner" verify --verbose "$RUNNER_TEMP/Bingo.apk"
+
+      - name: Publish completed build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is already on main."
+            exit 0
+          fi
+          gh release create "$TAG" "$RUNNER_TEMP/Bingo.apk" --target "$GITHUB_SHA" --latest --title "Bingo $TAG" --notes "Android • ${GITHUB_SHA:0:7}"

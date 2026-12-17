@@ -1,4 +1,8 @@
 {
+  "updateAvailable": "Доступна новая версия Bingo {version}",
+  "updateLater": "Позже",
+  "updateNow": "Обновить",
+  "updateFailed": "Не удалось открыть ссылку. Попробуйте ещё раз.",
   "back": "Назад",
   "continue": "Продолжить",
   "or": "ИЛИ",

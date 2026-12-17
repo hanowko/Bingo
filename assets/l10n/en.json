@@ -1,4 +1,8 @@
 {
+  "updateAvailable": "Bingo {version} is available",
+  "updateLater": "Later",
+  "updateNow": "Update",
+  "updateFailed": "Could not open the link. Try again.",
   "back": "Back",
   "continue": "Continue",
   "or": "OR",

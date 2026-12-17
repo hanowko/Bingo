@@ -12,6 +12,7 @@ import 'screens/feed_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/api_service.dart';
 import 'services/session_store.dart';
+import 'widgets/update_banner.dart';
 
 class BingoApp extends StatefulWidget {
   const BingoApp({super.key});
@@ -219,6 +220,7 @@ class _BingoAppState extends State<BingoApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: _navigatorKey,
+      builder: (context, child) => UpdateBanner(child: child!),
       title: 'Bingo',
       debugShowCheckedModeBanner: false,
 
