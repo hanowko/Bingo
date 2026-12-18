@@ -1,3 +1,6 @@
+import '../widgets/message_search.dart';
+import '../widgets/bingo_ui.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -229,9 +232,7 @@ class _ConversationState extends State<ChatConversationScreen>
           english: AppLocalizations.of(context).locale.languageCode == 'en',
         )
       : t('commonUnexpectedError');
-  void _notice(String text) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+  void _notice(String text) => bingoNotice(context, text);
   Future<void> _sync() async {
     if (_busy) {
       _again = true;
@@ -396,11 +397,16 @@ class _ConversationState extends State<ChatConversationScreen>
     if (mounted) _sync();
   }
 
-  void _pending(ChatAction action) {
-    _notice(
-      AppLocalizations.of(context)
-          .text('chatPending', args: {'action': action.label(context)}),
+  void _pending(ChatAction action) => unavailable(context);
+  Future<void> _search() async {
+    final selected = await showModalBottomSheet<ChatMessage>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => MessageSearch(messages: List.of(_items)),
     );
+    if (mounted && selected != null) _actions(selected);
   }
 
   Future<void> _attach() async {
@@ -455,6 +461,11 @@ class _ConversationState extends State<ChatConversationScreen>
                 onTap: () => Navigator.pop(c, 1),
               ),
               ListTile(
+                leading: const Icon(Icons.ios_share_rounded),
+                title: Text(context.words('Поделиться', 'Share')),
+                onTap: () => Navigator.pop(c, 3),
+              ),
+              ListTile(
                 leading: const Icon(Icons.copy_rounded),
                 title: Text(t('copyText')),
                 onTap: () => Navigator.pop(c, 2),
@@ -468,10 +479,7 @@ class _ConversationState extends State<ChatConversationScreen>
                 ListTile(
                   leading: Icon(action.icon),
                   title: Text(action.label(c)),
-                  trailing: Text(
-                    t('chatSoon'),
-                    style: Theme.of(c).textTheme.labelSmall,
-                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.pop(c, action),
                 ),
             ],
@@ -482,6 +490,10 @@ class _ConversationState extends State<ChatConversationScreen>
     if (!mounted || result == null) return;
     if (result is ChatAction) {
       _pending(result);
+      return;
+    }
+    if (result == 3) {
+      await shareText(context, m.body);
       return;
     }
     if (result == 2) {
@@ -599,6 +611,10 @@ class _ConversationState extends State<ChatConversationScreen>
                 icon: const Icon(Icons.more_vert_rounded),
                 onSelected: (v) {
                   switch (v) {
+                    case 5:
+                      _search();
+                    case 6:
+                      unavailable(context);
                     case 1:
                       _profile();
                     case 2:
@@ -611,6 +627,18 @@ class _ConversationState extends State<ChatConversationScreen>
                 },
                 itemBuilder: (_) => [
                   PopupMenuItem(value: 1, child: Text(t('profileTitle'))),
+                  PopupMenuItem(
+                    value: 5,
+                    child: Text(
+                      context.words('Поиск сообщений', 'Search messages'),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 6,
+                    child: Text(
+                      context.words('Медиа и файлы', 'Media and files'),
+                    ),
+                  ),
                   PopupMenuItem(value: 2, child: Text(t('refreshChat'))),
                   if (MediaQuery.sizeOf(context).width < 380) ...[
                     PopupMenuItem(
@@ -762,10 +790,7 @@ class _ConversationState extends State<ChatConversationScreen>
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              MaterialLocalizations.of(context).formatTimeOfDay(
-                                TimeOfDay.fromDateTime(m.createdAt),
-                                alwaysUse24HourFormat: true,
-                              ),
+                              bingoTime(m.createdAt),
                               style: TextStyle(fontSize: 11, color: meta),
                             ),
                             if (out) ...[

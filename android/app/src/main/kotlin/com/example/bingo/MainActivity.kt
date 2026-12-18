@@ -26,6 +26,23 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bingo/share").setMethodCallHandler { call, result ->
+            val text = call.arguments as? String
+            if (call.method != "text" || text.isNullOrBlank() || text.length > 20000) {
+                result.notImplemented()
+            } else {
+                try {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    }
+                    startActivity(Intent.createChooser(send, null))
+                    result.success(null)
+                } catch (_: Exception) {
+                    result.error("SHARE_FAILED", null, null)
+                }
+            }
+        }
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bingo/updates")
         channel.setMethodCallHandler { call, result ->
             try {

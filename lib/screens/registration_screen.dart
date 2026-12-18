@@ -1,3 +1,4 @@
+import '../widgets/bingo_ui.dart';
 import '../core/theme/app_colors.dart';
 
 import 'dart:async';
@@ -393,9 +394,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
         if (!mounted) return;
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_t('registrationAccountCreated'))),
-        );
+        bingoNotice(context, _t('registrationAccountCreated'));
 
         Navigator.of(context).pop();
       } on ApiException catch (error) {

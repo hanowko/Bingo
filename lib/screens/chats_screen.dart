@@ -1,3 +1,6 @@
+import '../services/chat_drafts.dart';
+import '../services/chat_folders.dart';
+import '../widgets/bingo_ui.dart';
 import '../widgets/bingo_filters.dart';
 import '../core/theme/app_colors.dart';
 
@@ -111,7 +114,24 @@ class _ChatsScreenState extends State<ChatsScreen> {
         ).wait;
         if (!mounted || stamp != _revision) return;
         final user = current['user'];
-        _currentUserId = _intValue(user['id']);
+        final id = _intValue(user['id']);
+        final folders = ChatFolders(id);
+        try {
+          await folders.restore();
+        } catch (_) {
+          if (mounted) {
+            bingoNotice(
+              context,
+              context.words(
+                'Не удалось загрузить папки',
+                'Could not load folders',
+              ),
+            );
+          }
+        }
+        if (!mounted || stamp != _revision) return;
+        _currentUserId = id;
+        _folders = folders;
 
         _conversations = ChatConversation.mergeSnapshot(_conversations, items);
       } else {
@@ -194,19 +214,99 @@ class _ChatsScreenState extends State<ChatsScreen> {
     }
   }
 
-  bool _unreadOnly = false;
-  List<ChatConversation> get _visibleConversations {
-    final query = _searchController.text.trim().toLowerCase();
-
-    if (query.isEmpty && !_unreadOnly) return _conversations;
-
-    return _conversations.where((conversation) {
-      if (_unreadOnly && conversation.unreadCount == 0) return false;
-      return query.isEmpty ||
-          conversation.peerDisplayName.toLowerCase().contains(query) ||
-          conversation.peerUsername.toLowerCase().contains(query) ||
-          conversation.lastMessage.toLowerCase().contains(query);
-    }).toList();
+  ChatFolder _folder = ChatFolder.inbox;
+  ChatFolders _folders = ChatFolders(0);
+  final _draftIds = <int>{};
+  bool _savingFolder = false;
+  List<ChatConversation> get _visibleConversations =>
+      _folders.select(_conversations, _folder, _searchController.text);
+  String folderName(ChatFolder f) => switch (f) {
+    ChatFolder.inbox => _t('bingoAll'),
+    ChatFolder.unread => _t('bingoUnread'),
+    ChatFolder.favorites => context.words('Избранное', 'Favorites'),
+    ChatFolder.archive => context.words('Архив', 'Archive'),
+  };
+  Future<void> _options(ChatConversation chat) async {
+    final id = chat.id;
+    final choice = await showModalBottomSheet<ChatFlag>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: UserAvatar(
+                  name: chat.peerDisplayName,
+                  imageUrl: chat.peerAvatarUrl,
+                ),
+                title: Text(chat.peerDisplayName),
+                subtitle: Text(
+                  c.words('Только на этом устройстве', 'On this device only'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              BingoCard(
+                children: [
+                  for (final f in ChatFlag.values)
+                    Builder(
+                      builder: (c) {
+                        final on = _folders.has(f, id);
+                        final (icon, label) = switch (f) {
+                          ChatFlag.pinned => (
+                            Icons.push_pin_outlined,
+                            on
+                                ? c.words('Открепить', 'Unpin')
+                                : c.words('Закрепить', 'Pin'),
+                          ),
+                          ChatFlag.favorite => (
+                            on ? Icons.star_rounded : Icons.star_border_rounded,
+                            on
+                                ? c.words(
+                                    'Убрать из избранного',
+                                    'Remove from favorites',
+                                  )
+                                : c.words('В избранное', 'Add to favorites'),
+                          ),
+                          ChatFlag.archived => (
+                            on
+                                ? Icons.unarchive_outlined
+                                : Icons.archive_outlined,
+                            on
+                                ? c.words('Вернуть из архива', 'Unarchive')
+                                : c.words('В архив', 'Archive'),
+                          ),
+                        };
+                        return ListTile(
+                          leading: Icon(icon),
+                          title: Text(label),
+                          onTap: () => Navigator.pop(c, f),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || choice == null || _savingFolder) return;
+    _savingFolder = true;
+    try {
+      await _folders.toggle(choice, id);
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (mounted) {
+        _showNotice(context.words('Не удалось сохранить', 'Could not save'));
+      }
+    } finally {
+      _savingFolder = false;
+    }
   }
 
   // Создание нового чата.
@@ -271,7 +371,18 @@ class _ChatsScreenState extends State<ChatsScreen> {
       ),
     );
 
-    if (mounted) _refresh(null);
+    if (!mounted) return;
+    _refresh(null);
+    final draft = await ChatDrafts(_currentUserId, conversation.id).read();
+    if (mounted) {
+      setState(() {
+        if (draft == null) {
+          _draftIds.remove(conversation.id);
+        } else {
+          _draftIds.add(conversation.id);
+        }
+      });
+    }
   }
 
   // Открытие чужого профиля.
@@ -307,11 +418,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
   }
 
   void _showNotice(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
+    bingoNotice(context, message);
   }
 
   // Основной экран.
@@ -359,6 +466,61 @@ class _ChatsScreenState extends State<ChatsScreen> {
                               ),
                             ),
 
+                            IconButton(
+                              tooltip: context.words(
+                                'Управление чатами',
+                                'Manage chats',
+                              ),
+                              onPressed: () => showModalBottomSheet<void>(
+                                context: context,
+                                showDragHandle: true,
+                                useSafeArea: true,
+                                builder: (c) => SafeArea(
+                                  child: SingleChildScrollView(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 20,
+                                            vertical: 8,
+                                          ),
+                                          child: Text(
+                                            c.words(
+                                              'Удерживай чат, чтобы закрепить его или добавить в папку. Настройки сохраняются на этом устройстве.',
+                                              'Hold a chat to pin it or move it to a folder. These settings are saved on this device.',
+                                            ),
+                                          ),
+                                        ),
+                                        for (final f in ChatFolder.values)
+                                          ListTile(
+                                            leading: Icon(
+                                              [
+                                                Icons.inbox_outlined,
+                                                Icons.mark_chat_unread_outlined,
+                                                Icons.star_border,
+                                                Icons.archive_outlined,
+                                              ][f.index],
+                                            ),
+                                            title: Text(folderName(f)),
+                                            trailing: Text(
+                                              _folders
+                                                  .select(_conversations, f, '')
+                                                  .length
+                                                  .toString(),
+                                            ),
+                                            onTap: () {
+                                              Navigator.pop(c);
+                                              setState(() => _folder = f);
+                                            },
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              icon: const Icon(Icons.folder_outlined),
+                            ),
                             IconButton.filled(
                               tooltip: _t('chatsNewChat'),
                               onPressed: _currentUserId == 0
@@ -376,30 +538,120 @@ class _ChatsScreenState extends State<ChatsScreen> {
                         controller: _searchController,
                         changed: () => setState(() {}),
                       ),
-                      if (!_loading && _error == null)
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                          child: Row(
-                            children: [
-                              for (final unread in [false, true])
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: BingoFilter(
-                                    label: _t(
-                                      unread ? 'bingoUnread' : 'bingoAll',
+                      if (!_loading &&
+                          _error == null &&
+                          (MediaQuery.viewInsetsOf(context).bottom == 0 ||
+                              MediaQuery.sizeOf(context).height -
+                                      MediaQuery.viewInsetsOf(context).bottom >
+                                  360))
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                          child: LayoutBuilder(
+                            builder: (c, b) {
+                              final compact =
+                                  MediaQuery.textScalerOf(c).scale(13) > 14 ||
+                                  b.maxWidth < 320;
+                              final unread = _folders
+                                  .select(_conversations, ChatFolder.unread, '')
+                                  .length;
+                              return Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  for (final f in ChatFolder.values)
+                                    SizedBox(
+                                      height: compact ? 46 : 40,
+                                      width:
+                                          (b.maxWidth - (compact ? 6 : 18)) /
+                                          (compact ? 2 : 4),
+                                      child: Tooltip(
+                                        message: folderName(f),
+                                        child: Material(
+                                          color: _folder == f
+                                              ? Theme.of(c).colorScheme.primary
+                                              : Theme.of(c)
+                                                    .colorScheme
+                                                    .surfaceContainerHigh,
+                                          clipBehavior: Clip.antiAlias,
+                                          shape: const StadiumBorder(),
+                                          child: InkWell(
+                                            onTap: () =>
+                                                setState(() => _folder = f),
+                                            child: Semantics(
+                                              selected: _folder == f,
+                                              button: true,
+                                              label: folderName(f),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 6,
+                                                    ),
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Text(
+                                                        f == ChatFolder.unread
+                                                            ? context.words(
+                                                                'Новые',
+                                                                'Unread',
+                                                              )
+                                                            : folderName(f),
+                                                        style: TextStyle(
+                                                          fontSize: 13,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: _folder == f
+                                                              ? Theme.of(c)
+                                                                    .colorScheme
+                                                                    .onPrimary
+                                                              : Theme.of(c)
+                                                                    .colorScheme
+                                                                    .onSurface,
+                                                        ),
+                                                      ),
+                                                      if (f ==
+                                                              ChatFolder
+                                                                  .unread &&
+                                                          unread > 0) ...[
+                                                        const SizedBox(
+                                                          width: 5,
+                                                        ),
+                                                        Badge.count(
+                                                          count: unread,
+                                                          backgroundColor:
+                                                              _folder == f
+                                                              ? Theme.of(c)
+                                                                    .colorScheme
+                                                                    .onPrimary
+                                                              : Theme.of(c)
+                                                                    .colorScheme
+                                                                    .primary,
+                                                          textColor:
+                                                              _folder == f
+                                                              ? Theme.of(c)
+                                                                    .colorScheme
+                                                                    .primary
+                                                              : Theme.of(c)
+                                                                    .colorScheme
+                                                                    .onPrimary,
+                                                        ),
+                                                      ],
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                    active: _unreadOnly == unread,
-                                    count: unread
-                                        ? _conversations
-                                              .where((c) => c.unreadCount > 0)
-                                              .length
-                                        : 0,
-                                    select: () =>
-                                        setState(() => _unreadOnly = unread),
-                                  ),
-                                ),
-                            ],
+                                ],
+                              );
+                            },
                           ),
                         ),
                     ],
@@ -428,23 +680,18 @@ class _ChatsScreenState extends State<ChatsScreen> {
                       )
                     : RefreshIndicator(
                         onRefresh: _loadConversations,
-                        child: ListView.separated(
+                        child: CustomScrollView(
+                          key: PageStorageKey(_folder),
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
                           physics: const AlwaysScrollableScrollPhysics(),
-                          padding: EdgeInsets.fromLTRB(
-                            responsive.s(12),
-                            responsive.s(8),
-                            responsive.s(12),
-                            responsive.s(18),
-                          ),
-                          itemCount: conversations.length,
-                          separatorBuilder: (_, _) => Divider(
-                            height: 1,
-                            indent: responsive.s(71),
-                            color: _divider,
-                          ),
-                          itemBuilder: (context, index) {
-                            return _buildConversationTile(conversations[index]);
-                          },
+                          slivers: [
+                            for (final pinned in [true, false])
+                              ..._section(conversations, pinned),
+                            const SliverToBoxAdapter(
+                              child: SizedBox(height: 18),
+                            ),
+                          ],
                         ),
                       ),
               ),
@@ -455,7 +702,80 @@ class _ChatsScreenState extends State<ChatsScreen> {
     );
   }
 
-  // Элемент списка чатов.
+  List<Widget> _section(List<ChatConversation> rows, bool pinned) {
+    final items = rows
+        .where((chat) => _folders.has(ChatFlag.pinned, chat.id) == pinned)
+        .toList();
+    if (items.isEmpty) return [];
+    final c = Theme.of(context).colorScheme;
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(19, 18, 19, 10),
+          child: Row(
+            children: [
+              if (pinned) ...[
+                Icon(Icons.push_pin_rounded, color: c.primary, size: 17),
+                const SizedBox(width: 5),
+              ],
+              Expanded(
+                child: Text(
+                  pinned
+                      ? context.words('Закреплённые', 'Pinned')
+                      : _folder == ChatFolder.inbox
+                      ? context.words('Диалоги', 'Conversations')
+                      : folderName(_folder),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: c.onSurface,
+                  ),
+                ),
+              ),
+              Text(
+                items.length.toString(),
+                style: TextStyle(color: c.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        sliver: SliverList.builder(
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final item = items[index];
+            return Container(
+              key: ValueKey(item.id),
+              decoration: BoxDecoration(
+                color: c.surface.withValues(alpha: .955),
+                borderRadius: BorderRadius.vertical(
+                  top: index == 0 ? const Radius.circular(24) : Radius.zero,
+                  bottom: index == items.length - 1
+                      ? const Radius.circular(24)
+                      : Radius.zero,
+                ),
+              ),
+              child: Column(
+                children: [
+                  if (index > 0)
+                    Divider(
+                      height: 1,
+                      indent: 78,
+                      endIndent: 14,
+                      color: _divider,
+                    ),
+                  _buildConversationTile(item),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    ];
+  }
+
   Widget _buildConversationTile(ChatConversation conversation) {
     final responsive = Responsive(context);
 
@@ -463,88 +783,109 @@ class _ChatsScreenState extends State<ChatsScreen> {
         ? _dialogFallbackName(conversation.id)
         : conversation.peerDisplayName;
 
-    return AnimatedTap(
-      onTap: () => _openConversation(conversation),
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: responsive.s(5),
-          vertical: responsive.s(10),
-        ),
-        child: Row(
-          children: [
-            GestureDetector(
-              onTap: () => _openPublicProfile(conversation),
-              child: UserAvatar(
-                imageUrl: conversation.peerAvatarUrl,
-                name: name,
-                size: responsive.s(54),
+    return GestureDetector(
+      onLongPress: () => _options(conversation),
+      child: AnimatedTap(
+        onTap: () => _openConversation(conversation),
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          child: Row(
+            children: [
+              GestureDetector(
+                onTap: () => _openPublicProfile(conversation),
+                child: UserAvatar(
+                  imageUrl: conversation.peerAvatarUrl,
+                  name: name,
+                  size: responsive.s(54),
+                ),
               ),
-            ),
 
-            SizedBox(width: responsive.s(12)),
+              SizedBox(width: responsive.s(12)),
 
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        if (_folders.has(ChatFlag.favorite, conversation.id))
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: Icon(
+                              Icons.star_rounded,
+                              size: 17,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        Flexible(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              color: _primaryText,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    Text(
+                      _draftIds.contains(conversation.id)
+                          ? context.words('Черновик', 'Draft')
+                          : conversation.lastMessage.isEmpty
+                          ? _t('chatsStartConversation')
+                          : conversation.lastMessage,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        color:
+                            _draftIds.contains(conversation.id) ||
+                                conversation.unreadCount > 0
+                            ? Theme.of(context).colorScheme.primary
+                            : _secondaryText,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              SizedBox(width: responsive.s(8)),
+
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      color: _primaryText,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                    _formatTime(
+                      conversation.lastMessageAt ?? conversation.createdAt,
                     ),
-                  ),
-
-                  const SizedBox(height: 5),
-
-                  Text(
-                    conversation.lastMessage.isEmpty
-                        ? _t('chatsStartConversation')
-                        : conversation.lastMessage,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: 'Montserrat',
                       color: _secondaryText,
-                      fontSize: 14,
+                      fontSize: 12,
                     ),
                   ),
+                  if (conversation.unreadCount > 0) ...[
+                    const SizedBox(height: 5),
+                    Badge.count(
+                      count: conversation.unreadCount,
+                      maxCount: 99,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      textColor: Theme.of(context).colorScheme.onPrimary,
+                    ),
+                  ],
                 ],
               ),
-            ),
-
-            SizedBox(width: responsive.s(8)),
-
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  _formatTime(
-                    conversation.lastMessageAt ?? conversation.createdAt,
-                  ),
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    color: _secondaryText,
-                    fontSize: 12,
-                  ),
-                ),
-                if (conversation.unreadCount > 0) ...[
-                  const SizedBox(height: 5),
-                  Badge.count(
-                    count: conversation.unreadCount,
-                    maxCount: 99,
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    textColor: Theme.of(context).colorScheme.onPrimary,
-                  ),
-                ],
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -594,25 +935,52 @@ class _ChatsScreenState extends State<ChatsScreen> {
   // Пустой список.
   Widget _buildEmptyState() {
     final responsive = Responsive(context);
-    if (_unreadOnly) {
+    if (_folder != ChatFolder.inbox) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.done_all_rounded, size: 40, color: _secondaryText),
+            Icon(
+              switch (_folder) {
+                ChatFolder.archive => Icons.archive_outlined,
+                ChatFolder.favorites => Icons.star_outline_rounded,
+                _ => Icons.done_all_rounded,
+              },
+              size: 44,
+              color: _secondaryText,
+            ),
             const SizedBox(height: 12),
             Text(
-              _t(
-                _searchController.text.trim().isEmpty
-                    ? 'bingoCaught'
-                    : 'chatsNoSearchResults',
-              ),
+              _searchController.text.trim().isNotEmpty
+                  ? _t('chatsNoSearchResults')
+                  : switch (_folder) {
+                      ChatFolder.archive => context.words(
+                        'В архиве пока пусто',
+                        'Archive is empty',
+                      ),
+                      ChatFolder.favorites => context.words(
+                        'Нет избранных чатов',
+                        'No favorite chats yet',
+                      ),
+                      _ => _t('bingoCaught'),
+                    },
               textAlign: TextAlign.center,
             ),
+            if (_folder != ChatFolder.unread && _searchController.text.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(
+                  context.words(
+                    'Удерживай чат, чтобы переместить его сюда',
+                    'Hold a chat to move it here',
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
             TextButton(
               onPressed: () => setState(() {
                 _searchController.clear();
-                _unreadOnly = false;
+                _folder = ChatFolder.inbox;
               }),
               child: Text(_t('bingoBackChats')),
             ),

@@ -1,3 +1,4 @@
+import '../widgets/bingo_ui.dart';
 import '../core/theme/app_colors.dart';
 
 import 'package:flutter/material.dart';
@@ -5,7 +6,6 @@ import 'package:flutter/material.dart';
 import '../core/utils/animated_tap.dart';
 import '../core/utils/responsive.dart';
 import '../l10n/app_localizations.dart';
-import '../widgets/inline_field_message.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -17,8 +17,6 @@ class CreatePostScreen extends StatefulWidget {
 class _CreatePostScreenState extends State<CreatePostScreen> {
   late final TextEditingController _controller;
   late final FocusNode _focusNode;
-
-  bool _showPhotoMessage = false;
 
   AppLocalizations get _l10n => AppLocalizations.of(context);
 
@@ -34,12 +32,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   Color get _fieldBackground =>
       _isDark ? AppColors.darkField : AppColors.lightField;
-
-  Color get _buttonBackground =>
-      _isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
-
-  Color get _buttonText =>
-      _isDark ? AppColors.darkOnPrimary : AppColors.lightSurface;
 
   @override
   void initState() {
@@ -67,9 +59,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
     if (value.isEmpty) return;
     if (value.length > 10000) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_l10n.text('postTooLong'))),
-      );
+      bingoNotice(context, _l10n.text('postTooLong'));
       return;
     }
 
@@ -203,11 +193,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       Row(
                         children: [
                           AnimatedTap(
-                            onTap: () {
-                              setState(() {
-                                _showPhotoMessage = true;
-                              });
-                            },
+                            onTap: () => unavailable(context),
                             borderRadius: BorderRadius.circular(30),
                             child: Container(
                               height: responsive.s(43),
@@ -242,11 +228,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ),
                         ],
                       ),
-
-                      if (_showPhotoMessage)
-                        InlineFieldMessage(
-                          helper: _l10n.text('createPostPagePhotoUnavailable'),
-                        ),
                     ],
                   ),
                 ),
@@ -255,24 +236,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               SizedBox(
                 width: double.infinity,
                 height: responsive.s(56),
-                child: AnimatedTap(
-                  onTap: _publish,
-                  borderRadius: BorderRadius.circular(40),
-                  child: Container(
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: _buttonBackground,
-                      borderRadius: BorderRadius.circular(40),
-                    ),
-                    child: Text(
-                      _l10n.text('createPostPagePublish'),
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: responsive.s(15),
-                        fontWeight: FontWeight.w700,
-                        color: _buttonText,
-                      ),
-                    ),
+                child: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _controller,
+                  builder: (_, v, _) => FilledButton(
+                    onPressed: v.text.trim().isEmpty ? null : _publish,
+                    child: Text(_l10n.text('createPostPagePublish')),
                   ),
                 ),
               ),

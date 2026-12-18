@@ -1,3 +1,5 @@
+import 'bingo_ui.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -82,11 +84,7 @@ class _UpdateBannerState extends State<UpdateBanner>
       var next = await widget.check();
       if (!mounted) return;
       if (manual != null && manual.mounted && next == null) {
-        ScaffoldMessenger.of(manual).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(manual).text('bingoCurrent')),
-          ),
-        );
+        bingoNotice(manual, AppLocalizations.of(manual).text('bingoCurrent'));
       }
       if (next != null && manual == null) {
         if (_dismissed == next.build) return;
@@ -120,10 +118,9 @@ class _UpdateBannerState extends State<UpdateBanner>
       );
     } catch (_) {
       if (manual != null && manual.mounted) {
-        ScaffoldMessenger.of(manual).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(manual).text('bingoCheckFailed')),
-          ),
+        bingoNotice(
+          manual,
+          AppLocalizations.of(manual).text('bingoCheckFailed'),
         );
       }
     } finally {

@@ -1,3 +1,4 @@
+import '../widgets/bingo_ui.dart';
 import '../core/theme/app_colors.dart';
 
 import 'dart:async';
@@ -258,8 +259,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
         if (!mounted) return;
 
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(_t('resetPasswordChanged'))));
+        bingoNotice(context, _t('resetPasswordChanged'));
 
         Navigator.of(context).pop();
       } on ApiException catch (error) {

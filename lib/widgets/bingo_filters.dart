@@ -77,7 +77,7 @@ class BingoFilter extends StatelessWidget {
         child: InkWell(
           onTap: select,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

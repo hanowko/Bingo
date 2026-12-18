@@ -1,3 +1,5 @@
+import 'bingo_ui.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -112,11 +114,7 @@ class ChatSendControl extends StatefulWidget {
 }
 
 class _ChatSendControlState extends State<ChatSendControl> {
-  bool _video = false, _preview = false;
-  void _stop() {
-    if (_preview) setState(() => _preview = false);
-  }
-
+  bool _video = false;
   @override
   Widget build(BuildContext context) =>
       ValueListenableBuilder<TextEditingValue>(
@@ -136,78 +134,50 @@ class _ChatSendControlState extends State<ChatSendControl> {
                 ? null
                 : (_) {
                     HapticFeedback.selectionClick();
-                    setState(() => _preview = true);
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        SnackBar(
-                          content: Text(t('chatPreview')),
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
+
+                    unavailable(context);
                   },
-            onLongPressEnd: (_) => _stop(),
-            onLongPressCancel: _stop,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                if (_preview)
-                  SizedBox.square(
-                    dimension: 48,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 3,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                AnimatedScale(
-                  scale: _preview ? 0.81 : 1,
-                  duration: const Duration(milliseconds: 160),
-                  child: Container(
-                    margin: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    child: IconButton(
-                      tooltip: send ? label : null,
-                      onPressed: widget.busy
-                          ? null
-                          : send
-                          ? widget.onSend
-                          : () {
-                              setState(() => _video = !_video);
-                              HapticFeedback.selectionClick();
-                            },
-                      color: Theme.of(context).colorScheme.onPrimary,
-                      icon: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 190),
-                        transitionBuilder: (child, animation) =>
-                            ScaleTransition(scale: animation, child: child),
-                        child: widget.busy
-                            ? SizedBox.square(
-                                dimension: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onPrimary,
-                                ),
-                              )
-                            : Icon(
-                                send
-                                    ? Icons.send_rounded
-                                    : _video
-                                    ? Icons.videocam_rounded
-                                    : Icons.mic_rounded,
-                                key: ValueKey(label),
-                                semanticLabel: label,
-                                size: 23,
-                              ),
-                      ),
-                    ),
-                  ),
+            child: Container(
+              margin: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              child: IconButton(
+                tooltip: send ? label : null,
+                onPressed: widget.busy
+                    ? null
+                    : send
+                    ? widget.onSend
+                    : () {
+                        setState(() => _video = !_video);
+                        HapticFeedback.selectionClick();
+                      },
+                color: Theme.of(context).colorScheme.onPrimary,
+                icon: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 190),
+                  transitionBuilder: (child, animation) =>
+                      ScaleTransition(scale: animation, child: child),
+                  child: widget.busy
+                      ? SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          ),
+                        )
+                      : Icon(
+                          send
+                              ? Icons.send_rounded
+                              : _video
+                              ? Icons.videocam_rounded
+                              : Icons.mic_rounded,
+                          key: ValueKey(label),
+                          semanticLabel: label,
+                          size: 23,
+                        ),
                 ),
-              ],
+              ),
             ),
           );
         },

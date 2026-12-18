@@ -1,3 +1,5 @@
+import '../widgets/post_card.dart';
+import '../widgets/bingo_ui.dart';
 import 'settings_screen.dart';
 
 import 'package:flutter/services.dart';
@@ -270,9 +272,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Color get _background =>
       _isDark ? AppColors.darkBackground : AppColors.lightBackground;
 
-  Color get _surface =>
-      _isDark ? AppColors.darkSurface : AppColors.lightSurface;
-
   Color get _secondarySurface =>
       _isDark ? AppColors.darkField : AppColors.lightField;
 
@@ -446,7 +445,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               icon: const Icon(Icons.settings_outlined),
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                MaterialPageRoute(builder: (_) => const SettingsHub()),
               ),
             ),
           IconButton(
@@ -476,73 +475,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           SliverList.builder(
             itemCount: _texts.length,
             itemBuilder: (_, i) {
-              final post = _texts[i];
-              final date = DateTime.parse(post['created']).toLocal();
-              return Container(
-                margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: _surface,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.calendar_today_outlined,
-                          size: 14,
-                          color: _secondaryText,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            '${MaterialLocalizations.of(context).formatShortDate(date)} · ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(date), alwaysUse24HourFormat: true)}',
-                            style: TextStyle(
-                              color: _secondaryText,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    SelectableText(
-                      post['body'],
-                      style: TextStyle(
-                        color: _primaryText,
-                        fontSize: 15,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 16,
-                      children: [
-                        for (final item in [
-                          (Icons.favorite_border_rounded, post['likes']),
-                          (Icons.chat_bubble_outline_rounded, post['comments']),
-                        ])
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(item.$1, color: _secondaryText, size: 18),
-                              const SizedBox(width: 5),
-                              Text(
-                                item.$2.toString(),
-                                style: TextStyle(
-                                  color: _secondaryText,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
+              final post = BingoPost.fromRow(context, _texts[i]);
+              return PostCard(post, key: ValueKey(post.id), inProfile: true);
             },
           )
         else if (_visiblePosts.isEmpty)
@@ -931,38 +865,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildStatistic(String value, String label) {
     final r = Responsive(context);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              color: _primaryText,
-              fontSize: r.s(17),
-              fontWeight: FontWeight.w800,
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: label == _t('bingoPostCount') ? null : () => unavailable(context),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                color: _primaryText,
+                fontSize: r.s(17),
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              color: _secondaryText,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                color: _secondaryText,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1360,20 +1298,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ============================================================
 
   void _showNotice(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            message,
-            style: const TextStyle(fontFamily: 'Montserrat'),
-          ),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: _isDark
-              ? AppColors.darkBorder
-              : AppColors.lightPrimary,
-        ),
-      );
+    bingoNotice(context, message);
   }
 }
 

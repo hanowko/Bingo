@@ -1,3 +1,5 @@
+import 'community_screen.dart';
+import '../widgets/bingo_ui.dart';
 import '../widgets/bingo_filters.dart';
 import '../core/theme/app_colors.dart';
 import '../services/chat_api_service.dart';
@@ -61,8 +63,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   bool _loading = true, _loadFailed = false;
   void _failed() {
     if (mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_t('profileNetworkError'))));
+      bingoNotice(context, _t('profileNetworkError'));
     }
   }
 
@@ -313,19 +314,18 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
       _CategoryData(id: 'groups', label: _t('communitiesCategoryGroups')),
     ];
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Row(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        alignment: WrapAlignment.center,
         children: [
           for (final category in categories)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: BingoFilter(
-                label: category.label,
-                active: _selectedCategory == category.id,
-                select: () => setState(() => _selectedCategory = category.id),
-              ),
+            BingoFilter(
+              label: category.label,
+              active: _selectedCategory == category.id,
+              select: () => setState(() => _selectedCategory = category.id),
             ),
         ],
       ),
@@ -514,19 +514,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
             borderRadius: BorderRadius.circular(14),
             child: Row(
               children: [
-                Container(
-                  width: responsive.s(49),
-                  height: responsive.s(49),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: Icon(
-                    community.icon,
-                    color: Theme.of(context).colorScheme.onPrimaryContainer,
-                    size: responsive.s(25),
-                  ),
-                ),
+                CommunityMark(name: _communityName(community), size: 50),
                 SizedBox(width: responsive.s(11)),
                 Expanded(
                   child: Column(
@@ -727,36 +715,36 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   }
 
   Future<void> _showCommunityDetails(_Community community) async {
-    final result = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: AppColors.clear,
-      barrierColor: AppColors.scrim,
-      builder: (_) {
-        return _CommunityDetailsSheet(
-          community: community,
-          name: _communityName(community),
-          description: _communityDescription(community),
-          typeLabel: _typeLabel(community.kind),
-          membersLabel:
-              '${_formatMembers(community.members)} '
-              '${_t('communitiesMembers')}',
-          joined: community.isJoined,
-          isDark: _isDark,
-          joinLabel: _t('communitiesJoin'),
-          leaveLabel: _t('communitiesLeave'),
-          closeLabel: _t('communitiesClose'),
-          onAction: (joined) {
-            Navigator.of(context).pop(joined);
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CommunityScreen(
+          data: CommunitySummary(
+            isChannel: community.kind == _CommunityKind.channel,
+            name: _communityName(community),
+            description: _communityDescription(community),
+            type: _typeLabel(community.kind),
+            count: community.members,
+            joined: community.isJoined,
+            verified: community.isVerified,
+            icon: community.icon,
+          ),
+          onMembership: (value) async {
+            if (!_pending.add(community.id)) throw StateError('Busy');
+            try {
+              await ChatApiService.request(
+                'PUT',
+                '/api/communities/${community.id}/membership',
+                body: {'enabled': value},
+              );
+              if (mounted) await _reload();
+            } finally {
+              _pending.remove(community.id);
+            }
           },
-        );
-      },
+        ),
+      ),
     );
-
-    if (!mounted || result == null) return;
-
-    _setMembership(community, result);
   }
 
   // ============================================================
@@ -1089,157 +1077,6 @@ class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
 // ============================================================
 // COMMUNITY DETAILS SHEET
 // ============================================================
-
-class _CommunityDetailsSheet extends StatelessWidget {
-  final _Community community;
-  final String name;
-  final String description;
-  final String typeLabel;
-  final String membersLabel;
-  final bool joined;
-  final bool isDark;
-  final String joinLabel;
-  final String leaveLabel;
-  final String closeLabel;
-  final ValueChanged<bool> onAction;
-
-  const _CommunityDetailsSheet({
-    required this.community,
-    required this.name,
-    required this.description,
-    required this.typeLabel,
-    required this.membersLabel,
-    required this.joined,
-    required this.isDark,
-    required this.joinLabel,
-    required this.leaveLabel,
-    required this.closeLabel,
-    required this.onAction,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final background = isDark ? AppColors.darkSurface : AppColors.lightSurface;
-
-    final fieldBackground = isDark ? AppColors.darkField : AppColors.lightField;
-
-    final primary = isDark ? AppColors.darkText : AppColors.lightText;
-
-    final secondary = isDark
-        ? AppColors.darkSecondaryText
-        : AppColors.lightSecondaryText;
-
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-      ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 35,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: secondary.withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  const SizedBox(height: 23),
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(21),
-                    ),
-                    child: Icon(
-                      community.icon,
-                      color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      size: 35,
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  Text(
-                    name,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      color: primary,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '$typeLabel · $membersLabel',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      color: secondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    description.isEmpty
-                        ? AppLocalizations.of(context)
-                              .text('communitiesNoDescription')
-                        : description,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      color: secondary,
-                      height: 1.5,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 47,
-                    child: FilledButton(
-                      onPressed: () => onAction(!joined),
-                      style: joined
-                          ? FilledButton.styleFrom(
-                              backgroundColor: fieldBackground,
-                              foregroundColor: primary,
-                            )
-                          : null,
-                      child: Text(joined ? leaveLabel : joinLabel),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(
-                      closeLabel,
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        color: secondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 // ============================================================
 // MODELS

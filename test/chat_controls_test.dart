@@ -45,8 +45,12 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump(const Duration(milliseconds: 210));
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(Dialog), findsOneWidget);
     await finger.up();
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pumpAndSettle();
     expect(sent, 0);
     draft.text = 'hello';

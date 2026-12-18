@@ -202,14 +202,6 @@ class _AuthScreenState extends State<AuthScreen> {
       setState(() {
         _passwordError = null;
       });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _isEnglish ? 'Login successful!' : 'Вход выполнен успешно!',
-          ),
-        ),
-      );
     } on ApiException catch (error) {
       if (!mounted) return;
 
