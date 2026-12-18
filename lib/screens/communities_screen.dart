@@ -1,3 +1,4 @@
+import '../widgets/bingo_filters.dart';
 import '../core/theme/app_colors.dart';
 import '../services/chat_api_service.dart';
 
@@ -274,10 +275,14 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
           width: responsive.s(42),
           height: responsive.s(42),
           decoration: BoxDecoration(
-            color: _secondarySurface,
+            color: Theme.of(context).colorScheme.primary,
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, size: responsive.s(22), color: _primaryText),
+          child: Icon(
+            icon,
+            size: 22,
+            color: Theme.of(context).colorScheme.onPrimary,
+          ),
         ),
       ),
     );
@@ -287,65 +292,11 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   // SEARCH
   // ============================================================
 
-  Widget _buildSearch() {
-    final responsive = Responsive(context);
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        responsive.s(16),
-        responsive.s(2),
-        responsive.s(16),
-        responsive.s(11),
-      ),
-      child: Container(
-        height: responsive.s(43),
-        decoration: BoxDecoration(
-          color: _secondarySurface,
-          borderRadius: BorderRadius.circular(15),
-        ),
-        child: TextField(
-          controller: _searchController,
-          onChanged: (_) {
-            setState(() {});
-          },
-          style: TextStyle(
-            fontFamily: 'Montserrat',
-            color: _primaryText,
-            fontSize: responsive.s(12),
-          ),
-          decoration: InputDecoration(
-            hintText: _t('communitiesSearchHint'),
-            hintStyle: TextStyle(
-              fontFamily: 'Montserrat',
-              color: _secondaryText,
-              fontSize: responsive.s(12),
-            ),
-            prefixIcon: Icon(
-              Icons.search_rounded,
-              color: _secondaryText,
-              size: responsive.s(21),
-            ),
-            suffixIcon: _searchController.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: _t('communitiesClearSearch'),
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() {});
-                    },
-                    icon: Icon(
-                      Icons.close_rounded,
-                      color: _secondaryText,
-                      size: responsive.s(18),
-                    ),
-                  ),
-            contentPadding: EdgeInsets.symmetric(vertical: responsive.s(11)),
-            border: InputBorder.none,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _buildSearch() => BingoSearch(
+    hint: _t('communitiesSearchHint'),
+    controller: _searchController,
+    changed: () => setState(() {}),
+  );
 
   // ============================================================
   // CATEGORIES
@@ -362,53 +313,21 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
       _CategoryData(id: 'groups', label: _t('communitiesCategoryGroups')),
     ];
 
-    return SizedBox(
-      height: 43,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        itemCount: categories.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final category = categories[index];
-
-          return _buildCategoryChip(
-            category,
-            selected: _selectedCategory == category.id,
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildCategoryChip(_CategoryData category, {required bool selected}) {
-    return AnimatedTap(
-      onTap: () {
-        setState(() {
-          _selectedCategory = category.id;
-        });
-      },
-      borderRadius: BorderRadius.circular(30),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected
-              ? Theme.of(context).colorScheme.primary
-              : _secondarySurface,
-          borderRadius: BorderRadius.circular(30),
-        ),
-        child: Text(
-          category.label,
-          style: TextStyle(
-            fontFamily: 'Montserrat',
-            color: selected
-                ? Theme.of(context).colorScheme.onPrimary
-                : _secondaryText,
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Row(
+        children: [
+          for (final category in categories)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: BingoFilter(
+                label: category.label,
+                active: _selectedCategory == category.id,
+                select: () => setState(() => _selectedCategory = category.id),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -493,8 +412,8 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                 trailing,
                 style: TextStyle(
                   fontFamily: 'Montserrat',
-                  color: _secondaryText,
-                  fontSize: responsive.s(11),
+                  color: Theme.of(context).colorScheme.primary,
+                  fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -510,7 +429,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
 
   Widget _buildMyCommunities(List<_Community> joined) {
     return SizedBox(
-      height: 116,
+      height: 70 + MediaQuery.textScalerOf(context).scale(20),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -623,7 +542,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                               style: TextStyle(
                                 fontFamily: 'Montserrat',
                                 color: _primaryText,
-                                fontSize: responsive.s(12.5),
+                                fontSize: 15,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -648,7 +567,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                         style: TextStyle(
                           fontFamily: 'Montserrat',
                           color: _secondaryText,
-                          fontSize: responsive.s(11),
+                          fontSize: 12,
                         ),
                       ),
                     ],
@@ -662,19 +581,21 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               ],
             ),
           ),
-          SizedBox(height: responsive.s(11)),
-          Text(
-            _communityDescription(community),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              color: _secondaryText,
-              fontSize: responsive.s(12),
-              height: 1.45,
+          if (_communityDescription(community).trim().isNotEmpty) ...[
+            const SizedBox(height: 11),
+            Text(
+              _communityDescription(community),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                color: _secondaryText,
+                fontSize: 14,
+                height: 1.45,
+              ),
             ),
-          ),
-          SizedBox(height: responsive.s(12)),
+          ],
+          const SizedBox(height: 12),
           SizedBox(width: double.infinity, child: _membershipButton(community)),
         ],
       ),
@@ -682,32 +603,18 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   }
 
   Widget _membershipButton(_Community community) {
-    final responsive = Responsive(context);
     final joined = community.isJoined;
-
-    return AnimatedTap(
-      onTap: () => _toggleMembership(community),
-      borderRadius: BorderRadius.circular(30),
-      child: Container(
-        height: responsive.s(38),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: joined
-              ? _secondarySurface
-              : (_isDark ? AppColors.lightField : AppColors.darkBorder),
-          borderRadius: BorderRadius.circular(30),
-        ),
-        child: Text(
-          joined ? _t('communitiesLeave') : _t('communitiesJoin'),
-          style: TextStyle(
-            fontFamily: 'Montserrat',
-            color: joined
-                ? _primaryText
-                : (_isDark ? AppColors.shadow : AppColors.lightSurface),
-            fontSize: responsive.s(11),
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton(
+        style: joined
+            ? FilledButton.styleFrom(
+                backgroundColor: _secondarySurface,
+                foregroundColor: _primaryText,
+              )
+            : null,
+        onPressed: () => _toggleMembership(community),
+        child: Text(joined ? _t('communitiesLeave') : _t('communitiesJoin')),
       ),
     );
   }
@@ -1061,26 +968,7 @@ class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
                 height: responsive.s(48),
                 child: FilledButton(
                   onPressed: _create,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: widget.isDark
-                        ? AppColors.lightField
-                        : AppColors.darkBorder,
-                    foregroundColor: widget.isDark
-                        ? AppColors.shadow
-                        : AppColors.lightSurface,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                  ),
-                  child: Text(
-                    _t('communitiesCreateButton'),
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontSize: responsive.s(12),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  child: Text(_t('communitiesCreateButton')),
                 ),
               ),
             ],
@@ -1322,30 +1210,13 @@ class _CommunityDetailsSheet extends StatelessWidget {
                     height: 47,
                     child: FilledButton(
                       onPressed: () => onAction(!joined),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: joined
-                            ? fieldBackground
-                            : (isDark
-                                  ? AppColors.lightField
-                                  : AppColors.darkBorder),
-                        foregroundColor: joined
-                            ? primary
-                            : (isDark
-                                  ? AppColors.shadow
-                                  : AppColors.lightSurface),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                      ),
-                      child: Text(
-                        joined ? leaveLabel : joinLabel,
-                        style: const TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      style: joined
+                          ? FilledButton.styleFrom(
+                              backgroundColor: fieldBackground,
+                              foregroundColor: primary,
+                            )
+                          : null,
+                      child: Text(joined ? leaveLabel : joinLabel),
                     ),
                   ),
                   const SizedBox(height: 6),

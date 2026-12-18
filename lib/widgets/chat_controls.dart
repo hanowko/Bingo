@@ -162,7 +162,8 @@ class _ChatSendControlState extends State<ChatSendControl> {
                 AnimatedScale(
                   scale: _preview ? 0.81 : 1,
                   duration: const Duration(milliseconds: 160),
-                  child: DecoratedBox(
+                  child: Container(
+                    margin: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: Theme.of(context).colorScheme.primary,

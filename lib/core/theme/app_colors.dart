@@ -22,7 +22,7 @@ class AppColors {
   static const Color darkSurface = Color(0xFF181818);
 
   static const Color darkText = Color(0xFFF7F7F7);
-  static const Color darkSecondaryText = Color(0xFFACACAC);
+  static const Color darkSecondaryText = Color(0xFFBDBDBD);
   static const Color darkBorder = Color(0xFF2C2C2C);
 
   // Состояния

@@ -44,6 +44,10 @@ class BingoNavigation extends StatelessWidget {
                   selected: active,
                   button: true,
                   child: InkWell(
+                    splashFactory: NoSplash.splashFactory,
+                    overlayColor: const WidgetStatePropertyAll(
+                      Colors.transparent,
+                    ),
                     onTap: () => onSelect(i),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(2, 7, 2, 7),
@@ -57,13 +61,13 @@ class BingoNavigation extends StatelessWidget {
                             height: 31,
                             decoration: BoxDecoration(
                               color: active
-                                  ? colors.primaryContainer
+                                  ? colors.primary.withValues(alpha: .115)
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Icon(
                               active ? item.$3 : item.$2,
-                              color: active ? colors.onPrimaryContainer : ink,
+                              color: ink,
                               size: 23,
                             ),
                           ),
@@ -78,7 +82,7 @@ class BingoNavigation extends StatelessWidget {
                                 fontWeight: active
                                     ? FontWeight.w700
                                     : FontWeight.w500,
-                                color: active ? colors.onSurface : ink,
+                                color: ink,
                               ),
                             ),
                           ),

@@ -1,4 +1,5 @@
 {
+  "bingoPostCount": "Posts",
   "bingoSettings": "Settings",
   "bingoLanguage": "Language",
   "bingoTheme": "Theme",
@@ -13,7 +14,7 @@
   "bingoReset": "Reset appearance",
   "bingoCheck": "Check for updates",
   "bingoAbout": "About",
-  "bingoNews": "Version 1.1 adds themes, message colours, pattern intensity and an unread filter for chats.",
+  "bingoNews": "Version 1.1.1 refreshes profiles, search and filters and fixes tab highlights and the message field border.",
   "bingoLicenses": "Licences",
   "bingoExampleIn": "Like the new theme?",
   "bingoExampleOut": "Just my style!",

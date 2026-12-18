@@ -528,13 +528,12 @@ class _ConversationState extends State<ChatConversationScreen>
   );
   Widget _header() => Padding(
     padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
-    child: Row(
-      children: [
-        _pill(const BackButton()),
-        const SizedBox(width: 6),
-        Expanded(
-          child: _pill(
-            AnimatedTap(
+    child: _pill(
+      Row(
+        children: [
+          const BackButton(),
+          Expanded(
+            child: AnimatedTap(
               onTap: _profile,
               borderRadius: BorderRadius.circular(32),
               child: Padding(
@@ -544,7 +543,7 @@ class _ConversationState extends State<ChatConversationScreen>
                     UserAvatar(
                       name: title,
                       imageUrl: chat.peerAvatarUrl,
-                      size: 42,
+                      size: 38,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -581,9 +580,7 @@ class _ConversationState extends State<ChatConversationScreen>
               ),
             ),
           ),
-        ),
-        const SizedBox(width: 6),
-        _pill(
+
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -629,8 +626,8 @@ class _ConversationState extends State<ChatConversationScreen>
               ),
             ],
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
   Widget _bubble(int i) {
@@ -671,7 +668,7 @@ class _ConversationState extends State<ChatConversationScreen>
         if (date)
           Center(
             child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 12),
+              margin: const EdgeInsets.symmetric(vertical: 8),
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
               decoration: BoxDecoration(
                 color: colors.surface.withValues(alpha: .9),
@@ -698,7 +695,7 @@ class _ConversationState extends State<ChatConversationScreen>
             child: GestureDetector(
               onLongPress: () => _actions(m),
               child: Container(
-                margin: EdgeInsets.only(bottom: end ? 7 : 2),
+                margin: EdgeInsets.only(bottom: end ? 8 : 4),
                 padding: const EdgeInsets.fromLTRB(13, 9, 11, 6),
                 constraints: BoxConstraints(
                   maxWidth: min(500, Responsive(context).width * .81),
@@ -749,7 +746,8 @@ class _ConversationState extends State<ChatConversationScreen>
                     Wrap(
                       alignment: WrapAlignment.end,
                       crossAxisAlignment: WrapCrossAlignment.end,
-                      spacing: 9,
+                      spacing: 13,
+                      runSpacing: 4,
                       children: [
                         Text(
                           m.body,
@@ -764,12 +762,14 @@ class _ConversationState extends State<ChatConversationScreen>
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              TimeOfDay.fromDateTime(m.createdAt)
-                                  .format(context),
-                              style: TextStyle(fontSize: 10.5, color: meta),
+                              MaterialLocalizations.of(context).formatTimeOfDay(
+                                TimeOfDay.fromDateTime(m.createdAt),
+                                alwaysUse24HourFormat: true,
+                              ),
+                              style: TextStyle(fontSize: 11, color: meta),
                             ),
                             if (out) ...[
-                              const SizedBox(width: 3),
+                              const SizedBox(width: 5),
                               Icon(
                                 m.id <= _seen
                                     ? Icons.done_all_rounded
@@ -851,6 +851,10 @@ class _ConversationState extends State<ChatConversationScreen>
                             vertical: 13,
                           ),
                           filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
                         ),
                   ),
                 ),

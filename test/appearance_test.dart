@@ -1,4 +1,6 @@
 import 'package:bingo/core/theme/appearance.dart';
+import 'package:bingo/widgets/bingo_navigation.dart';
+import 'package:bingo/widgets/bingo_filters.dart';
 import 'package:bingo/core/theme/app_theme.dart';
 import 'package:bingo/l10n/app_localizations.dart';
 import 'package:bingo/screens/settings_screen.dart';
@@ -106,4 +108,66 @@ void main() {
       expect(find.text('Check for updates'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'profile to chats uses a rounded indicator without rectangular ink',
+    (tester) async {
+      var index = 3;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          localizationsDelegates: [_Strings(strings)],
+          home: StatefulBuilder(
+            builder: (_, update) => Scaffold(
+              bottomNavigationBar: BingoNavigation(
+                selected: index,
+                onSelect: (v) => update(() => index = v),
+              ),
+            ),
+          ),
+        ),
+      );
+      final target = find.byIcon(Icons.chat_bubble_outline_rounded);
+      final ink = tester.widget<InkWell>(
+        find.ancestor(of: target, matching: find.byType(InkWell)).first,
+      );
+      expect(
+        ink.overlayColor!.resolve({WidgetState.pressed}),
+        Colors.transparent,
+      );
+      final touch = await tester.startGesture(tester.getCenter(target));
+      await tester.pump(const Duration(milliseconds: 90));
+      await touch.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 85));
+      expect(index, 2);
+      expect(find.byIcon(Icons.chat_bubble_rounded), findsOneWidget);
+      await tester.pumpAndSettle();
+    },
+  );
+  testWidgets('filters omit zero and search clears its query', (tester) async {
+    final search = TextEditingController(text: 'test');
+    addTearDown(search.dispose);
+    var cleared = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              BingoSearch(
+                hint: 'Search',
+                controller: search,
+                changed: () => cleared = true,
+              ),
+              BingoFilter(label: 'Unread', active: false, select: () {}),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(Badge), findsNothing);
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    expect(search.text, isEmpty);
+    expect(cleared, isTrue);
+  });
 }

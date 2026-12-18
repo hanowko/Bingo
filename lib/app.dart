@@ -67,6 +67,7 @@ class _BingoAppState extends State<BingoApp> {
             throw const ApiException('INVALID_SERVER_RESPONSE');
           }
 
+          SessionStore.avatar.value = user['avatarUrl'] ?? user['avatar_url'];
           await SessionStore.saveNickname(nickname);
         } on ApiException catch (error) {
           if (error.code == 'SESSION_REVOKED' ||

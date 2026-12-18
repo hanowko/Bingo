@@ -1,3 +1,4 @@
+import '../services/session_store.dart';
 import '../core/theme/app_colors.dart';
 import '../services/chat_api_service.dart';
 import '../widgets/user_avatar.dart';
@@ -70,7 +71,10 @@ class _FeedScreenState extends State<FeedScreen> {
         final date = DateTime.parse(p['created']).toLocal();
         final dateText = MaterialLocalizations.of(context)
             .formatShortDate(date);
-        final time = TimeOfDay.fromDateTime(date).format(context);
+        final time = MaterialLocalizations.of(context).formatTimeOfDay(
+          TimeOfDay.fromDateTime(date),
+          alwaysUse24HourFormat: true,
+        );
         return _FeedPost(
             id: p['id'],
             userId: p['author'],
@@ -411,10 +415,7 @@ class _FeedScreenState extends State<FeedScreen> {
         children: [
           _buildStory(
             name: _t('feedStoryMine'),
-            initials: _initialOf(widget.nickname),
-            color: _isDark
-                ? AppColors.darkRaised
-                : AppColors.lightSecondaryText,
+
             isMine: true,
             onTap: () {
               _showNotice(_t('feedStoryCreateUnavailable'));
@@ -427,8 +428,7 @@ class _FeedScreenState extends State<FeedScreen> {
 
   Widget _buildStory({
     required String name,
-    required String initials,
-    required Color color,
+
     required VoidCallback onTap,
     bool isMine = false,
   }) {
@@ -460,20 +460,12 @@ class _FeedScreenState extends State<FeedScreen> {
                         width: 1.5,
                       ),
                     ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: color,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        initials,
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          color: AppColors.lightSurface,
-                          fontWeight: FontWeight.w700,
-                          fontSize: responsive.s(21),
-                        ),
+                    child: ValueListenableBuilder<String?>(
+                      valueListenable: SessionStore.avatar,
+                      builder: (_, url, _) => UserAvatar(
+                        name: widget.nickname,
+                        imageUrl: url,
+                        size: responsive.s(51),
                       ),
                     ),
                   ),
@@ -485,18 +477,14 @@ class _FeedScreenState extends State<FeedScreen> {
                         width: responsive.s(21),
                         height: responsive.s(21),
                         decoration: BoxDecoration(
-                          color: _isDark
-                              ? AppColors.darkText
-                              : AppColors.darkField,
+                          color: Theme.of(context).colorScheme.primary,
                           shape: BoxShape.circle,
                           border: Border.all(color: _background, width: 1.5),
                         ),
                         child: Icon(
                           Icons.add_rounded,
                           size: responsive.s(16),
-                          color: _isDark
-                              ? AppColors.shadow
-                              : AppColors.lightSurface,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       ),
                     ),
@@ -530,10 +518,10 @@ class _FeedScreenState extends State<FeedScreen> {
     final responsive = Responsive(context);
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface.withValues(alpha: .95),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _divider.withValues(alpha: .72), width: .7),
       ),
       child: Column(
@@ -1076,14 +1064,6 @@ class _FeedScreenState extends State<FeedScreen> {
               : AppColors.lightPrimary,
         ),
       );
-  }
-
-  String _initialOf(String value) {
-    final trimmed = value.trim();
-
-    if (trimmed.isEmpty) return '?';
-
-    return String.fromCharCode(trimmed.runes.first).toUpperCase();
   }
 
   String _formatCount(int value) {

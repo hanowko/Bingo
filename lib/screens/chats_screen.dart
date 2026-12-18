@@ -1,3 +1,4 @@
+import '../widgets/bingo_filters.dart';
 import '../core/theme/app_colors.dart';
 
 import 'dart:async';
@@ -45,8 +46,6 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
   Color get _background =>
       _isDark ? AppColors.darkBackground : AppColors.lightBackground;
-
-  Color get _surface => _isDark ? AppColors.darkField : AppColors.lightField;
 
   Color get _primaryText => _isDark ? AppColors.darkText : AppColors.lightText;
 
@@ -337,6 +336,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                 child: SafeArea(
                   bottom: false,
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Padding(
                         padding: EdgeInsets.fromLTRB(
@@ -353,7 +353,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                 style: TextStyle(
                                   fontFamily: 'Montserrat',
                                   color: _primaryText,
-                                  fontSize: responsive.s(25),
+                                  fontSize: 25,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -371,50 +371,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
                       ),
 
                       // Поиск.
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          responsive.s(16),
-                          0,
-                          responsive.s(16),
-                          responsive.s(13),
-                        ),
-                        child: TextField(
-                          controller: _searchController,
-                          onChanged: (_) => setState(() {}),
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            color: _primaryText,
-                            fontSize: 14,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: _t('chatsSearchHint'),
-                            prefixIcon: Icon(
-                              Icons.search_rounded,
-                              color: _secondaryText,
-                            ),
-                            suffixIcon: _searchController.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      setState(() {});
-                                    },
-                                    icon: Icon(
-                                      Icons.close_rounded,
-                                      color: _secondaryText,
-                                    ),
-                                  ),
-                            filled: true,
-                            fillColor: _surface,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(25),
-                              borderSide: BorderSide.none,
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 10,
-                            ),
-                          ),
-                        ),
+                      BingoSearch(
+                        hint: _t('chatsSearchHint'),
+                        controller: _searchController,
+                        changed: () => setState(() {}),
                       ),
                       if (!_loading && _error == null)
                         SingleChildScrollView(
@@ -425,26 +385,17 @@ class _ChatsScreenState extends State<ChatsScreen> {
                               for (final unread in [false, true])
                                 Padding(
                                   padding: const EdgeInsets.only(right: 8),
-                                  child: ChoiceChip(
-                                    selected: _unreadOnly == unread,
-                                    showCheckmark: false,
-                                    selectedColor: Theme.of(context)
-                                        .colorScheme
-                                        .primary,
-                                    labelStyle: TextStyle(
-                                      color: _unreadOnly == unread
-                                          ? Theme.of(context)
-                                                .colorScheme
-                                                .onPrimary
-                                          : _primaryText,
-                                      fontWeight: FontWeight.w600,
+                                  child: BingoFilter(
+                                    label: _t(
+                                      unread ? 'bingoUnread' : 'bingoAll',
                                     ),
-                                    label: Text(
-                                      unread
-                                          ? '${_t('bingoUnread')}  ${_conversations.where((c) => c.unreadCount > 0).length}'
-                                          : _t('bingoAll'),
-                                    ),
-                                    onSelected: (_) =>
+                                    active: _unreadOnly == unread,
+                                    count: unread
+                                        ? _conversations
+                                              .where((c) => c.unreadCount > 0)
+                                              .length
+                                        : 0,
+                                    select: () =>
                                         setState(() => _unreadOnly = unread),
                                   ),
                                 ),
@@ -488,7 +439,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                           itemCount: conversations.length,
                           separatorBuilder: (_, _) => Divider(
                             height: 1,
-                            indent: responsive.s(76),
+                            indent: responsive.s(71),
                             color: _divider,
                           ),
                           itemBuilder: (context, index) {
@@ -560,7 +511,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                     style: TextStyle(
                       fontFamily: 'Montserrat',
                       color: _secondaryText,
-                      fontSize: 13.5,
+                      fontSize: 14,
                     ),
                   ),
                 ],
@@ -579,7 +530,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                   style: TextStyle(
                     fontFamily: 'Montserrat',
                     color: _secondaryText,
-                    fontSize: 11.5,
+                    fontSize: 12,
                   ),
                 ),
                 if (conversation.unreadCount > 0) ...[

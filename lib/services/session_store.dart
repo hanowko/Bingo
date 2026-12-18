@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class SessionStore {
   SessionStore._();
+  static final avatar = ValueNotifier<String?>(null);
 
   static const String _nicknameKey = 'bingo_user_nickname';
 
@@ -53,6 +54,9 @@ class SessionStore {
     String? name;
 
     final user = response['user'];
+    avatar.value = user is Map
+        ? (user['avatarUrl'] ?? user['avatar_url'])
+        : null;
 
     if (user is Map) {
       name = (user['displayName'] ?? user['username'] ?? '').toString().trim();
@@ -92,6 +96,7 @@ class SessionStore {
 
     await preferences.remove(_nicknameKey);
 
+    avatar.value = null;
     nickname.value = null;
   }
 }
