@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
 import '../core/utils/animated_tap.dart';
-import '../core/utils/main_tab_navigation.dart';
+
 import '../core/utils/responsive.dart';
 import '../l10n/app_localizations.dart';
 import '../services/api_service.dart';
@@ -16,8 +16,6 @@ import '../widgets/user_avatar.dart';
 
 import 'chat_conversation_screen.dart';
 import 'public_profile_screen.dart';
-import 'communities_screen.dart';
-import 'profile_screen.dart';
 
 class ChatsScreen extends StatefulWidget {
   const ChatsScreen({super.key});
@@ -34,8 +32,6 @@ class _ChatsScreenState extends State<ChatsScreen> {
   io.Socket? _socket;
 
   int _currentUserId = 0;
-
-  String _currentUserName = '';
 
   bool _loading = true;
 
@@ -117,7 +113,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
         if (!mounted || stamp != _revision) return;
         final user = current['user'];
         _currentUserId = _intValue(user['id']);
-        _currentUserName = user['displayName'] ?? user['username'];
+
         _conversations = ChatConversation.mergeSnapshot(_conversations, items);
       } else {
         final items = await chats;
@@ -199,14 +195,16 @@ class _ChatsScreenState extends State<ChatsScreen> {
     }
   }
 
-  // Фильтрация списка.
+  bool _unreadOnly = false;
   List<ChatConversation> get _visibleConversations {
     final query = _searchController.text.trim().toLowerCase();
 
-    if (query.isEmpty) return _conversations;
+    if (query.isEmpty && !_unreadOnly) return _conversations;
 
     return _conversations.where((conversation) {
-      return conversation.peerDisplayName.toLowerCase().contains(query) ||
+      if (_unreadOnly && conversation.unreadCount == 0) return false;
+      return query.isEmpty ||
+          conversation.peerDisplayName.toLowerCase().contains(query) ||
           conversation.peerUsername.toLowerCase().contains(query) ||
           conversation.lastMessage.toLowerCase().contains(query);
     }).toList();
@@ -317,24 +315,6 @@ class _ChatsScreenState extends State<ChatsScreen> {
       );
   }
 
-  // Переход к своему профилю.
-  void _openProfile() {
-    unawaited(
-      MainTabNavigation.switchTo(
-        context,
-        ProfileScreen(profile: ProfileData(nickname: _currentUserName)),
-      ),
-    );
-  }
-
-  void _openCommunities() {
-    unawaited(MainTabNavigation.switchTo(context, const CommunitiesScreen()));
-  }
-
-  void _openHome() {
-    MainTabNavigation.goHome(context);
-  }
-
   // Основной экран.
   @override
   Widget build(BuildContext context) {
@@ -369,7 +349,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                _t('chatsTitle'),
+                                _t('feedTabChats'),
                                 style: TextStyle(
                                   fontFamily: 'Montserrat',
                                   color: _primaryText,
@@ -379,15 +359,12 @@ class _ChatsScreenState extends State<ChatsScreen> {
                               ),
                             ),
 
-                            IconButton(
+                            IconButton.filled(
                               tooltip: _t('chatsNewChat'),
                               onPressed: _currentUserId == 0
                                   ? null
                                   : _createConversation,
-                              icon: Icon(
-                                Icons.edit_rounded,
-                                color: _primaryText,
-                              ),
+                              icon: Icon(Icons.edit_rounded),
                             ),
                           ],
                         ),
@@ -407,7 +384,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                           style: TextStyle(
                             fontFamily: 'Montserrat',
                             color: _primaryText,
-                            fontSize: responsive.s(12),
+                            fontSize: 14,
                           ),
                           decoration: InputDecoration(
                             hintText: _t('chatsSearchHint'),
@@ -439,6 +416,41 @@ class _ChatsScreenState extends State<ChatsScreen> {
                           ),
                         ),
                       ),
+                      if (!_loading && _error == null)
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Row(
+                            children: [
+                              for (final unread in [false, true])
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: ChoiceChip(
+                                    selected: _unreadOnly == unread,
+                                    showCheckmark: false,
+                                    selectedColor: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                    labelStyle: TextStyle(
+                                      color: _unreadOnly == unread
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .onPrimary
+                                          : _primaryText,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    label: Text(
+                                      unread
+                                          ? '${_t('bingoUnread')}  ${_conversations.where((c) => c.unreadCount > 0).length}'
+                                          : _t('bingoAll'),
+                                    ),
+                                    onSelected: (_) =>
+                                        setState(() => _unreadOnly = unread),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -484,12 +496,6 @@ class _ChatsScreenState extends State<ChatsScreen> {
                           },
                         ),
                       ),
-              ),
-
-              // Нижняя навигация.
-              Container(
-                color: _background,
-                child: SafeArea(top: false, child: _buildBottomNavigation()),
               ),
             ],
           ),
@@ -538,7 +544,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                     style: TextStyle(
                       fontFamily: 'Montserrat',
                       color: _primaryText,
-                      fontSize: responsive.s(13),
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -554,7 +560,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                     style: TextStyle(
                       fontFamily: 'Montserrat',
                       color: _secondaryText,
-                      fontSize: responsive.s(10.5),
+                      fontSize: 13.5,
                     ),
                   ),
                 ],
@@ -573,7 +579,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                   style: TextStyle(
                     fontFamily: 'Montserrat',
                     color: _secondaryText,
-                    fontSize: responsive.s(9),
+                    fontSize: 11.5,
                   ),
                 ),
                 if (conversation.unreadCount > 0) ...[
@@ -637,7 +643,32 @@ class _ChatsScreenState extends State<ChatsScreen> {
   // Пустой список.
   Widget _buildEmptyState() {
     final responsive = Responsive(context);
-
+    if (_unreadOnly) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.done_all_rounded, size: 40, color: _secondaryText),
+            const SizedBox(height: 12),
+            Text(
+              _t(
+                _searchController.text.trim().isEmpty
+                    ? 'bingoCaught'
+                    : 'chatsNoSearchResults',
+              ),
+              textAlign: TextAlign.center,
+            ),
+            TextButton(
+              onPressed: () => setState(() {
+                _searchController.clear();
+                _unreadOnly = false;
+              }),
+              child: Text(_t('bingoBackChats')),
+            ),
+          ],
+        ),
+      );
+    }
     return Center(
       child: Padding(
         padding: EdgeInsets.all(responsive.s(26)),
@@ -683,100 +714,6 @@ class _ChatsScreenState extends State<ChatsScreen> {
               label: Text(_t('chatsNewChat')),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  // Нижняя навигация.
-  Widget _buildBottomNavigation() {
-    final responsive = Responsive(context);
-
-    return Container(
-      decoration: BoxDecoration(
-        color: _background.withValues(alpha: 0.97),
-        border: Border(top: BorderSide(color: _divider, width: 0.7)),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        responsive.s(8),
-        responsive.s(7),
-        responsive.s(8),
-        responsive.s(7),
-      ),
-      child: Row(
-        children: [
-          _navItem(Icons.home_rounded, _t('feedTabFeed'), false, _openHome),
-
-          _navItem(
-            Icons.groups_rounded,
-            _t('feedTabCommunities'),
-            false,
-            _openCommunities,
-          ),
-
-          _navItem(Icons.chat_bubble_rounded, _t('feedTabChats'), true, () {}),
-
-          _navItem(
-            Icons.person_outline_rounded,
-            _t('feedTabProfile'),
-            false,
-            _openProfile,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _navItem(
-    IconData icon,
-    String label,
-    bool selected,
-    VoidCallback onTap,
-  ) {
-    final responsive = Responsive(context);
-
-    return Expanded(
-      child: AnimatedTap(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: responsive.s(3)),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: responsive.s(23),
-                color: selected ? _primaryText : _secondaryText,
-              ),
-
-              SizedBox(height: responsive.s(4)),
-
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: responsive.s(11.5),
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? _primaryText : _secondaryText,
-                ),
-              ),
-
-              SizedBox(height: responsive.s(3)),
-
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: selected ? responsive.s(27) : 0,
-                height: 2,
-                decoration: BoxDecoration(
-                  color: _primaryText,
-                  borderRadius: BorderRadius.circular(5),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

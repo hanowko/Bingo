@@ -4,10 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'update_panel.dart';
+import '../l10n/app_localizations.dart';
 
 import '../services/app_update.dart';
 
 class UpdateBanner extends StatefulWidget {
+  static Future<void> checkNow(BuildContext context) async {
+    await context.findAncestorStateOfType<_UpdateBannerState>()?._check(
+      manual: context,
+    );
+  }
+
   final GlobalKey<NavigatorState>? navigatorKey;
   final Widget child;
   final Future<AppUpdate?> Function() check;
@@ -25,6 +32,7 @@ class UpdateBanner extends StatefulWidget {
 class _UpdateBannerState extends State<UpdateBanner>
     with WidgetsBindingObserver {
   Timer? _timer;
+  int? _dismissed;
   bool _checking = false;
   DateTime? _last;
   static const interval = Duration(minutes: 15);
@@ -61,9 +69,10 @@ class _UpdateBannerState extends State<UpdateBanner>
     super.dispose();
   }
 
-  Future<void> _check() async {
+  Future<void> _check({BuildContext? manual}) async {
     if (_checking ||
-        (_last != null &&
+        (manual == null &&
+            _last != null &&
             DateTime.now().difference(_last!) < const Duration(minutes: 5))) {
       return;
     }
@@ -71,7 +80,16 @@ class _UpdateBannerState extends State<UpdateBanner>
     _last = DateTime.now();
     try {
       var next = await widget.check();
-      if (next != null) {
+      if (!mounted) return;
+      if (manual != null && manual.mounted && next == null) {
+        ScaffoldMessenger.of(manual).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(manual).text('bingoCurrent')),
+          ),
+        );
+      }
+      if (next != null && manual == null) {
+        if (_dismissed == next.build) return;
         final prefs = await SharedPreferences.getInstance();
         if ((prefs.getInt(_key(next)) ?? 0) >
             DateTime.now().millisecondsSinceEpoch) {
@@ -84,7 +102,7 @@ class _UpdateBannerState extends State<UpdateBanner>
       if (!target.mounted || Navigator.maybeOf(target) == null) return;
       final update = next;
       FocusManager.instance.primaryFocus?.unfocus();
-      await showModalBottomSheet<void>(
+      final later = await showModalBottomSheet<bool>(
         context: target,
         isScrollControlled: true,
         useSafeArea: true,
@@ -93,13 +111,21 @@ class _UpdateBannerState extends State<UpdateBanner>
         constraints: const BoxConstraints(maxWidth: 520),
         builder: (_) => UpdatePanel(update: update),
       );
+      _dismissed = update.build;
+      if (later != true) return;
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(
         _key(update),
         DateTime.now().add(const Duration(days: 1)).millisecondsSinceEpoch,
       );
     } catch (_) {
-      // Keep the app usable offline.
+      if (manual != null && manual.mounted) {
+        ScaffoldMessenger.of(manual).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(manual).text('bingoCheckFailed')),
+          ),
+        );
+      }
     } finally {
       _checking = false;
     }

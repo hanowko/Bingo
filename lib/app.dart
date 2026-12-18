@@ -4,7 +4,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'core/theme/appearance.dart';
 
 import 'core/theme/app_theme.dart';
 import 'l10n/app_localizations.dart';
@@ -24,12 +25,7 @@ class BingoApp extends StatefulWidget {
 class _BingoAppState extends State<BingoApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
-  static const String _themeKey = 'bingo_theme_mode';
-  static const String _localeKey = 'bingo_locale';
-
-  ThemeMode _themeMode = ThemeMode.dark;
-  Locale _locale = const Locale('ru');
-
+  final appearance = Appearance.current;
   bool _sessionReady = false;
   String? _activeNickname;
 
@@ -43,29 +39,7 @@ class _BingoAppState extends State<BingoApp> {
   }
 
   Future<void> _restoreSession() async {
-    // Restore UI preferences independently of authentication.
-    try {
-      final preferences = await SharedPreferences.getInstance();
-
-      final savedTheme = preferences.getString(_themeKey);
-
-      final savedLocale = preferences.getString(_localeKey);
-
-      if (savedTheme == 'light') {
-        _themeMode = ThemeMode.light;
-      } else if (savedTheme == 'dark') {
-        _themeMode = ThemeMode.dark;
-      }
-
-      if (savedLocale == 'en') {
-        _locale = const Locale('en');
-      } else if (savedLocale == 'ru') {
-        _locale = const Locale('ru');
-      }
-    } catch (_) {
-      // Defaults are used when preferences cannot be read.
-    }
-
+    await appearance.restore();
     String? token;
 
     try {
@@ -128,16 +102,6 @@ class _BingoAppState extends State<BingoApp> {
     });
   }
 
-  Future<void> _savePreference(String key, String value) async {
-    try {
-      final preferences = await SharedPreferences.getInstance();
-
-      await preferences.setString(key, value);
-    } catch (_) {
-      // The UI preference still changes for this session.
-    }
-  }
-
   void _handleSessionChanged() {
     if (!_sessionReady || !mounted) return;
 
@@ -175,29 +139,15 @@ class _BingoAppState extends State<BingoApp> {
     });
   }
 
-  void _toggleTheme(bool isDark) {
-    setState(() {
-      _themeMode = isDark ? ThemeMode.dark : ThemeMode.light;
-    });
-
-    unawaited(_savePreference(_themeKey, isDark ? 'dark' : 'light'));
-  }
-
-  void _toggleLanguage(bool isEnglish) {
-    setState(() {
-      _locale = isEnglish ? const Locale('en') : const Locale('ru');
-    });
-
-    unawaited(_savePreference(_localeKey, isEnglish ? 'en' : 'ru'));
-  }
-
-  WelcomeScreen _welcomeScreen() {
-    return WelcomeScreen(
-      isDark: _themeMode == ThemeMode.dark,
-      onThemeChanged: _toggleTheme,
-      onLanguageChanged: _toggleLanguage,
-    );
-  }
+  Widget _welcomeScreen() => Builder(
+    builder: (context) => WelcomeScreen(
+      isDark: Theme.of(context).brightness == Brightness.dark,
+      onThemeChanged: (dark) =>
+          appearance.change(mode: dark ? ThemeMode.dark : ThemeMode.light),
+      onLanguageChanged: (english) =>
+          appearance.change(locale: Locale(english ? 'en' : 'ru')),
+    ),
+  );
 
   Widget _homeScreen(String nickname) => MainTabNavigation(
     home: ValueListenableBuilder<String?>(
@@ -218,33 +168,48 @@ class _BingoAppState extends State<BingoApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: _navigatorKey,
-      builder: (context, child) =>
-          UpdateBanner(navigatorKey: _navigatorKey, child: child!),
-      title: 'Bingo',
-      debugShowCheckedModeBanner: false,
+    return ListenableBuilder(
+      listenable: appearance,
+      builder: (_, _) => MaterialApp(
+        navigatorKey: _navigatorKey,
+        builder: (context, child) {
+          final data = MediaQuery.of(context);
+          return MediaQuery(
+            data: data.copyWith(
+              textScaler: appearance.scale == 1
+                  ? data.textScaler
+                  : TextScaler.linear(
+                      data.textScaler.scale(16) / 16 * appearance.scale,
+                    ),
+              disableAnimations: data.disableAnimations || !appearance.motion,
+            ),
+            child: UpdateBanner(navigatorKey: _navigatorKey, child: child!),
+          );
+        },
+        title: 'Bingo',
+        debugShowCheckedModeBanner: false,
 
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: _themeMode,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: appearance.mode,
 
-      locale: _locale,
+        locale: appearance.locale,
 
-      supportedLocales: AppLocalizations.supportedLocales,
+        supportedLocales: AppLocalizations.supportedLocales,
 
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
 
-      home: !_sessionReady
-          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-          : _activeNickname != null
-          ? _homeScreen(_activeNickname!)
-          : _welcomeScreen(),
+        home: !_sessionReady
+            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+            : _activeNickname != null
+            ? _homeScreen(_activeNickname!)
+            : _welcomeScreen(),
+      ),
     );
   }
 }

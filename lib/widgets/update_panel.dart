@@ -132,7 +132,7 @@ class _UpdatePanelState extends State<UpdatePanel> with WidgetsBindingObserver {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final ink = theme.colorScheme.onSurface;
-    final accent = dark ? AppColors.lavender : AppColors.violet;
+    final accent = theme.colorScheme.primary;
     final mb = t('updateMB');
     String amount(int n) => (n / 1048576).toStringAsFixed(1);
     final fraction = received / update.size;
@@ -152,7 +152,7 @@ class _UpdatePanelState extends State<UpdatePanel> with WidgetsBindingObserver {
       _ => 'updateSubtitle',
     };
     return Material(
-      color: dark ? const Color(0xFF222229) : theme.colorScheme.surface,
+      color: theme.colorScheme.surface,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       child: SafeArea(
         top: false,
@@ -249,8 +249,8 @@ class _UpdatePanelState extends State<UpdatePanel> with WidgetsBindingObserver {
                 _button(
                   t(label),
                   opening ? null : start,
-                  AppColors.violet,
-                  AppColors.onAccent,
+                  accent,
+                  theme.colorScheme.onPrimary,
                 ),
               const SizedBox(height: 12),
               _button(
@@ -264,9 +264,9 @@ class _UpdatePanelState extends State<UpdatePanel> with WidgetsBindingObserver {
                           unawaited(channel.invokeMethod<void>('cancel'));
                           return;
                         }
-                        Navigator.of(context).pop();
+                        Navigator.of(context).pop(true);
                       },
-                dark ? const Color(0xFF42424F) : AppColors.lightField,
+                dark ? AppColors.darkRaised : AppColors.lightField,
                 ink,
               ),
             ],

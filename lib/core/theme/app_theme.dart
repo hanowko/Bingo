@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'appearance.dart';
 
 class AppTheme {
   AppTheme._();
@@ -16,9 +17,26 @@ class AppTheme {
 
     final surface = dark ? AppColors.darkSurface : AppColors.lightSurface;
 
-    final primary = dark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final custom = Appearance.current.accent;
+    var primary = custom == 0
+        ? (dark ? AppColors.darkPrimary : AppColors.lightPrimary)
+        : Color(custom);
 
-    final onPrimary = dark ? AppColors.darkOnPrimary : AppColors.lightOnPrimary;
+    if (custom != 0) {
+      final base = surface.computeLuminance() + .05;
+      for (var step = 1; step <= 20; step++) {
+        final foreground = primary.computeLuminance() + .05;
+        if ((dark ? foreground / base : base / foreground) >= 4.5) break;
+        primary = Color.lerp(
+          Color(custom),
+          dark ? Colors.white : Colors.black,
+          step / 20,
+        )!;
+      }
+    }
+    final onPrimary = primary.computeLuminance() > .179
+        ? Colors.black
+        : Colors.white;
 
     final text = dark ? AppColors.darkText : AppColors.lightText;
 
@@ -31,7 +49,13 @@ class AppTheme {
     final brightness = dark ? Brightness.dark : Brightness.light;
 
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: secondaryText,
+      seedColor: primary,
+      dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+      primaryContainer: Color.alphaBlend(
+        primary.withValues(alpha: .13),
+        surface,
+      ),
+      onPrimaryContainer: text,
       brightness: brightness,
 
       primary: primary,
@@ -136,6 +160,18 @@ class AppTheme {
 
       progressIndicatorTheme: ProgressIndicatorThemeData(color: primary),
 
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+      ),
       dividerColor: border,
     );
   }

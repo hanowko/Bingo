@@ -60,14 +60,20 @@ class _AnimatedTapState extends State<AnimatedTap> {
       onTap: _handleTap,
       child: AnimatedScale(
         scale: _isPressed ? widget.pressedScale : 1.0,
-        duration: widget.duration,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : widget.duration,
         curve: Curves.easeOutCubic,
         child: AnimatedOpacity(
           opacity: _isPressed ? widget.pressedOpacity : 1.0,
-          duration: widget.duration,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : widget.duration,
           curve: Curves.easeOut,
           child: AnimatedContainer(
-            duration: widget.duration,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : widget.duration,
             curve: Curves.easeOutCubic,
             foregroundDecoration: BoxDecoration(
               color: AppColors.shadow.withValues(

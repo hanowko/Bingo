@@ -1,3 +1,5 @@
+import 'settings_screen.dart';
+
 import 'package:flutter/services.dart';
 
 import '../services/chat_api_service.dart';
@@ -17,9 +19,6 @@ import '../services/api_service.dart';
 import '../services/profile_api_service.dart';
 import '../services/session_store.dart';
 import '../widgets/bingo_background_pattern.dart';
-
-import 'chats_screen.dart';
-import 'communities_screen.dart';
 
 class ProfileData {
   final String nickname;
@@ -211,10 +210,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Container(
                 height: 46,
                 decoration: BoxDecoration(
-                  gradient: follow && !_following
-                      ? AppColors.accentGradient
-                      : null,
-                  color: _secondarySurface,
+                  color: follow && !_following
+                      ? Theme.of(context).colorScheme.primary
+                      : _secondarySurface,
                   borderRadius: BorderRadius.circular(15),
                 ),
                 alignment: Alignment.center,
@@ -231,7 +229,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             : Icons.chat_bubble_outline_rounded,
                         size: 17,
                         color: follow && !_following
-                            ? AppColors.onAccent
+                            ? Theme.of(context).colorScheme.onPrimary
                             : _primaryText,
                       ),
                       const SizedBox(width: 6),
@@ -243,7 +241,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         style: TextStyle(
                           color: follow && !_following
-                              ? AppColors.onAccent
+                              ? Theme.of(context).colorScheme.onPrimary
                               : _primaryText,
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
@@ -386,8 +384,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               SafeArea(bottom: false, child: _buildTopBar()),
               Expanded(child: _buildContent()),
-              if (!_public)
-                SafeArea(top: false, child: _buildBottomNavigation()),
             ],
           ),
         ],
@@ -438,6 +434,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ),
+          if (!_public)
+            IconButton(
+              tooltip: _t('bingoSettings'),
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              ),
+            ),
           IconButton(
             onPressed: !_ready
                 ? null
@@ -1313,102 +1318,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // MAIN TAB NAVIGATION
   // ============================================================
 
-  VoidCallback? _navigationCallback(int index) {
-    switch (index) {
-      case 0:
-        return () => MainTabNavigation.goHome(context);
-
-      case 1:
-        return _openCommunities;
-
-      case 2:
-        return _openChats;
-
-      default:
-        return null;
-    }
-  }
-
-  void _openCommunities() {
-    unawaited(MainTabNavigation.switchTo(context, const CommunitiesScreen()));
-  }
-
-  void _openChats() {
-    unawaited(MainTabNavigation.switchTo(context, const ChatsScreen()));
-  }
-
-  // ============================================================
-  // BOTTOM NAVIGATION
-  // ============================================================
-
-  Widget _buildBottomNavigation() {
-    final r = Responsive(context);
-
-    final items = [
-      _ProfileNavItem(Icons.home_rounded, _t('feedTabFeed')),
-      _ProfileNavItem(Icons.groups_rounded, _t('feedTabCommunities')),
-      _ProfileNavItem(Icons.chat_bubble_outline_rounded, _t('feedTabChats')),
-      _ProfileNavItem(Icons.person_rounded, _t('feedTabProfile')),
-    ];
-
-    return Container(
-      decoration: BoxDecoration(
-        color: _background.withValues(alpha: 0.97),
-        border: Border(top: BorderSide(color: _divider, width: 0.7)),
-      ),
-      padding: EdgeInsets.fromLTRB(r.s(8), r.s(7), r.s(8), r.s(7)),
-      child: Row(
-        children: List.generate(items.length, (index) {
-          final selected = index == 3;
-
-          return Expanded(
-            child: AnimatedTap(
-              onTap: _navigationCallback(index),
-              borderRadius: BorderRadius.circular(16),
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: r.s(3)),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      items[index].icon,
-                      size: r.s(23),
-                      color: selected ? _primaryText : _secondaryText,
-                    ),
-                    SizedBox(height: r.s(4)),
-                    Text(
-                      items[index].label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: r.s(11.5),
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: selected ? _primaryText : _secondaryText,
-                      ),
-                    ),
-                    SizedBox(height: r.s(3)),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      width: selected ? r.s(27) : 0,
-                      height: 2,
-                      decoration: BoxDecoration(
-                        color: _primaryText,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
-
   // ============================================================
   // NOTICE
   // ============================================================
@@ -1429,13 +1338,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
   }
-}
-
-class _ProfileNavItem {
-  final IconData icon;
-  final String label;
-
-  const _ProfileNavItem(this.icon, this.label);
 }
 
 // ============================================================

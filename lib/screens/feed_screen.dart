@@ -7,16 +7,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
 import '../core/utils/animated_tap.dart';
-import '../core/utils/main_tab_navigation.dart';
+
 import '../core/utils/responsive.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/bingo_background_pattern.dart';
 
-import 'chats_screen.dart';
-import 'communities_screen.dart';
 import 'create_post_screen.dart';
 import 'logout_screen.dart';
-import 'profile_screen.dart';
+import 'settings_screen.dart';
 
 class FeedScreen extends StatefulWidget {
   final String nickname;
@@ -32,7 +30,10 @@ class _FeedScreenState extends State<FeedScreen> {
   String _feedScope = 'home';
 
   int _revision = 0;
-  bool _loading = true, _more = false;
+  bool _loading = true,
+      _more = false,
+      _loadFailed = false,
+      _loadingOlder = false;
   int? _beforeId, _beforeLikes;
   final _pending = <int>{};
   @override
@@ -49,6 +50,8 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Future<void> _reload({bool older = false}) async {
+    if (older && (_loadingOlder || !_more)) return;
+    setState(() => _loadingOlder = older);
     final version = ++_revision;
     try {
       final data = await ChatApiService.request(
@@ -77,7 +80,7 @@ class _FeedScreenState extends State<FeedScreen> {
             text: p['body'],
             likes: p['likes'],
             commentsCount: p['comments'],
-            shares: 0,
+
             imageUrl: null,
             imageAspectRatio: 1.5,
             isFromFollowing: p['subscribed'] == 1,
@@ -87,6 +90,8 @@ class _FeedScreenState extends State<FeedScreen> {
       }).toList();
       setState(() {
         _loading = false;
+        _loadFailed = false;
+        _loadingOlder = false;
         _more = rows.length == 50;
         if (!older) _posts.clear();
         _beforeId = posts.isEmpty ? null : posts.last.id;
@@ -96,7 +101,11 @@ class _FeedScreenState extends State<FeedScreen> {
       });
     } catch (_) {
       if (mounted && version == _revision) {
-        setState(() => _loading = false);
+        setState(() {
+          _loading = false;
+          _loadingOlder = false;
+          _loadFailed = true;
+        });
         _showNotice(_t('profileNetworkError'));
       }
     }
@@ -223,10 +232,6 @@ class _FeedScreenState extends State<FeedScreen> {
                   ),
                 ),
               ),
-              Container(
-                color: _background,
-                child: SafeArea(top: false, child: _buildBottomNavigation()),
-              ),
             ],
           ),
         ],
@@ -239,51 +244,49 @@ class _FeedScreenState extends State<FeedScreen> {
   // ============================================================
 
   Widget _buildHeader() {
-    final responsive = Responsive(context);
-
+    final title = switch (_feedScope) {
+      'popular' => _t('feedScopePopular'),
+      'following' => _t('feedScopeFollowing'),
+      'saved' => _t('feedScopeSaved'),
+      _ => 'Bingo',
+    };
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        responsive.s(17),
-        responsive.s(7),
-        responsive.s(15),
-        responsive.s(8),
-      ),
+      padding: const EdgeInsets.fromLTRB(17, 8, 14, 9),
       child: Row(
         children: [
-          Text(
-            'Bingo',
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontSize: responsive.s(26),
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1,
-              color: _primaryText,
-            ),
-          ),
-          const SizedBox(width: 3),
-          AnimatedTap(
-            onTap: _showFeedOptions,
-            borderRadius: BorderRadius.circular(30),
-            child: Padding(
-              padding: const EdgeInsets.all(5),
-              child: Icon(
-                Icons.keyboard_arrow_down_rounded,
-                size: responsive.s(23),
-                color: _primaryText,
+          Expanded(
+            child: AnimatedTap(
+              onTap: _showFeedOptions,
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: _feedScope == 'home' ? 28 : 21,
+                        letterSpacing: -.8,
+                        color: _primaryText,
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.keyboard_arrow_down_rounded),
+                ],
               ),
             ),
           ),
-          const Spacer(),
-          _headerButton(
-            icon: Icons.add_rounded,
-            tooltip: _t('feedCreatePostTooltip'),
-            onTap: _showCreatePost,
-          ),
-          SizedBox(width: responsive.s(9)),
           _headerButton(
             icon: Icons.notifications_none_rounded,
             tooltip: _t('feedNotificationsTooltip'),
             onTap: _showNotifications,
+          ),
+          const SizedBox(width: 8),
+          IconButton.filled(
+            onPressed: _showCreatePost,
+            tooltip: _t('feedCreatePostTooltip'),
+            icon: const Icon(Icons.add_rounded),
           ),
         ],
       ),
@@ -331,7 +334,16 @@ class _FeedScreenState extends State<FeedScreen> {
         if (index < posts.length) return _buildPost(posts[index]);
         return Column(
           children: [
-            if (posts.isEmpty)
+            if (posts.isEmpty && _loadFailed)
+              Padding(
+                padding: const EdgeInsets.only(top: 60),
+                child: FilledButton.tonalIcon(
+                  onPressed: _reload,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(_t('chatsRetry')),
+                ),
+              )
+            else if (posts.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(
                   vertical: 50,
@@ -346,14 +358,26 @@ class _FeedScreenState extends State<FeedScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      _t('feedEmptyTitle'),
+                      _t(
+                        _feedScope == 'saved'
+                            ? 'bingoSavedTitle'
+                            : _feedScope == 'following'
+                            ? 'bingoFollowsTitle'
+                            : 'feedEmptyTitle',
+                      ),
                       style: TextStyle(
                         color: _primaryText,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     Text(
-                      _t('feedEmptyText'),
+                      _t(
+                        _feedScope == 'saved'
+                            ? 'bingoSavedHelp'
+                            : _feedScope == 'following'
+                            ? 'bingoFollowsHelp'
+                            : 'feedEmptyText',
+                      ),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: _secondaryText),
                     ),
@@ -362,7 +386,7 @@ class _FeedScreenState extends State<FeedScreen> {
               ),
             if (_more)
               TextButton(
-                onPressed: () => _reload(older: true),
+                onPressed: _loadingOlder ? null : () => _reload(older: true),
                 child: Text(_t('morePosts')),
               ),
           ],
@@ -411,7 +435,7 @@ class _FeedScreenState extends State<FeedScreen> {
     final responsive = Responsive(context);
 
     return SizedBox(
-      width: responsive.s(70),
+      width: responsive.s(105),
       child: AnimatedTap(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
@@ -488,7 +512,7 @@ class _FeedScreenState extends State<FeedScreen> {
               style: TextStyle(
                 fontFamily: 'Montserrat',
                 color: _primaryText,
-                fontSize: responsive.s(10.5),
+                fontSize: 12,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -505,189 +529,191 @@ class _FeedScreenState extends State<FeedScreen> {
   Widget _buildPost(_FeedPost post) {
     final responsive = Responsive(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            responsive.s(15),
-            responsive.s(12),
-            responsive.s(10),
-            responsive.s(6),
-          ),
-          child: Row(
-            children: [
-              AnimatedTap(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => PublicProfileScreen(
-                      userId: post.userId,
-                      fallbackName: post.author,
-                    ),
-                  ),
-                ),
-                child: UserAvatar(
-                  name: post.author,
-                  imageUrl: post.avatar,
-                  size: responsive.s(38),
-                ),
-              ),
-              SizedBox(width: responsive.s(10)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      post.author,
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        color: _primaryText,
-                        fontSize: responsive.s(13),
-                        fontWeight: FontWeight.w700,
+    return Container(
+      margin: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface.withValues(alpha: .95),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _divider.withValues(alpha: .72), width: .7),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              responsive.s(15),
+              responsive.s(12),
+              responsive.s(10),
+              responsive.s(6),
+            ),
+            child: Row(
+              children: [
+                AnimatedTap(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PublicProfileScreen(
+                        userId: post.userId,
+                        fallbackName: post.author,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        Text(
-                          post.time,
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            color: _secondaryText,
-                            fontSize: responsive.s(10.5),
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Tooltip(
-                          message: _t('feedVisibilityPublic'),
-                          child: Icon(
-                            Icons.public_rounded,
-                            color: _secondaryText,
-                            size: responsive.s(12),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              AnimatedTap(
-                onTap: () => _showPostOptions(post),
-                borderRadius: BorderRadius.circular(30),
-                child: Padding(
-                  padding: const EdgeInsets.all(7),
-                  child: Icon(
-                    Icons.more_horiz_rounded,
-                    color: _secondaryText,
-                    size: responsive.s(21),
+                  ),
+                  child: UserAvatar(
+                    name: post.author,
+                    imageUrl: post.avatar,
+                    size: 42,
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            responsive.s(16),
-            responsive.s(1),
-            responsive.s(16),
-            responsive.s(9),
-          ),
-          child: Text(
-            post.text,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              color: _primaryText,
-              fontSize: responsive.s(13),
-              height: 1.4,
-              fontWeight: FontWeight.w400,
+                SizedBox(width: responsive.s(10)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        post.author,
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          color: _primaryText,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Text(
+                            post.time,
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              color: _secondaryText,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Tooltip(
+                            message: _t('feedVisibilityPublic'),
+                            child: Icon(
+                              Icons.public_rounded,
+                              color: _secondaryText,
+                              size: responsive.s(12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                AnimatedTap(
+                  onTap: () => _showPostOptions(post),
+                  borderRadius: BorderRadius.circular(30),
+                  child: Padding(
+                    padding: const EdgeInsets.all(7),
+                    child: Icon(
+                      Icons.more_horiz_rounded,
+                      color: _secondaryText,
+                      size: responsive.s(21),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-        if (post.imageUrl != null && post.imageUrl!.isNotEmpty)
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: responsive.s(14)),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(responsive.s(13)),
-              child: AspectRatio(
-                aspectRatio: post.imageAspectRatio,
-                child: Image.network(
-                  post.imageUrl!,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      color: _secondarySurface,
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.image_not_supported_outlined,
-                        size: 35,
-                        color: _secondaryText,
-                      ),
-                    );
+            padding: EdgeInsets.fromLTRB(
+              responsive.s(16),
+              responsive.s(1),
+              responsive.s(16),
+              responsive.s(9),
+            ),
+            child: _PostText(post.text, key: ValueKey(post.id)),
+          ),
+          if (post.imageUrl != null && post.imageUrl!.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: responsive.s(14)),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(responsive.s(13)),
+                child: AspectRatio(
+                  aspectRatio: post.imageAspectRatio,
+                  child: Image.network(
+                    post.imageUrl!,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        color: _secondarySurface,
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.image_not_supported_outlined,
+                          size: 35,
+                          color: _secondaryText,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              responsive.s(15),
+              responsive.s(8),
+              responsive.s(14),
+              responsive.s(9),
+            ),
+            child: Row(
+              children: [
+                _postAction(
+                  icon: post.isLiked
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  label: _formatCount(post.likes),
+                  color: post.isLiked
+                      ? Theme.of(context).colorScheme.primary
+                      : _primaryText,
+                  onTap: () => _react(post, 'like'),
+                ),
+                SizedBox(width: responsive.s(6)),
+                _postAction(
+                  icon: Icons.mode_comment_outlined,
+                  label: post.commentsCount.toString(),
+                  onTap: () => _showComments(post),
+                ),
+                SizedBox(width: responsive.s(6)),
+                _postAction(
+                  icon: Icons.copy_rounded,
+                  label: '',
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: post.text));
+                    _showNotice(_t('copied'));
                   },
                 ),
-              ),
-            ),
-          ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            responsive.s(15),
-            responsive.s(8),
-            responsive.s(14),
-            responsive.s(9),
-          ),
-          child: Row(
-            children: [
-              _postAction(
-                icon: post.isLiked
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_border_rounded,
-                label: _formatCount(post.likes),
-                color: _primaryText,
-                onTap: () => _react(post, 'like'),
-              ),
-              SizedBox(width: responsive.s(6)),
-              _postAction(
-                icon: Icons.mode_comment_outlined,
-                label: post.commentsCount.toString(),
-                onTap: () => _showComments(post),
-              ),
-              SizedBox(width: responsive.s(6)),
-              _postAction(
-                icon: Icons.shortcut_rounded,
-                label: _formatCount(post.shares),
-                onTap: () {
-                  Clipboard.setData(ClipboardData(text: post.text));
-                  _showNotice(_t('copied'));
-                },
-              ),
-              const Spacer(),
-              AnimatedTap(
-                onTap: () => _react(post, 'save'),
-                borderRadius: BorderRadius.circular(25),
-                child: Container(
-                  width: responsive.s(37),
-                  height: responsive.s(34),
-                  decoration: BoxDecoration(
-                    color: _secondarySurface,
-                    borderRadius: BorderRadius.circular(23),
-                  ),
-                  child: Icon(
-                    post.isSaved
-                        ? Icons.bookmark_rounded
-                        : Icons.bookmark_border_rounded,
-                    color: _primaryText,
-                    size: responsive.s(18),
+                const Spacer(),
+                AnimatedTap(
+                  onTap: () => _react(post, 'save'),
+                  borderRadius: BorderRadius.circular(25),
+                  child: Container(
+                    width: responsive.s(37),
+                    height: responsive.s(34),
+                    decoration: BoxDecoration(
+                      color: _secondarySurface,
+                      borderRadius: BorderRadius.circular(23),
+                    ),
+                    child: Icon(
+                      post.isSaved
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      color: post.isSaved
+                          ? Theme.of(context).colorScheme.primary
+                          : _primaryText,
+                      size: responsive.s(18),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        Divider(height: 1, color: _divider),
-      ],
+        ],
+      ),
     );
   }
 
@@ -713,121 +739,20 @@ class _FeedScreenState extends State<FeedScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, color: color ?? _primaryText, size: responsive.s(18)),
-            SizedBox(width: responsive.s(5)),
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Montserrat',
-                color: color ?? _primaryText,
-                fontSize: responsive.s(10.5),
-                fontWeight: FontWeight.w500,
+            if (label.isNotEmpty) SizedBox(width: responsive.s(5)),
+            if (label.isNotEmpty)
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  color: color ?? _primaryText,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-            ),
           ],
         ),
       ),
-    );
-  }
-
-  // ============================================================
-  // BOTTOM NAVIGATION
-  // ============================================================
-
-  Widget _buildBottomNavigation() {
-    final responsive = Responsive(context);
-
-    final items = [
-      _NavItem(Icons.home_rounded, _t('feedTabFeed')),
-      _NavItem(Icons.groups_rounded, _t('feedTabCommunities')),
-      _NavItem(Icons.chat_bubble_outline_rounded, _t('feedTabChats')),
-      _NavItem(Icons.person_outline_rounded, _t('feedTabProfile')),
-    ];
-
-    return Container(
-      decoration: BoxDecoration(
-        color: _background.withValues(alpha: 0.97),
-        border: Border(top: BorderSide(color: _divider, width: 0.7)),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        responsive.s(8),
-        responsive.s(7),
-        responsive.s(8),
-        responsive.s(7),
-      ),
-      child: Row(
-        children: List.generate(items.length, (index) {
-          final selected = index == 0;
-
-          return Expanded(
-            child: AnimatedTap(
-              onTap: index == 1
-                  ? _openCommunitiesScreen
-                  : index == 2
-                  ? _openChatsScreen
-                  : index == 3
-                  ? _openProfileScreen
-                  : null,
-              borderRadius: BorderRadius.circular(16),
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: responsive.s(3)),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      items[index].icon,
-                      size: responsive.s(23),
-                      color: selected ? _primaryText : _secondaryText,
-                    ),
-                    SizedBox(height: responsive.s(4)),
-                    Text(
-                      items[index].label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: responsive.s(11.5),
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: selected ? _primaryText : _secondaryText,
-                      ),
-                    ),
-                    SizedBox(height: responsive.s(3)),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      width: selected ? responsive.s(27) : 0,
-                      height: 2,
-                      decoration: BoxDecoration(
-                        color: _primaryText,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
-
-  // ============================================================
-  // MAIN TAB NAVIGATION
-  // ============================================================
-
-  Future<void> _openCommunitiesScreen() {
-    return MainTabNavigation.switchTo(context, const CommunitiesScreen());
-  }
-
-  Future<void> _openChatsScreen() {
-    return MainTabNavigation.switchTo(context, const ChatsScreen());
-  }
-
-  Future<void> _openProfileScreen() {
-    return MainTabNavigation.switchTo(
-      context,
-      ProfileScreen(profile: ProfileData(nickname: widget.nickname)),
     );
   }
 
@@ -864,6 +789,11 @@ class _FeedScreenState extends State<FeedScreen> {
           selected: _feedScope == 'saved',
         ),
         _SheetAction(
+          value: 'settings',
+          label: _t('bingoSettings'),
+          icon: Icons.settings_outlined,
+        ),
+        _SheetAction(
           value: 'logout',
           label: _t('feedLogout'),
           icon: Icons.logout_rounded,
@@ -873,7 +803,13 @@ class _FeedScreenState extends State<FeedScreen> {
     );
 
     if (!mounted || result == null) return;
-
+    if (result == 'settings') {
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+      );
+      return;
+    }
     if (result == 'logout') {
       await _openLogoutScreen();
       return;
@@ -1167,13 +1103,6 @@ class _FeedScreenState extends State<FeedScreen> {
 // DATA
 // ============================================================
 
-class _NavItem {
-  final IconData icon;
-  final String label;
-
-  const _NavItem(this.icon, this.label);
-}
-
 class _FeedPost {
   final String author;
   final int id, userId;
@@ -1190,7 +1119,6 @@ class _FeedPost {
 
   int likes;
   int commentsCount;
-  int shares;
 
   bool isLiked = false;
   bool isSaved = false;
@@ -1204,7 +1132,7 @@ class _FeedPost {
     required this.text,
     required this.likes,
     required this.commentsCount,
-    required this.shares,
+
     required this.imageUrl,
     required this.imageAspectRatio,
 
@@ -1399,7 +1327,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
     try {
       await widget.onSend(value);
       if (!mounted) return;
-      setState(() => _comments.add(value));
+      setState(() => _comments.add('${widget.l10n.text('bingoYou')} · $value'));
       if (_controller.text == draft) _controller.clear();
     } catch (_) {
       if (mounted) {
@@ -1644,6 +1572,61 @@ class _BingoInfoSheet extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PostText extends StatefulWidget {
+  const _PostText(this.text, {super.key});
+  final String text;
+  @override
+  State<_PostText> createState() => _PostTextState();
+}
+
+class _PostTextState extends State<_PostText> {
+  bool expanded = false;
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontSize: 15,
+      height: 1.4,
+      color: Theme.of(context).colorScheme.onSurface,
+    );
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: widget.text,
+            style: DefaultTextStyle.of(context).style.merge(style),
+          ),
+          maxLines: 7,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: bounds.maxWidth);
+        final long = painter.didExceedMaxLines;
+        painter.dispose();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.text,
+              style: style,
+              maxLines: expanded || !long ? null : 7,
+              overflow: expanded || !long
+                  ? TextOverflow.visible
+                  : TextOverflow.ellipsis,
+            ),
+            if (long)
+              TextButton(
+                onPressed: () => setState(() => expanded = !expanded),
+                child: Text(
+                  AppLocalizations.of(context)
+                      .text(expanded ? 'bingoLess' : 'bingoMore'),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

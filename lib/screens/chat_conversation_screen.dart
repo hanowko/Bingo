@@ -644,7 +644,7 @@ class _ConversationState extends State<ChatConversationScreen>
     final date =
         i + 1 == _items.length ||
         !DateUtils.isSameDay(m.createdAt, _items[i + 1].createdAt);
-    final ink = out ? AppColors.onAccent : colors.onSurface;
+    final ink = out ? colors.onPrimary : colors.onSurface;
     final meta = out ? ink.withValues(alpha: .86) : colors.onSurfaceVariant;
     final radius = BorderRadius.only(
       topLeft: Radius.circular(!out && !start ? 6 : 20),
@@ -664,11 +664,7 @@ class _ConversationState extends State<ChatConversationScreen>
             : 7,
       ),
     );
-    const gradient = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [Color(0xFF8150D5), AppColors.violet],
-    );
+
     final arrival = _arrivals[m.id];
     return Column(
       children: [
@@ -708,8 +704,7 @@ class _ConversationState extends State<ChatConversationScreen>
                   maxWidth: min(500, Responsive(context).width * .81),
                 ),
                 decoration: BoxDecoration(
-                  color: out ? null : colors.surface,
-                  gradient: out ? gradient : null,
+                  color: out ? colors.primary : colors.surface,
                   borderRadius: radius,
                   boxShadow: [
                     BoxShadow(
@@ -733,13 +728,13 @@ class _ConversationState extends State<ChatConversationScreen>
                         decoration: BoxDecoration(
                           color: out
                               ? ink.withValues(alpha: .15)
-                              : AppColors.lavender.withValues(alpha: .12),
+                              : colors.onSurface.withValues(alpha: .12),
                           border: Border(
                             left: BorderSide(
                               width: 3,
                               color: out
                                   ? ink.withValues(alpha: .8)
-                                  : AppColors.lavender,
+                                  : colors.onSurface,
                             ),
                           ),
                           borderRadius: BorderRadius.circular(6),

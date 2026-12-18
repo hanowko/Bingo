@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../core/theme/app_colors.dart';
 import '../l10n/app_localizations.dart';
 
 enum ChatAction {
@@ -65,17 +64,14 @@ Future<ChatAction?> showAttachments(BuildContext context) =>
                                 children: [
                                   CircleAvatar(
                                     radius: 27,
-                                    backgroundColor: const [
-                                      AppColors.violet,
-                                      AppColors.berry,
-                                      AppColors.ocean,
-                                      AppColors.plum,
-                                      AppColors.ocean,
-                                      AppColors.violet,
-                                    ][action.index],
+                                    backgroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
                                     child: Icon(
                                       action.icon,
-                                      color: AppColors.onAccent,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onPrimary,
                                       size: 26,
                                     ),
                                   ),
@@ -156,20 +152,20 @@ class _ChatSendControlState extends State<ChatSendControl> {
               alignment: Alignment.center,
               children: [
                 if (_preview)
-                  const SizedBox.square(
+                  SizedBox.square(
                     dimension: 48,
                     child: CircularProgressIndicator(
                       strokeWidth: 3,
-                      color: AppColors.lavender,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                 AnimatedScale(
                   scale: _preview ? 0.81 : 1,
                   duration: const Duration(milliseconds: 160),
                   child: DecoratedBox(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: AppColors.accentGradient,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     child: IconButton(
                       tooltip: send ? label : null,
@@ -181,17 +177,19 @@ class _ChatSendControlState extends State<ChatSendControl> {
                               setState(() => _video = !_video);
                               HapticFeedback.selectionClick();
                             },
-                      color: AppColors.onAccent,
+                      color: Theme.of(context).colorScheme.onPrimary,
                       icon: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 190),
                         transitionBuilder: (child, animation) =>
                             ScaleTransition(scale: animation, child: child),
                         child: widget.busy
-                            ? const SizedBox.square(
+                            ? SizedBox.square(
                                 dimension: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: AppColors.onAccent,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimary,
                                 ),
                               )
                             : Icon(
@@ -269,13 +267,13 @@ class _ReplySwipeState extends State<ReplySwipe> {
               padding: const EdgeInsets.only(right: 8),
               child: Opacity(
                 opacity: (_distance / 52).clamp(0.0, 1.0),
-                child: const CircleAvatar(
+                child: CircleAvatar(
                   radius: 17,
-                  backgroundColor: AppColors.violet,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
                   child: Icon(
                     Icons.reply_rounded,
                     size: 21,
-                    color: AppColors.onAccent,
+                    color: Theme.of(context).colorScheme.onPrimary,
                   ),
                 ),
               ),

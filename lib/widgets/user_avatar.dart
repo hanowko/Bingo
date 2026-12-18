@@ -1,5 +1,3 @@
-import '../core/theme/app_colors.dart';
-
 import 'package:flutter/material.dart';
 
 import '../services/profile_api_service.dart';
@@ -21,26 +19,22 @@ class UserAvatar extends StatelessWidget {
 
     if (value.isEmpty) return '?';
 
-    return String.fromCharCode(value.runes.first).toUpperCase();
+    return value.characters.first.toUpperCase();
   }
 
-  Widget _fallback() {
+  Widget _fallback(BuildContext context) {
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [AppColors.lavender, AppColors.violet],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: Theme.of(context).colorScheme.primaryContainer,
       ),
       alignment: Alignment.center,
       child: Text(
         _initial,
         style: TextStyle(
-          color: AppColors.lightSurface,
+          color: Theme.of(context).colorScheme.onPrimaryContainer,
           fontSize: size * 0.4,
           fontWeight: FontWeight.w700,
           fontFamily: 'Montserrat',
@@ -58,7 +52,7 @@ class UserAvatar extends StatelessWidget {
       height: size,
       child: ClipOval(
         child: url == null
-            ? _fallback()
+            ? _fallback(context)
             : Image.network(
                 url,
                 cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
@@ -67,10 +61,10 @@ class UserAvatar extends StatelessWidget {
                 height: size,
                 fit: BoxFit.cover,
                 loadingBuilder: (context, child, progress) {
-                  return progress == null ? child : _fallback();
+                  return progress == null ? child : _fallback(context);
                 },
                 errorBuilder: (context, error, stackTrace) {
-                  return _fallback();
+                  return _fallback(context);
                 },
               ),
       ),
