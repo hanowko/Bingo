@@ -69,7 +69,14 @@ class AppTheme {
 
       surface: surface,
       onSurface: text,
-      surfaceContainerLowest: background,
+      surfaceContainerLowest: dark ? background : surface,
+      surfaceContainerHigh: dark ? AppColors.darkField : AppColors.lightField,
+      surfaceContainerHighest: dark
+          ? AppColors.darkRaised
+          : AppColors.lightField,
+      surfaceContainerLow: dark ? AppColors.darkBar : background,
+      surfaceContainer: surface,
+      outlineVariant: border,
       onSurfaceVariant: secondaryText,
 
       error: AppColors.error,
@@ -125,7 +132,7 @@ class AppTheme {
 
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: surface,
+        fillColor: dark ? AppColors.darkField : AppColors.lightField,
 
         hintStyle: TextStyle(color: secondaryText, fontFamily: 'Montserrat'),
 
@@ -171,6 +178,13 @@ class AppTheme {
             fontSize: 15,
           ),
           shape: const StadiumBorder(),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
         ),
       ),
       dividerColor: border,

@@ -18,8 +18,8 @@ class AnimatedTap extends StatefulWidget {
     required this.child,
     this.onTap,
     this.borderRadius = const BorderRadius.all(Radius.circular(50)),
-    this.duration = const Duration(milliseconds: 180),
-    this.pressedScale = 0.96,
+    this.duration = const Duration(milliseconds: 140),
+    this.pressedScale = 0.975,
     this.pressedOpacity = 0.85,
     this.overlayOpacity = 0.08,
     this.enableHapticFeedback = true,
@@ -33,7 +33,7 @@ class _AnimatedTapState extends State<AnimatedTap> {
   bool _isPressed = false;
 
   void _setPressed(bool value) {
-    if (_isPressed == value) return;
+    if (_isPressed == value || (value && widget.onTap == null)) return;
 
     setState(() {
       _isPressed = value;
@@ -57,7 +57,7 @@ class _AnimatedTapState extends State<AnimatedTap> {
       onTapDown: widget.onTap == null ? null : (_) => _setPressed(true),
       onTapUp: widget.onTap == null ? null : (_) => _setPressed(false),
       onTapCancel: () => _setPressed(false),
-      onTap: _handleTap,
+      onTap: widget.onTap == null ? null : _handleTap,
       child: AnimatedScale(
         scale: _isPressed ? widget.pressedScale : 1.0,
         duration: MediaQuery.disableAnimationsOf(context)

@@ -7,12 +7,12 @@ class AppColors {
   static const Color lightPrimary = Color(0xFF161616);
   static const Color lightOnPrimary = Color(0xFFFFFFFF);
 
-  static const Color lightBackground = Color(0xFFF8F8F8);
+  static const Color lightBackground = Color(0xFFF1F3F7);
   static const Color lightSurface = Color(0xFFFFFFFF);
 
-  static const Color lightText = Color(0xFF111111);
-  static const Color lightSecondaryText = Color(0xFF606060);
-  static const Color lightBorder = Color(0xFFE5E5E5);
+  static const Color lightText = Color(0xFF181B22);
+  static const Color lightSecondaryText = Color(0xFF525967);
+  static const Color lightBorder = Color(0xFFDBDFE7);
 
   // Тёмная тема
   static const Color darkPrimary = Color(0xFFFFFFFF);
@@ -37,6 +37,6 @@ class AppColors {
   static const darkBar = Color(0xFF101010);
   static const darkField = Color(0xFF232323);
   static const darkRaised = Color(0xFF353535);
-  static const lightField = Color(0xFFEEEEEE);
+  static const lightField = Color(0xFFECEFF4);
   static const muted = Color(0xFF666666);
 }

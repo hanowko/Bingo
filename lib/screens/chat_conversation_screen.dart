@@ -1,3 +1,4 @@
+import '../widgets/bingo_states.dart';
 import '../widgets/message_search.dart';
 import '../widgets/bingo_ui.dart';
 
@@ -62,7 +63,8 @@ class _ConversationState extends State<ChatConversationScreen>
   ChatMessage? _reply;
   String? _error, _failedKey, _failedBody;
   int? _failedReply;
-  Timer? _timer, _saveTimer;
+  Timer? _timer, _saveTimer, _clearHighlight;
+  int? _highlight;
   late final _drafts = ChatDrafts(widget.currentUserId, chat.id);
   bool _edited = false, _startedEditing = false;
   String _lastText = '';
@@ -161,6 +163,7 @@ class _ConversationState extends State<ChatConversationScreen>
     socket?.off('connect', _connect);
     socket?.off('disconnect', _disconnect);
     _timer?.cancel();
+    _clearHighlight?.cancel();
     _scroll.dispose();
     _flush();
     _focus.dispose();
@@ -404,9 +407,31 @@ class _ConversationState extends State<ChatConversationScreen>
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => MessageSearch(messages: List.of(_items)),
+      builder: (_) => MessageSearch(
+        messages: _items,
+        loadOlder: _more
+            ? () async {
+                if (!mounted) return false;
+                await _loadOlder();
+                return mounted && _more;
+              }
+            : null,
+      ),
     );
-    if (mounted && selected != null) _actions(selected);
+    if (!mounted || selected == null) return;
+    _focus.unfocus();
+    final found = await revealMessage(
+      _scroll,
+      _items,
+      selected,
+      animate: !MediaQuery.disableAnimationsOf(context),
+    );
+    if (!mounted || !found) return;
+    _clearHighlight?.cancel();
+    setState(() => _highlight = selected.id);
+    _clearHighlight = Timer(const Duration(milliseconds: 1700), () {
+      if (mounted) setState(() => _highlight = null);
+    });
   }
 
   Future<void> _attach() async {
@@ -952,9 +977,16 @@ class _ConversationState extends State<ChatConversationScreen>
                     ),
                   Expanded(
                     child: _first && _error == null
-                        ? const Center(child: CircularProgressIndicator())
+                        ? const BingoSkeleton(kind: SkeletonKind.messages)
+                        : _items.isEmpty && _error != null
+                        ? const SizedBox.shrink()
                         : _items.isEmpty
-                        ? Center(child: Text(t('chatsStartConversation')))
+                        ? SingleChildScrollView(
+                            child: BingoEmpty(
+                              mascot: 1,
+                              title: t('chatsStartConversation'),
+                            ),
+                          )
                         : Stack(
                             children: [
                               ListView.builder(
@@ -968,8 +1000,28 @@ class _ConversationState extends State<ChatConversationScreen>
                                 itemCount: _items.length + (_more ? 1 : 0),
                                 itemBuilder: (_, i) => i < _items.length
                                     ? KeyedSubtree(
-                                        key: ValueKey(_items[i].id),
-                                        child: _bubble(i),
+                                        key: GlobalObjectKey(_items[i]),
+                                        child: AnimatedContainer(
+                                          duration: Duration(
+                                            milliseconds:
+                                                MediaQuery.disableAnimationsOf(
+                                                  context,
+                                                )
+                                                ? 0
+                                                : 200,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: _highlight == _items[i].id
+                                                ? colors.primary.withValues(
+                                                    alpha: .21,
+                                                  )
+                                                : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(
+                                              18,
+                                            ),
+                                          ),
+                                          child: _bubble(i),
+                                        ),
                                       )
                                     : Center(
                                         child: TextButton(

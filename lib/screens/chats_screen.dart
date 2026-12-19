@@ -1,3 +1,4 @@
+import '../widgets/bingo_states.dart';
 import '../services/chat_drafts.dart';
 import '../services/chat_folders.dart';
 import '../widgets/bingo_ui.dart';
@@ -548,12 +549,13 @@ class _ChatsScreenState extends State<ChatsScreen> {
                           padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                           child: LayoutBuilder(
                             builder: (c, b) {
-                              final compact =
-                                  MediaQuery.textScalerOf(c).scale(13) > 14 ||
-                                  b.maxWidth < 320;
                               final unread = _folders
                                   .select(_conversations, ChatFolder.unread, '')
                                   .length;
+                              final compact =
+                                  MediaQuery.textScalerOf(c).scale(13) > 14 ||
+                                  b.maxWidth < 320 ||
+                                  (unread > 0 && b.maxWidth < 380);
                               return Wrap(
                                 spacing: 6,
                                 runSpacing: 6,
@@ -561,11 +563,18 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                   for (final f in ChatFolder.values)
                                     SizedBox(
                                       height: compact ? 46 : 40,
-                                      width:
-                                          (b.maxWidth - (compact ? 6 : 18)) /
-                                          (compact ? 2 : 4),
+                                      width: compact
+                                          ? (b.maxWidth - 6) / 2
+                                          : (b.maxWidth - 18) *
+                                                switch (f) {
+                                                  ChatFolder.inbox => .15,
+                                                  ChatFolder.unread => .40,
+                                                  ChatFolder.favorites => .26,
+                                                  _ => .19,
+                                                },
                                       child: Tooltip(
                                         message: folderName(f),
+                                        excludeFromSemantics: true,
                                         child: Material(
                                           color: _folder == f
                                               ? Theme.of(c).colorScheme.primary
@@ -580,7 +589,12 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                             child: Semantics(
                                               selected: _folder == f,
                                               button: true,
-                                              label: folderName(f),
+                                              excludeSemantics: true,
+                                              label:
+                                                  f == ChatFolder.unread &&
+                                                      unread > 0
+                                                  ? "${folderName(f)}, $unread"
+                                                  : folderName(f),
                                               child: Padding(
                                                 padding:
                                                     const EdgeInsets.symmetric(
@@ -594,12 +608,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                                         MainAxisSize.min,
                                                     children: [
                                                       Text(
-                                                        f == ChatFolder.unread
-                                                            ? context.words(
-                                                                'Новые',
-                                                                'Unread',
-                                                              )
-                                                            : folderName(f),
+                                                        folderName(f),
                                                         style: TextStyle(
                                                           fontSize: 13,
                                                           fontWeight:
@@ -662,7 +671,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
               // Список чатов.
               Expanded(
                 child: _loading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const BingoSkeleton()
                     : _error != null
                     ? _buildErrorState()
                     : conversations.isEmpty
@@ -934,107 +943,51 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
   // Пустой список.
   Widget _buildEmptyState() {
-    final responsive = Responsive(context);
-    if (_folder != ChatFolder.inbox) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              switch (_folder) {
-                ChatFolder.archive => Icons.archive_outlined,
-                ChatFolder.favorites => Icons.star_outline_rounded,
-                _ => Icons.done_all_rounded,
-              },
-              size: 44,
-              color: _secondaryText,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              _searchController.text.trim().isNotEmpty
-                  ? _t('chatsNoSearchResults')
-                  : switch (_folder) {
-                      ChatFolder.archive => context.words(
-                        'В архиве пока пусто',
-                        'Archive is empty',
-                      ),
-                      ChatFolder.favorites => context.words(
-                        'Нет избранных чатов',
-                        'No favorite chats yet',
-                      ),
-                      _ => _t('bingoCaught'),
-                    },
-              textAlign: TextAlign.center,
-            ),
-            if (_folder != ChatFolder.unread && _searchController.text.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Text(
-                  context.words(
-                    'Удерживай чат, чтобы переместить его сюда',
-                    'Hold a chat to move it here',
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            TextButton(
-              onPressed: () => setState(() {
-                _searchController.clear();
-                _folder = ChatFolder.inbox;
-              }),
-              child: Text(_t('bingoBackChats')),
-            ),
-          ],
-        ),
+    if (_searchController.text.trim().isNotEmpty) {
+      return BingoEmpty(
+        mascot: 4,
+        title: _t('chatsNoSearchResults'),
+        action: context.words('Сбросить поиск', 'Clear search'),
+        onPressed: () {
+          FocusScope.of(context).unfocus();
+          setState(_searchController.clear);
+        },
       );
     }
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(responsive.s(26)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.chat_bubble_outline_rounded,
-              size: responsive.s(46),
-              color: _secondaryText,
-            ),
-
-            SizedBox(height: responsive.s(13)),
-
-            Text(
-              _searchController.text.isEmpty
-                  ? _t('chatsEmptyTitle')
-                  : _t('chatsNoSearchResults'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: _primaryText,
-                fontWeight: FontWeight.w700,
-                fontSize: responsive.s(14),
-              ),
-            ),
-
-            SizedBox(height: responsive.s(6)),
-
-            Text(
-              _t('chatsEmptyText'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: _secondaryText,
-                fontSize: responsive.s(11),
-              ),
-            ),
-
-            SizedBox(height: responsive.s(13)),
-
-            FilledButton.icon(
-              onPressed: _currentUserId == 0 ? null : _createConversation,
-              icon: const Icon(Icons.edit_rounded),
-              label: Text(_t('chatsNewChat')),
-            ),
-          ],
+    if (_folder == ChatFolder.inbox) {
+      return BingoEmpty(
+        mascot: 1,
+        title: _t('chatsEmptyTitle'),
+        detail: _t('chatsEmptyText'),
+        action: _t('chatsNewChat'),
+        onPressed: _currentUserId == 0 ? null : _createConversation,
+      );
+    }
+    return BingoEmpty(
+      mascot: switch (_folder) {
+        ChatFolder.archive => 7,
+        ChatFolder.favorites => 5,
+        _ => 3,
+      },
+      title: switch (_folder) {
+        ChatFolder.archive => context.words(
+          'В архиве пока пусто',
+          'Archive is empty',
         ),
-      ),
+        ChatFolder.favorites => context.words(
+          'Нет избранных чатов',
+          'No favorite chats yet',
+        ),
+        _ => _t('bingoCaught'),
+      },
+      detail: _folder == ChatFolder.unread
+          ? ''
+          : context.words(
+              'Удерживай чат, чтобы переместить его сюда',
+              'Hold a chat to move it here',
+            ),
+      action: _t('bingoBackChats'),
+      onPressed: () => setState(() => _folder = ChatFolder.inbox),
     );
   }
 }

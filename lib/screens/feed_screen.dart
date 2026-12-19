@@ -1,3 +1,4 @@
+import '../widgets/bingo_states.dart';
 import '../widgets/bingo_actions.dart';
 import '../widgets/post_card.dart';
 import '../widgets/bingo_ui.dart';
@@ -108,9 +109,6 @@ class _FeedScreenState extends State<FeedScreen> {
       _isDark ? AppColors.darkField : AppColors.lightField;
 
   Color get _primaryText => _isDark ? AppColors.darkText : AppColors.lightText;
-
-  Color get _secondaryText =>
-      _isDark ? AppColors.darkSecondaryText : AppColors.lightSecondaryText;
 
   Color get _divider => _isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
@@ -262,7 +260,7 @@ class _FeedScreenState extends State<FeedScreen> {
   Widget _buildFeed() {
     final posts = _visiblePosts;
 
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const BingoSkeleton(kind: SkeletonKind.feed);
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: posts.length + 1,
@@ -283,45 +281,22 @@ class _FeedScreenState extends State<FeedScreen> {
                 ),
               )
             else if (posts.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 50,
-                  horizontal: 20,
-                ),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.dynamic_feed_outlined,
-                      size: 40,
-                      color: _secondaryText,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      _t(
-                        _feedScope == 'saved'
-                            ? 'bingoSavedTitle'
-                            : _feedScope == 'following'
-                            ? 'bingoFollowsTitle'
-                            : 'feedEmptyTitle',
-                      ),
-                      style: TextStyle(
-                        color: _primaryText,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      _t(
-                        _feedScope == 'saved'
-                            ? 'bingoSavedHelp'
-                            : _feedScope == 'following'
-                            ? 'bingoFollowsHelp'
-                            : 'feedEmptyText',
-                      ),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: _secondaryText),
-                    ),
-                  ],
-                ),
+              BingoEmpty(
+                mascot: _feedScope == 'saved' ? 4 : 1,
+                title: _t(switch (_feedScope) {
+                  'saved' => 'bingoSavedTitle',
+                  'following' => 'bingoFollowsTitle',
+                  _ => 'feedEmptyTitle',
+                }),
+                detail: _t(switch (_feedScope) {
+                  'saved' => 'bingoSavedHelp',
+                  'following' => 'bingoFollowsHelp',
+                  _ => 'feedEmptyText',
+                }),
+                action: _feedScope == 'home'
+                    ? context.words('Написать пост', 'Write a post')
+                    : null,
+                onPressed: _showCreatePost,
               ),
             if (_more)
               TextButton(
@@ -541,7 +516,9 @@ class _FeedScreenState extends State<FeedScreen> {
   Future<void> _showCreatePost() async {
     final result = await Navigator.of(context).push<String>(
       PageRouteBuilder<String>(
-        transitionDuration: const Duration(milliseconds: 260),
+        transitionDuration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 240),
         pageBuilder: (context, animation, secondaryAnimation) {
           return const CreatePostScreen();
         },

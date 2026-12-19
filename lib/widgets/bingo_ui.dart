@@ -28,7 +28,7 @@ void bingoNotice(BuildContext context, String message) {
           bottom: false,
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.only(top: 10),
+              padding: const EdgeInsets.only(top: kToolbarHeight + 12),
               child: Material(
                 elevation: 6,
                 color: Theme.of(c).colorScheme.inverseSurface,

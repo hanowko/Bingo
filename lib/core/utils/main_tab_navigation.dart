@@ -25,11 +25,24 @@ class MainTabNavigation extends StatefulWidget {
   State<MainTabNavigation> createState() => _Tabs();
 }
 
-class _Tabs extends State<MainTabNavigation> {
+class _Tabs extends State<MainTabNavigation>
+    with SingleTickerProviderStateMixin {
+  late final _enter = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 190),
+    value: 1,
+  );
+
   final visited = <int>{0};
   int index = 0;
   void show(int i) {
     FocusManager.instance.primaryFocus?.unfocus();
+    if (i == index) return;
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      _enter.forward(from: 0);
+    } else {
+      _enter.value = 1;
+    }
     setState(() {
       visited.add(i);
       index = i;
@@ -38,6 +51,7 @@ class _Tabs extends State<MainTabNavigation> {
 
   @override
   void dispose() {
+    _enter.dispose();
     ChatApiService.closeSocket();
     super.dispose();
   }
@@ -50,29 +64,36 @@ class _Tabs extends State<MainTabNavigation> {
     },
     child: Scaffold(
       resizeToAvoidBottomInset: false,
-      body: IndexedStack(
-        index: index,
-        children: [
-          widget.home,
-          if (visited.contains(1))
-            const CommunitiesScreen()
-          else
-            const SizedBox.shrink(),
-          if (visited.contains(2))
-            const ChatsScreen()
-          else
-            const SizedBox.shrink(),
-          if (visited.contains(3))
-            ProfileScreen(
-              profile: ProfileData(
-                nickname:
-                    SessionStore.nickname.value ??
-                    AppLocalizations.of(context).text('commonDefaultUserName'),
-              ),
-            )
-          else
-            const SizedBox.shrink(),
-        ],
+      body: FadeTransition(
+        opacity: Tween<double>(
+          begin: .68,
+          end: 1,
+        ).chain(CurveTween(curve: Curves.easeOut)).animate(_enter),
+        child: IndexedStack(
+          index: index,
+          children: [
+            widget.home,
+            if (visited.contains(1))
+              const CommunitiesScreen()
+            else
+              const SizedBox.shrink(),
+            if (visited.contains(2))
+              const ChatsScreen()
+            else
+              const SizedBox.shrink(),
+            if (visited.contains(3))
+              ProfileScreen(
+                profile: ProfileData(
+                  nickname:
+                      SessionStore.nickname.value ??
+                      AppLocalizations.of(context)
+                          .text('commonDefaultUserName'),
+                ),
+              )
+            else
+              const SizedBox.shrink(),
+          ],
+        ),
       ),
       bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
           ? null

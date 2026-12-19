@@ -23,7 +23,7 @@ class BingoBackgroundPattern extends StatelessWidget {
 
         return IgnorePointer(
           child: Opacity(
-            opacity: (isDark ? 0.28 : 0.16) * Appearance.current.pattern,
+            opacity: (isDark ? 0.28 : 0.052) * Appearance.current.pattern,
             child: Image.asset(
               imagePath,
               width: double.infinity,

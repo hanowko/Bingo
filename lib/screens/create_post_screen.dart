@@ -3,7 +3,6 @@ import '../core/theme/app_colors.dart';
 
 import 'package:flutter/material.dart';
 
-import '../core/utils/animated_tap.dart';
 import '../core/utils/responsive.dart';
 import '../l10n/app_localizations.dart';
 
@@ -23,15 +22,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
   Color get _background =>
-      _isDark ? AppColors.darkBackground : AppColors.lightSurface;
+      _isDark ? AppColors.darkBackground : AppColors.lightBackground;
 
   Color get _primaryText => _isDark ? AppColors.darkText : AppColors.darkBorder;
 
   Color get _secondaryText =>
       _isDark ? AppColors.darkSecondaryText : AppColors.lightSecondaryText;
-
-  Color get _fieldBackground =>
-      _isDark ? AppColors.darkField : AppColors.lightField;
 
   @override
   void initState() {
@@ -83,64 +79,28 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           ),
           child: Column(
             children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: AnimatedTap(
-                  onTap: _back,
-                  borderRadius: BorderRadius.circular(40),
-                  child: Container(
-                    height: responsive.s(40),
-                    padding: EdgeInsets.symmetric(horizontal: responsive.s(13)),
-                    decoration: BoxDecoration(
-                      color: _fieldBackground,
-                      borderRadius: BorderRadius.circular(40),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          size: responsive.s(16),
-                          color: _primaryText,
-                        ),
-                        SizedBox(width: responsive.s(5)),
-                        Text(
-                          _l10n.text('back'),
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: responsive.s(14),
-                            fontWeight: FontWeight.w500,
-                            color: _primaryText,
-                          ),
-                        ),
-                      ],
+              Row(
+                children: [
+                  BackButton(onPressed: _back),
+                  Expanded(
+                    child: Text(
+                      _l10n.text('createPostPageTitle'),
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: _primaryText,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-
-              SizedBox(height: responsive.s(25)),
-
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  _l10n.text('createPostPageTitle'),
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: responsive.s(27),
-                    fontWeight: FontWeight.w800,
-                    color: _primaryText,
-                  ),
-                ),
-              ),
-
-              SizedBox(height: responsive.s(10)),
 
               Expanded(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
                   child: Column(
                     children: [
+                      const SizedBox(height: 18),
                       TextField(
                         controller: _controller,
                         maxLength: 10000,
@@ -163,70 +123,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             color: _secondaryText,
                           ),
                           filled: true,
-                          fillColor: _fieldBackground,
-                          contentPadding: EdgeInsets.all(responsive.s(17)),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              responsive.s(20),
-                            ),
-                            borderSide: BorderSide.none,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              responsive.s(20),
-                            ),
-                            borderSide: BorderSide.none,
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              responsive.s(20),
-                            ),
-                            borderSide: BorderSide(
-                              color: _secondaryText.withValues(alpha: 0.5),
-                            ),
-                          ),
+                          fillColor: Theme.of(context).colorScheme.surface,
                         ),
                       ),
 
                       SizedBox(height: responsive.s(13)),
 
-                      Row(
-                        children: [
-                          AnimatedTap(
-                            onTap: () => unavailable(context),
-                            borderRadius: BorderRadius.circular(30),
-                            child: Container(
-                              height: responsive.s(43),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: responsive.s(15),
-                              ),
-                              decoration: BoxDecoration(
-                                color: _fieldBackground,
-                                borderRadius: BorderRadius.circular(30),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.image_outlined,
-                                    size: responsive.s(19),
-                                    color: _primaryText,
-                                  ),
-                                  SizedBox(width: responsive.s(7)),
-                                  Text(
-                                    _l10n.text('createPostPagePhoto'),
-                                    style: TextStyle(
-                                      fontFamily: 'Montserrat',
-                                      color: _primaryText,
-                                      fontSize: responsive.s(11),
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => unavailable(context),
+                          icon: const Icon(Icons.add_photo_alternate_outlined),
+                          label: Text(_l10n.text('createPostPagePhoto')),
+                        ),
                       ),
                     ],
                   ),

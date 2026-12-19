@@ -264,14 +264,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(5, 0, 5, 9),
-          child: Text(
-            t(name),
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
+        if (!widget.about || name != 'bingoAbout')
+          Padding(
+            padding: const EdgeInsets.fromLTRB(5, 0, 5, 9),
+            child: Text(
+              t(name),
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
           ),
-        ),
         Material(
           color: context.palette.surface,
           borderRadius: BorderRadius.circular(22),

@@ -1,3 +1,4 @@
+import '../widgets/bingo_states.dart';
 import '../widgets/post_card.dart';
 import '../widgets/bingo_ui.dart';
 import 'settings_screen.dart';
@@ -469,9 +470,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return CustomScrollView(
       physics: const BouncingScrollPhysics(),
       slivers: [
-        SliverToBoxAdapter(child: _buildProfileSummary()),
-        SliverToBoxAdapter(child: _buildTabs()),
-        if (!_showTagged && _texts.isNotEmpty)
+        SliverToBoxAdapter(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: _isDark ? Colors.transparent : AppColors.lightSurface,
+            ),
+            child: Column(children: [_buildProfileSummary(), _buildTabs()]),
+          ),
+        ),
+        if (!_showTagged && _texts.isEmpty && _failed)
+          SliverToBoxAdapter(
+            child: Center(
+              child: FilledButton.tonalIcon(
+                onPressed: _loadProfile,
+                icon: const Icon(Icons.refresh),
+                label: Text(_t('chatsRetry')),
+              ),
+            ),
+          )
+        else if (!_showTagged &&
+            _texts.isEmpty &&
+            (!_ready || _author == null) &&
+            _profile.posts.isEmpty)
+          const SliverToBoxAdapter(
+            child: SizedBox(
+              height: 180,
+              child: BingoSkeleton(kind: SkeletonKind.feed),
+            ),
+          )
+        else if (!_showTagged && _texts.isNotEmpty)
           SliverList.builder(
             itemCount: _texts.length,
             itemBuilder: (_, i) {
@@ -686,15 +713,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildCoverFallback() {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            AppColors.darkRaised,
-            AppColors.darkField,
-            AppColors.darkSurface,
-          ],
+          colors: !_isDark
+              ? [
+                  Theme.of(context).colorScheme.primaryContainer,
+                  AppColors.lightField,
+                  Theme.of(context).colorScheme.primary.withValues(alpha: .21),
+                ]
+              : const [
+                  AppColors.darkRaised,
+                  AppColors.darkField,
+                  AppColors.darkSurface,
+                ],
         ),
       ),
       child: Stack(
@@ -815,13 +848,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
         : String.fromCharCode(value.runes.first).toUpperCase();
 
     return Container(
-      color: AppColors.darkRaised,
+      color: _isDark
+          ? AppColors.darkRaised
+          : Theme.of(context).colorScheme.primaryContainer,
       alignment: Alignment.center,
       child: Text(
         initial,
         style: TextStyle(
           fontFamily: 'Montserrat',
-          color: AppColors.lightSurface,
+          color: _isDark
+              ? AppColors.lightSurface
+              : Theme.of(context).colorScheme.primary,
           fontSize: r.s(36),
           fontWeight: FontWeight.w800,
         ),
@@ -1022,8 +1059,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ============================================================
 
   Widget _buildEmptyState() {
-    final r = Responsive(context);
-
     final title = _showTagged
         ? _t('profileEmptyTaggedTitle')
         : _t('profileEmptyPostsTitle');
@@ -1034,55 +1069,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ? _t('profileEmptyTaggedText')
         : _t('profileEmptyPostsText');
 
-    return SizedBox(
-      height: r.s(245),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 35),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: r.s(59),
-                height: r.s(59),
-                decoration: BoxDecoration(
-                  color: _secondarySurface,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  _showTagged
-                      ? Icons.person_pin_outlined
-                      : Icons.photo_library_outlined,
-                  color: _secondaryText,
-                  size: r.s(25),
-                ),
-              ),
-              SizedBox(height: r.s(14)),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  color: _primaryText,
-                  fontSize: r.s(13),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              SizedBox(height: r.s(6)),
-              Text(
-                description,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  color: _secondaryText,
-                  fontSize: r.s(10.5),
-                  height: 1.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return BingoEmpty(
+      mascot: _showTagged ? 4 : 2,
+      title: title,
+      detail: description,
     );
   }
 
@@ -1382,12 +1372,13 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
     super.dispose();
   }
 
+  bool get _changed =>
+      _name.text.trim() != widget.displayName.trim() ||
+      _username.text.trim().replaceFirst(RegExp(r'^@'), '') !=
+          widget.username.trim().replaceFirst(RegExp(r'^@'), '') ||
+      _bio.text.trim() != widget.bio.trim();
   void _clearValidationError() {
-    if (_validationError == null) return;
-
-    setState(() {
-      _validationError = null;
-    });
+    setState(() => _validationError = null);
   }
 
   void _setValidationError(String key) {
@@ -1547,19 +1538,8 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: ElevatedButton(
-                      onPressed: _saving ? null : _save,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _primary,
-                        foregroundColor: widget.isDark
-                            ? AppColors.darkBar
-                            : AppColors.lightSurface,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                      ),
+                    child: FilledButton(
+                      onPressed: _saving || !_changed ? null : _save,
                       child: _saving
                           ? const SizedBox(
                               width: 17,

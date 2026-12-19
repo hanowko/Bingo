@@ -1,3 +1,4 @@
+import '../widgets/bingo_states.dart';
 import 'community_screen.dart';
 import '../widgets/bingo_ui.dart';
 import '../widgets/bingo_filters.dart';
@@ -188,7 +189,11 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                     children: [
                       _buildHeader(),
                       _buildSearch(),
-                      _buildCategories(),
+                      if (MediaQuery.viewInsetsOf(context).bottom == 0 ||
+                          MediaQuery.sizeOf(context).height -
+                                  MediaQuery.viewInsetsOf(context).bottom >
+                              360)
+                        _buildCategories(),
                       Divider(height: 1, color: _divider),
                     ],
                   ),
@@ -201,7 +206,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                   child: RefreshIndicator(
                     onRefresh: _reload,
                     child: _loading
-                        ? const Center(child: CircularProgressIndicator())
+                        ? const BingoSkeleton()
                         : _loadFailed && _communities.isEmpty
                         ? Center(
                             child: FilledButton.tonalIcon(
@@ -342,8 +347,14 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
     final hasSearch = _searchController.text.trim().isNotEmpty;
 
     return ListView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 18),
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      padding:
+          visible.isEmpty &&
+              (hasSearch || joined.isEmpty || _selectedCategory != 'forYou')
+          ? EdgeInsets.zero
+          : const EdgeInsets.fromLTRB(16, 15, 16, 18),
       children: [
         if (_selectedCategory == 'forYou' &&
             !hasSearch &&
@@ -361,16 +372,18 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
           _buildMyCommunities(joined),
           const SizedBox(height: 21),
         ],
-        _buildSectionTitle(
-          _selectedCategory == 'subscriptions'
-              ? _t('communitiesSubscriptionsTitle')
-              : _selectedCategory == 'channels'
-              ? _t('communitiesChannelsTitle')
-              : _selectedCategory == 'groups'
-              ? _t('communitiesGroupsTitle')
-              : _t('communitiesRecommendedTitle'),
-        ),
-        const SizedBox(height: 12),
+        if (visible.isNotEmpty) ...[
+          _buildSectionTitle(
+            _selectedCategory == 'subscriptions'
+                ? _t('communitiesSubscriptionsTitle')
+                : _selectedCategory == 'channels'
+                ? _t('communitiesChannelsTitle')
+                : _selectedCategory == 'groups'
+                ? _t('communitiesGroupsTitle')
+                : _t('communitiesRecommendedTitle'),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (visible.isEmpty)
           _buildEmptyState()
         else
@@ -642,52 +655,51 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   // ============================================================
 
   Widget _buildEmptyState() {
-    final responsive = Responsive(context);
-
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        vertical: responsive.s(45),
-        horizontal: responsive.s(20),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: responsive.s(66),
-            height: responsive.s(66),
-            decoration: BoxDecoration(
-              color: _secondarySurface,
-              shape: BoxShape.circle,
+    if (_searchController.text.trim().isNotEmpty) {
+      return BingoEmpty(
+        mascot: 4,
+        title: _t('communitiesEmptyTitle'),
+        detail: _t('communitiesEmptyDescription'),
+        action: context.words('Сбросить поиск', 'Clear search'),
+        onPressed: () {
+          FocusScope.of(context).unfocus();
+          setState(_searchController.clear);
+        },
+      );
+    }
+    final subscriptions = _selectedCategory == 'subscriptions';
+    return BingoEmpty(
+      mascot: 5,
+      title: switch (_selectedCategory) {
+        'channels' => context.words('Каналов пока нет', 'No channels yet'),
+        'groups' => context.words('Групп пока нет', 'No groups yet'),
+        'subscriptions' => context.words(
+          'Вы пока ни на что не подписаны',
+          'No subscriptions yet',
+        ),
+        _ =>
+          _communities.isEmpty
+              ? context.words('Сообществ пока нет', 'No communities yet')
+              : context.words(
+                  'Пока нет новых рекомендаций',
+                  'No new suggestions yet',
+                ),
+      },
+      detail: subscriptions
+          ? context.words(
+              'Здесь будут ваши группы и каналы.',
+              'Your groups and channels will appear here.',
+            )
+          : context.words(
+              'Создайте место для общения по интересам.',
+              'Bring people together around a shared interest.',
             ),
-            child: Icon(
-              Icons.groups_outlined,
-              size: responsive.s(30),
-              color: _secondaryText,
-            ),
-          ),
-          SizedBox(height: responsive.s(16)),
-          Text(
-            _t('communitiesEmptyTitle'),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              color: _primaryText,
-              fontSize: responsive.s(14),
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          SizedBox(height: responsive.s(7)),
-          Text(
-            _t('communitiesEmptyDescription'),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              color: _secondaryText,
-              fontSize: responsive.s(11),
-              height: 1.5,
-            ),
-          ),
-        ],
-      ),
+      action: subscriptions
+          ? context.words('Посмотреть сообщества', 'Explore communities')
+          : _t('communitiesCreateTitle'),
+      onPressed: subscriptions
+          ? () => setState(() => _selectedCategory = 'forYou')
+          : _showCreateCommunity,
     );
   }
 
@@ -759,7 +771,13 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
       backgroundColor: AppColors.clear,
       barrierColor: AppColors.scrim,
       builder: (_) {
-        return _CreateCommunitySheet(l10n: _l10n, isDark: _isDark);
+        return _CreateCommunitySheet(
+          l10n: _l10n,
+          isDark: _isDark,
+          initialKind: _selectedCategory == 'channels'
+              ? _CommunityKind.channel
+              : _CommunityKind.group,
+        );
       },
     );
 
@@ -798,7 +816,12 @@ class _CreateCommunitySheet extends StatefulWidget {
   final AppLocalizations l10n;
   final bool isDark;
 
-  const _CreateCommunitySheet({required this.l10n, required this.isDark});
+  final _CommunityKind initialKind;
+  const _CreateCommunitySheet({
+    required this.initialKind,
+    required this.l10n,
+    required this.isDark,
+  });
 
   @override
   State<_CreateCommunitySheet> createState() => _CreateCommunitySheetState();
@@ -831,6 +854,7 @@ class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
     super.initState();
 
     _nameController = TextEditingController();
+    _kind = widget.initialKind;
     _descriptionController = TextEditingController();
   }
 
@@ -955,7 +979,9 @@ class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
                 width: double.infinity,
                 height: responsive.s(48),
                 child: FilledButton(
-                  onPressed: _create,
+                  onPressed: _nameController.text.trim().isEmpty
+                      ? null
+                      : _create,
                   child: Text(_t('communitiesCreateButton')),
                 ),
               ),
@@ -987,6 +1013,7 @@ class _CreateCommunitySheetState extends State<_CreateCommunitySheet> {
   }) {
     return TextField(
       controller: controller,
+      onChanged: controller == _nameController ? (_) => setState(() {}) : null,
       minLines: minLines,
       maxLines: maxLines,
       maxLength: maxLength,
