@@ -40,6 +40,10 @@ Future<ChatAction?> showAttachments(BuildContext context) =>
                 AppLocalizations.of(c).text('chatAttach'),
                 style: Theme.of(c).textTheme.titleMedium,
               ),
+              Text(
+                AppLocalizations.of(c).text('featurePending'),
+                style: Theme.of(c).textTheme.bodySmall,
+              ),
               const SizedBox(height: 18),
               LayoutBuilder(
                 builder: (_, box) {

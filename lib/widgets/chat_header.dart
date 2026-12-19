@@ -92,7 +92,10 @@ class ChatHeader extends StatelessWidget {
           ],
         );
         // Reserve four full tap targets and enough space for the contact.
-        if (box.maxWidth < 4 * kMinInteractiveDimension + 104) {
+        if (box.maxWidth <
+            4 * kMinInteractiveDimension +
+                44 +
+                MediaQuery.textScalerOf(context).scale(92)) {
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -102,7 +105,7 @@ class ChatHeader extends StatelessWidget {
                   Expanded(child: profile),
                 ],
               ),
-              actions,
+              Align(alignment: Alignment.centerRight, child: actions),
             ],
           );
         }

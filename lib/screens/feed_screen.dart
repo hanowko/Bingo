@@ -7,7 +7,6 @@ import '../core/theme/app_colors.dart';
 import '../services/chat_api_service.dart';
 import '../widgets/user_avatar.dart';
 
-import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
 import '../core/utils/animated_tap.dart';
@@ -31,6 +30,7 @@ class FeedScreen extends StatefulWidget {
 }
 
 class _FeedScreenState extends State<FeedScreen> {
+  String _postDraft = '';
   String _feedScope = 'home';
 
   int _revision = 0;
@@ -514,13 +514,23 @@ class _FeedScreenState extends State<FeedScreen> {
   // ============================================================
 
   Future<void> _showCreatePost() async {
-    final result = await Navigator.of(context).push<String>(
-      PageRouteBuilder<String>(
+    final result = await Navigator.of(context).push<bool>(
+      PageRouteBuilder<bool>(
         transitionDuration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
             : const Duration(milliseconds: 240),
         pageBuilder: (context, animation, secondaryAnimation) {
-          return const CreatePostScreen();
+          return CreatePostScreen(
+            initialText: _postDraft,
+            onDraft: (value) => _postDraft = value,
+            publish: (text) async {
+              await ChatApiService.request(
+                'POST',
+                '/api/posts',
+                body: {'body': text},
+              );
+            },
+          );
         },
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           final curved = CurvedAnimation(
@@ -542,36 +552,9 @@ class _FeedScreenState extends State<FeedScreen> {
       ),
     );
 
-    if (!mounted || result == null) return;
-
-    final text = result.trim();
-
-    if (text.isEmpty) return;
-
-    try {
-      await ChatApiService.request('POST', '/api/posts', body: {'body': text});
-      if (!mounted) return;
-      setState(() => _feedScope = 'home');
-      ChatApiService.socialChanges.value++;
-    } catch (_) {
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(_t('publishFailed')),
-          content: SingleChildScrollView(child: SelectableText(text)),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: text));
-                Navigator.pop(c);
-              },
-              child: Text(_t('copyText')),
-            ),
-          ],
-        ),
-      );
-    }
+    if (!mounted || result != true) return;
+    setState(() => _feedScope = 'home');
+    ChatApiService.socialChanges.value++;
   }
 
   void _showNotifications() => unavailable(context);

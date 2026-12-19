@@ -504,7 +504,7 @@ class _ConversationState extends State<ChatConversationScreen>
                 ListTile(
                   leading: Icon(action.icon),
                   title: Text(action.label(c)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  subtitle: Text(c.words('В разработке', 'In development')),
                   onTap: () => Navigator.pop(c, action),
                 ),
             ],
@@ -569,7 +569,7 @@ class _ConversationState extends State<ChatConversationScreen>
       ChatHeader(
         title: title,
         subtitle: socket?.connected == true || (socket == null && !_first)
-            ? '@${chat.peerUsername}'
+            ? (chat.peerUsername.isNotEmpty ? '@${chat.peerUsername}' : '')
             : t('syncing'),
         avatarUrl: chat.peerAvatarUrl,
         onProfile: _profile,
@@ -596,7 +596,12 @@ class _ConversationState extends State<ChatConversationScreen>
             ),
             PopupMenuItem(
               value: 6,
-              child: Text(context.words('Медиа и файлы', 'Media and files')),
+              child: Text(
+                context.words(
+                  'Медиа и файлы · в разработке',
+                  'Media and files · in development',
+                ),
+              ),
             ),
             PopupMenuItem(value: 2, child: Text(t('refreshChat'))),
           ],

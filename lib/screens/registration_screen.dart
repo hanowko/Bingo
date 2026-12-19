@@ -713,11 +713,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
                     child: Text(
-                      _currentStep == 2
-                          ? _t('registrationConfirmSubtitle')
-                          : _currentStep == 3
-                          ? _t('registrationCodeStepSubtitle')
-                          : _t('registrationSubtitle'),
+                      _t(switch (_currentStep) {
+                        0 => 'registrationNameStep',
+                        1 => 'registrationContactStep',
+                        2 => 'registrationConfirmSubtitle',
+                        3 => 'registrationCodeStepSubtitle',
+                        _ => 'registrationPasswordStep',
+                      }),
                       key: ValueKey('registration_subtitle_$_currentStep'),
                       textAlign: TextAlign.center,
                       maxLines: 3,

@@ -180,8 +180,14 @@ class BingoRow extends StatelessWidget {
       title,
       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
     ),
-    subtitle: subtitle == null ? null : Text(subtitle!),
-    trailing: const Icon(Icons.chevron_right_rounded, size: 19),
+    subtitle: tap == null
+        ? Text(context.words("В разработке", "In development"))
+        : subtitle == null
+        ? null
+        : Text(subtitle!),
+    trailing: tap == null
+        ? null
+        : const Icon(Icons.chevron_right_rounded, size: 19),
     onTap: tap ?? () => unavailable(context),
   );
 }

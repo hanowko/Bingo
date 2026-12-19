@@ -661,7 +661,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: _showProfileEditor,
-                    child: Text(_t('profileEditButton')),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                    ),
+                    child: Text(
+                      MediaQuery.sizeOf(context).width < 360 ||
+                              MediaQuery.textScalerOf(context).scale(16) > 18
+                          ? _t('profileEditShort')
+                          : _t('profileEditButton'),
+                    ),
                   ),
                 ),
         ),
@@ -1522,40 +1530,58 @@ class _ProfileEditorSheetState extends State<_ProfileEditorSheet> {
 
               const SizedBox(height: 18),
 
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: _saving ? null : () => Navigator.pop(context),
-                      child: Text(
-                        _t('profileCancel'),
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          color: _secondary,
+              LayoutBuilder(
+                builder: (context, box) {
+                  final stacked =
+                      box.maxWidth <
+                      MediaQuery.textScalerOf(context).scale(284);
+                  final width = stacked
+                      ? box.maxWidth
+                      : (box.maxWidth - 10) / 2;
+                  return Wrap(
+                    spacing: 10,
+                    runSpacing: 6,
+                    children: [
+                      SizedBox(
+                        width: width,
+                        child: TextButton(
+                          onPressed: _saving
+                              ? null
+                              : () => Navigator.pop(context),
+                          child: Text(
+                            _t('profileCancel'),
+                            style: TextStyle(
+                              fontFamily: 'Montserrat',
+                              color: _secondary,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _saving || !_changed ? null : _save,
-                      child: _saving
-                          ? const SizedBox(
-                              width: 17,
-                              height: 17,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(
-                              _t('profileSave'),
-                              style: const TextStyle(
-                                fontFamily: 'Montserrat',
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                    ),
-                  ),
-                ],
+
+                      SizedBox(
+                        width: width,
+                        child: FilledButton(
+                          onPressed: _saving || !_changed ? null : _save,
+                          child: _saving
+                              ? const SizedBox(
+                                  width: 17,
+                                  height: 17,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Text(
+                                  _t('profileSave'),
+                                  style: const TextStyle(
+                                    fontFamily: 'Montserrat',
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
           ),
