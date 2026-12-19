@@ -2,7 +2,7 @@ name: bingo
 description: "Bingo messenger"
 publish_to: 'none'
 
-version: 1.2.1+1
+version: 1.2.2+1
 
 environment:
   sdk: ^3.13.2

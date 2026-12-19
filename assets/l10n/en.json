@@ -14,7 +14,7 @@
   "bingoReset": "Reset appearance",
   "bingoCheck": "Check for updates",
   "bingoAbout": "About",
-  "bingoNews": "Version 1.2.1 refreshes light mode and empty screens. Chat search now jumps to the selected message.",
+  "bingoNews": "In 1.2.2, audio and video call buttons are visible in the chat header even on narrow screens. Calling is still in development.",
   "bingoLicenses": "Licences",
   "bingoExampleIn": "Like the new theme?",
   "bingoExampleOut": "Just my style!",

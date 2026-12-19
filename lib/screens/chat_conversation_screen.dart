@@ -11,13 +11,13 @@ import 'package:socket_io_client/socket_io_client.dart' as io;
 
 import '../core/theme/app_colors.dart';
 import '../core/utils/responsive.dart';
-import '../core/utils/animated_tap.dart';
+import '../widgets/chat_header.dart';
 import '../l10n/app_localizations.dart';
 import '../services/api_service.dart';
 import '../services/chat_api_service.dart';
 import '../services/chat_drafts.dart';
 import '../widgets/bingo_background_pattern.dart';
-import '../widgets/user_avatar.dart';
+
 import '../widgets/chat_controls.dart';
 import 'public_profile_screen.dart';
 
@@ -566,120 +566,41 @@ class _ConversationState extends State<ChatConversationScreen>
   Widget _header() => Padding(
     padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
     child: _pill(
-      Row(
-        children: [
-          const BackButton(),
-          Expanded(
-            child: AnimatedTap(
-              onTap: _profile,
-              borderRadius: BorderRadius.circular(32),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(5, 5, 12, 5),
-                child: Row(
-                  children: [
-                    UserAvatar(
-                      name: title,
-                      imageUrl: chat.peerAvatarUrl,
-                      size: 38,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: colors.onSurface,
-                            ),
-                          ),
-                          Text(
-                            socket?.connected == true ||
-                                    (socket == null && !_first)
-                                ? '@${chat.peerUsername}'
-                                : t('syncing'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+      ChatHeader(
+        title: title,
+        subtitle: socket?.connected == true || (socket == null && !_first)
+            ? '@${chat.peerUsername}'
+            : t('syncing'),
+        avatarUrl: chat.peerAvatarUrl,
+        onProfile: _profile,
+        onCall: _pending,
+        menu: PopupMenuButton<int>(
+          icon: const Icon(Icons.more_vert_rounded),
+          onSelected: (v) {
+            switch (v) {
+              case 5:
+                _search();
+              case 6:
+                unavailable(context);
+              case 1:
+                _profile();
+              case 2:
+                _sync();
+            }
+          },
+          itemBuilder: (_) => [
+            PopupMenuItem(value: 1, child: Text(t('profileTitle'))),
+            PopupMenuItem(
+              value: 5,
+              child: Text(context.words('Поиск сообщений', 'Search messages')),
             ),
-          ),
-
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (MediaQuery.sizeOf(context).width >= 380) ...[
-                for (final action in [
-                  ChatAction.audioCall,
-                  ChatAction.videoCall,
-                ])
-                  IconButton(
-                    tooltip: action.label(context),
-                    onPressed: () => _pending(action),
-                    icon: Icon(action.icon, size: 21),
-                  ),
-              ],
-              PopupMenuButton<int>(
-                icon: const Icon(Icons.more_vert_rounded),
-                onSelected: (v) {
-                  switch (v) {
-                    case 5:
-                      _search();
-                    case 6:
-                      unavailable(context);
-                    case 1:
-                      _profile();
-                    case 2:
-                      _sync();
-                    case 3:
-                      _pending(ChatAction.audioCall);
-                    case 4:
-                      _pending(ChatAction.videoCall);
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 1, child: Text(t('profileTitle'))),
-                  PopupMenuItem(
-                    value: 5,
-                    child: Text(
-                      context.words('Поиск сообщений', 'Search messages'),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 6,
-                    child: Text(
-                      context.words('Медиа и файлы', 'Media and files'),
-                    ),
-                  ),
-                  PopupMenuItem(value: 2, child: Text(t('refreshChat'))),
-                  if (MediaQuery.sizeOf(context).width < 380) ...[
-                    PopupMenuItem(
-                      value: 3,
-                      child: Text(ChatAction.audioCall.label(context)),
-                    ),
-                    PopupMenuItem(
-                      value: 4,
-                      child: Text(ChatAction.videoCall.label(context)),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ),
-        ],
+            PopupMenuItem(
+              value: 6,
+              child: Text(context.words('Медиа и файлы', 'Media and files')),
+            ),
+            PopupMenuItem(value: 2, child: Text(t('refreshChat'))),
+          ],
+        ),
       ),
     ),
   );
