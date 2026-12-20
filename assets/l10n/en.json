@@ -19,7 +19,7 @@
   "registrationPasswordStep": "Create a password",
   "profileEditShort": "Edit",
   "featurePending": "In development",
-  "bingoNews": "In 1.2.3, chat headers and forms fit smaller screens better. You can keep a post draft for this session.",
+  "bingoNews": "In 1.3.0, swipe right to pin a chat or left to archive it. Hold a message and tap Select to copy several messages.",
   "bingoLicenses": "Licences",
   "bingoExampleIn": "Like the new theme?",
   "bingoExampleOut": "Just my style!",

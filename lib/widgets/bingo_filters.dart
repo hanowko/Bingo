@@ -58,11 +58,13 @@ class BingoFilter extends StatelessWidget {
     required this.active,
     required this.select,
     this.count = 0,
+    this.compact = false,
   });
   final String label;
   final bool active;
   final VoidCallback select;
   final int count;
+  final bool compact;
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
@@ -77,7 +79,10 @@ class BingoFilter extends StatelessWidget {
         child: InkWell(
           onTap: select,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 7 : 10,
+              vertical: compact ? 13 : 10,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -90,7 +95,7 @@ class BingoFilter extends StatelessWidget {
                   ),
                 ),
                 if (count > 0) ...[
-                  const SizedBox(width: 8),
+                  SizedBox(width: compact ? 5 : 8),
                   Badge.count(
                     count: count,
                     backgroundColor: ink,

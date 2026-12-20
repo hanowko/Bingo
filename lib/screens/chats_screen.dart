@@ -1,5 +1,5 @@
 import '../widgets/bingo_states.dart';
-import '../services/chat_drafts.dart';
+import '../widgets/chat_list_tools.dart';
 import '../services/chat_folders.dart';
 import '../widgets/bingo_ui.dart';
 import '../widgets/bingo_filters.dart';
@@ -217,7 +217,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
   ChatFolder _folder = ChatFolder.inbox;
   ChatFolders _folders = ChatFolders(0);
-  final _draftIds = <int>{};
+  final _draftVersions = <int, int>{};
   bool _savingFolder = false;
   List<ChatConversation> get _visibleConversations =>
       _folders.select(_conversations, _folder, _searchController.text);
@@ -297,10 +297,51 @@ class _ChatsScreenState extends State<ChatsScreen> {
       ),
     );
     if (!mounted || choice == null || _savingFolder) return;
+    await _toggle(choice, id);
+  }
+
+  Future<void> _toggle(ChatFlag choice, int id, {bool undo = false}) async {
+    if (_savingFolder) return;
     _savingFolder = true;
     try {
       await _folders.toggle(choice, id);
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() {});
+      if (!undo) {
+        final active = _folders.has(choice, id);
+        final label = switch (choice) {
+          ChatFlag.archived =>
+            active
+                ? context.words('Чат в архиве', 'Chat archived')
+                : context.words('Чат возвращён', 'Chat unarchived'),
+          ChatFlag.pinned =>
+            active
+                ? context.words('Чат закреплён', 'Chat pinned')
+                : context.words('Чат откреплён', 'Chat unpinned'),
+          ChatFlag.favorite =>
+            active
+                ? context.words('Добавлено в избранное', 'Added to favorites')
+                : context.words(
+                    'Удалено из избранного',
+                    'Removed from favorites',
+                  ),
+        };
+        ScaffoldMessenger.of(context)
+          ..removeCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(label),
+              action: SnackBarAction(
+                label: context.words('Отменить', 'Undo'),
+                onPressed: () {
+                  if (mounted && _folders.has(choice, id) == active) {
+                    _toggle(choice, id, undo: true);
+                  }
+                },
+              ),
+            ),
+          );
+      }
     } catch (_) {
       if (mounted) {
         _showNotice(context.words('Не удалось сохранить', 'Could not save'));
@@ -362,28 +403,24 @@ class _ChatsScreenState extends State<ChatsScreen> {
   // Открытие отдельного окна переписки.
   Future<void> _openConversation(ChatConversation conversation) async {
     final socket = _socket;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => ChatConversationScreen(
-          conversation: conversation,
-          currentUserId: _currentUserId,
-          socket: socket,
-        ),
+    final route = MaterialPageRoute<void>(
+      builder: (_) => ChatConversationScreen(
+        conversation: conversation,
+        currentUserId: _currentUserId,
+        socket: socket,
       ),
     );
-
+    await Navigator.of(context).push(route);
+    await route.completed;
     if (!mounted) return;
     _refresh(null);
-    final draft = await ChatDrafts(_currentUserId, conversation.id).read();
-    if (mounted) {
-      setState(() {
-        if (draft == null) {
-          _draftIds.remove(conversation.id);
-        } else {
-          _draftIds.add(conversation.id);
-        }
-      });
-    }
+    setState(
+      () => _draftVersions.update(
+        conversation.id,
+        (v) => v + 1,
+        ifAbsent: () => 1,
+      ),
+    );
   }
 
   // Открытие чужого профиля.
@@ -488,8 +525,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                           ),
                                           child: Text(
                                             c.words(
-                                              'Удерживай чат, чтобы закрепить его или добавить в папку. Настройки сохраняются на этом устройстве.',
-                                              'Hold a chat to pin it or move it to a folder. These settings are saved on this device.',
+                                              'Смахни вправо для закрепления, влево для архива. Удерживай чат для других действий. Папки хранятся на устройстве.',
+                                              'Swipe right to pin or left to archive. Hold for more actions. Folders stay on this device.',
                                             ),
                                           ),
                                         ),
@@ -545,123 +582,13 @@ class _ChatsScreenState extends State<ChatsScreen> {
                               MediaQuery.sizeOf(context).height -
                                       MediaQuery.viewInsetsOf(context).bottom >
                                   360))
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                          child: LayoutBuilder(
-                            builder: (c, b) {
-                              final unread = _folders
-                                  .select(_conversations, ChatFolder.unread, '')
-                                  .length;
-                              final compact =
-                                  MediaQuery.textScalerOf(c).scale(13) > 14 ||
-                                  b.maxWidth < 320 ||
-                                  (unread > 0 && b.maxWidth < 380);
-                              return Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: [
-                                  for (final f in ChatFolder.values)
-                                    SizedBox(
-                                      height: compact ? 46 : 40,
-                                      width: compact
-                                          ? (b.maxWidth - 6) / 2
-                                          : (b.maxWidth - 18) *
-                                                switch (f) {
-                                                  ChatFolder.inbox => .15,
-                                                  ChatFolder.unread => .40,
-                                                  ChatFolder.favorites => .26,
-                                                  _ => .19,
-                                                },
-                                      child: Tooltip(
-                                        message: folderName(f),
-                                        excludeFromSemantics: true,
-                                        child: Material(
-                                          color: _folder == f
-                                              ? Theme.of(c).colorScheme.primary
-                                              : Theme.of(c)
-                                                    .colorScheme
-                                                    .surfaceContainerHigh,
-                                          clipBehavior: Clip.antiAlias,
-                                          shape: const StadiumBorder(),
-                                          child: InkWell(
-                                            onTap: () =>
-                                                setState(() => _folder = f),
-                                            child: Semantics(
-                                              selected: _folder == f,
-                                              button: true,
-                                              excludeSemantics: true,
-                                              label:
-                                                  f == ChatFolder.unread &&
-                                                      unread > 0
-                                                  ? "${folderName(f)}, $unread"
-                                                  : folderName(f),
-                                              child: Padding(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 6,
-                                                    ),
-                                                child: FittedBox(
-                                                  fit: BoxFit.scaleDown,
-                                                  child: Row(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      Text(
-                                                        folderName(f),
-                                                        style: TextStyle(
-                                                          fontSize: 13,
-                                                          fontWeight:
-                                                              FontWeight.w600,
-                                                          color: _folder == f
-                                                              ? Theme.of(c)
-                                                                    .colorScheme
-                                                                    .onPrimary
-                                                              : Theme.of(c)
-                                                                    .colorScheme
-                                                                    .onSurface,
-                                                        ),
-                                                      ),
-                                                      if (f ==
-                                                              ChatFolder
-                                                                  .unread &&
-                                                          unread > 0) ...[
-                                                        const SizedBox(
-                                                          width: 5,
-                                                        ),
-                                                        Badge.count(
-                                                          count: unread,
-                                                          backgroundColor:
-                                                              _folder == f
-                                                              ? Theme.of(c)
-                                                                    .colorScheme
-                                                                    .onPrimary
-                                                              : Theme.of(c)
-                                                                    .colorScheme
-                                                                    .primary,
-                                                          textColor:
-                                                              _folder == f
-                                                              ? Theme.of(c)
-                                                                    .colorScheme
-                                                                    .primary
-                                                              : Theme.of(c)
-                                                                    .colorScheme
-                                                                    .onPrimary,
-                                                        ),
-                                                      ],
-                                                    ],
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              );
-                            },
-                          ),
+                        FolderStrip(
+                          current: _folder,
+                          label: folderName,
+                          unread: _folders
+                              .select(_conversations, ChatFolder.unread, '')
+                              .length,
+                          onChanged: (f) => setState(() => _folder = f),
                         ),
                     ],
                   ),
@@ -718,37 +645,33 @@ class _ChatsScreenState extends State<ChatsScreen> {
     if (items.isEmpty) return [];
     final c = Theme.of(context).colorScheme;
     return [
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(19, 18, 19, 10),
-          child: Row(
-            children: [
-              if (pinned) ...[
+      if (!pinned) const SliverToBoxAdapter(child: SizedBox(height: 10)),
+      if (pinned)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(19, 18, 19, 10),
+            child: Row(
+              children: [
                 Icon(Icons.push_pin_rounded, color: c.primary, size: 17),
                 const SizedBox(width: 5),
-              ],
-              Expanded(
-                child: Text(
-                  pinned
-                      ? context.words('Закреплённые', 'Pinned')
-                      : _folder == ChatFolder.inbox
-                      ? context.words('Диалоги', 'Conversations')
-                      : folderName(_folder),
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: c.onSurface,
+                Expanded(
+                  child: Text(
+                    context.words('Закреплённые', 'Pinned'),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: c.onSurface,
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                items.length.toString(),
-                style: TextStyle(color: c.onSurfaceVariant),
-              ),
-            ],
+                Text(
+                  items.length.toString(),
+                  style: TextStyle(color: c.onSurfaceVariant),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         sliver: SliverList.builder(
@@ -775,7 +698,13 @@ class _ChatsScreenState extends State<ChatsScreen> {
                       endIndent: 14,
                       color: _divider,
                     ),
-                  _buildConversationTile(item),
+                  ChatSwipe(
+                    id: item.id,
+                    pinned: pinned,
+                    archived: _folders.has(ChatFlag.archived, item.id),
+                    onChange: (flag) => _toggle(flag, item.id),
+                    child: _buildConversationTile(item),
+                  ),
                 ],
               ),
             );
@@ -798,7 +727,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
         onTap: () => _openConversation(conversation),
         borderRadius: BorderRadius.circular(14),
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           child: Row(
             children: [
               GestureDetector(
@@ -845,22 +774,29 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
                     const SizedBox(height: 5),
 
-                    Text(
-                      _draftIds.contains(conversation.id)
-                          ? context.words('Черновик', 'Draft')
-                          : conversation.lastMessage.isEmpty
-                          ? _t('chatsStartConversation')
-                          : conversation.lastMessage,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Montserrat',
-                        color:
-                            _draftIds.contains(conversation.id) ||
-                                conversation.unreadCount > 0
-                            ? Theme.of(context).colorScheme.primary
-                            : _secondaryText,
-                        fontSize: 14,
+                    DraftPreview(
+                      key: ValueKey((
+                        _currentUserId,
+                        conversation.id,
+                        _draftVersions[conversation.id],
+                      )),
+                      user: _currentUserId,
+                      chat: conversation.id,
+                      fallback: Text(
+                        conversation.lastMessage.isEmpty
+                            ? _t('chatsStartConversation')
+                            : conversation.lastMessage,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: conversation.unreadCount > 0
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: conversation.unreadCount > 0
+                              ? _primaryText
+                              : _secondaryText,
+                        ),
                       ),
                     ),
                   ],

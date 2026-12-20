@@ -19,6 +19,7 @@ import '../services/chat_drafts.dart';
 import '../widgets/bingo_background_pattern.dart';
 
 import '../widgets/chat_controls.dart';
+import '../widgets/conversation_tools.dart';
 import 'public_profile_screen.dart';
 
 class ChatConversationScreen extends StatefulWidget {
@@ -57,8 +58,29 @@ class _ConversationState extends State<ChatConversationScreen>
       _older = false,
       _again = false,
       _sending = false,
-      _away = false,
-      _unread = false;
+      _away = false;
+  final _selected = <int>{};
+  int _pendingCount = 0;
+  int? _boundary;
+  bool _showJump = false;
+  void _toggleSelection(ChatMessage m) {
+    _focus.unfocus();
+    setState(() {
+      if (!_selected.remove(m.id)) _selected.add(m.id);
+    });
+  }
+
+  void _closeSelection() => setState(_selected.clear);
+  Future<void> _copySelected() async {
+    await Clipboard.setData(
+      ClipboardData(text: selectedText(_items, _selected)),
+    );
+    if (mounted) {
+      _closeSelection();
+      _notice(t('copied'));
+    }
+  }
+
   int _seen = 0, _marked = 0, _cursor = 0;
   ChatMessage? _reply;
   String? _error, _failedKey, _failedBody;
@@ -198,7 +220,7 @@ class _ConversationState extends State<ChatConversationScreen>
     if (m.id <= 0 || _ids.contains(m.id)) return;
     setState(() {
       _add(m, live: true);
-      if (!_bottom && m.senderId != widget.currentUserId) _unread = true;
+
       // Only a complete history page can advance the sync cursor.
       // A live event can arrive before events missed during a disconnect.
     });
@@ -206,8 +228,15 @@ class _ConversationState extends State<ChatConversationScreen>
   }
 
   // Descending IDs keep the newest item at offset zero in a reversed list.
-  void _add(ChatMessage m, {bool live = false}) {
+  void _add(ChatMessage m, {bool live = false, bool catchUp = false}) {
     if (!_ids.add(m.id)) return;
+    if (!_first &&
+        !_bottom &&
+        m.senderId != widget.currentUserId &&
+        (live || catchUp)) {
+      _pendingCount++;
+      if (_pendingCount == 1 || m.id < (_boundary ?? m.id)) _boundary = m.id;
+    }
     if (live) {
       final now = DateTime.now();
       _arrivals.removeWhere((_, time) => now.difference(time).inSeconds >= 1);
@@ -256,10 +285,13 @@ class _ConversationState extends State<ChatConversationScreen>
           setState(() {
             _error = null;
             _seen = max(_seen, page.seen);
-            for (final m in page.items.reversed) {
-              _add(m);
+            for (final m in initial ? page.items.reversed : page.items) {
+              _add(m, catchUp: !initial);
             }
-            if (initial) _more = page.items.length == 50;
+            if (initial) {
+              _more = page.items.length == 50;
+              _boundary = unreadBoundary(_items, chat, widget.currentUserId);
+            }
             _first = false;
           });
           if (page.items.isNotEmpty) {
@@ -273,7 +305,7 @@ class _ConversationState extends State<ChatConversationScreen>
           if (initial || page.items.length < 50) break;
         }
       } while (_again && mounted);
-      _mark();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _mark());
     } catch (e) {
       if (mounted) setState(() => _error = _describe(e));
     } finally {
@@ -292,6 +324,7 @@ class _ConversationState extends State<ChatConversationScreen>
           _add(m);
         }
         _more = p.items.length == 50;
+        _boundary ??= unreadBoundary(_items, chat, widget.currentUserId);
       });
     } catch (e) {
       if (mounted) _notice(_describe(e));
@@ -303,14 +336,23 @@ class _ConversationState extends State<ChatConversationScreen>
   void _scrollChanged() {
     if (_scroll.position.extentAfter < 180) _loadOlder();
     if (_bottom) {
-      if (_unread) setState(() => _unread = false);
+      if (_showJump || _pendingCount > 0) {
+        setState(() {
+          _showJump = false;
+          _pendingCount = 0;
+        });
+      }
       _mark();
+    } else if (!_showJump) {
+      setState(() => _showJump = true);
     }
   }
 
   Future<void> _mark() async {
     if (!mounted ||
         _away ||
+        _busy ||
+        _error != null ||
         !_bottom ||
         _items.isEmpty ||
         _first ||
@@ -333,6 +375,10 @@ class _ConversationState extends State<ChatConversationScreen>
 
   void _jump() {
     if (_scroll.hasClients) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _scroll.jumpTo(0);
+        return;
+      }
       _scroll.animateTo(
         0,
         duration: const Duration(milliseconds: 210),
@@ -446,7 +492,6 @@ class _ConversationState extends State<ChatConversationScreen>
   }
 
   Future<void> _actions(ChatMessage m) async {
-    final own = m.senderId == widget.currentUserId;
     final result = await showModalBottomSheet<Object>(
       context: context,
       showDragHandle: true,
@@ -457,6 +502,16 @@ class _ConversationState extends State<ChatConversationScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              ListTile(
+                leading: const Icon(Icons.check_circle_outline_rounded),
+                title: Text(context.words('Выбрать', 'Select')),
+                subtitle: Text(
+                  m.body,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => Navigator.pop(c, 4),
+              ),
               Text(
                 t('chatQuickReply'),
                 style: Theme.of(c).textTheme.labelMedium,
@@ -495,26 +550,14 @@ class _ConversationState extends State<ChatConversationScreen>
                 title: Text(t('copyText')),
                 onTap: () => Navigator.pop(c, 2),
               ),
-              for (final action in [
-                ChatAction.forward,
-                ChatAction.pin,
-                if (own) ChatAction.edit,
-                if (own) ChatAction.delete,
-              ])
-                ListTile(
-                  leading: Icon(action.icon),
-                  title: Text(action.label(c)),
-                  subtitle: Text(c.words('В разработке', 'In development')),
-                  onTap: () => Navigator.pop(c, action),
-                ),
             ],
           ),
         ),
       ),
     );
     if (!mounted || result == null) return;
-    if (result is ChatAction) {
-      _pending(result);
+    if (result == 4) {
+      _toggleSelection(m);
       return;
     }
     if (result == 3) {
@@ -609,14 +652,56 @@ class _ConversationState extends State<ChatConversationScreen>
       ),
     ),
   );
+  Widget _messageRow(ChatMessage m, Widget bubble) {
+    final selected = _selected.contains(m.id);
+    return AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 170),
+      decoration: BoxDecoration(
+        color: selected || _highlight == m.id
+            ? colors.primary.withValues(alpha: .16)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: _selected.isEmpty
+          ? bubble
+          : Semantics(
+              selected: selected,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _toggleSelection(m),
+                onLongPress: () => _toggleSelection(m),
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Icon(
+                        selected
+                            ? Icons.check_circle_rounded
+                            : Icons.radio_button_unchecked_rounded,
+                        color: selected
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
+                      ),
+                    ),
+                    Expanded(child: IgnorePointer(child: bubble)),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+
   Widget _bubble(int i) {
     final m = _items[i], out = m.senderId == widget.currentUserId;
     bool same(ChatMessage x) =>
         x.senderId == m.senderId &&
         DateUtils.isSameDay(m.createdAt, x.createdAt) &&
         m.createdAt.difference(x.createdAt).inMinutes.abs() < 5;
-    final end = i == 0 || !same(_items[i - 1]);
-    final start = i + 1 == _items.length || !same(_items[i + 1]);
+    final end = i == 0 || _items[i - 1].id == _boundary || !same(_items[i - 1]);
+    final start =
+        m.id == _boundary || i + 1 == _items.length || !same(_items[i + 1]);
     final date =
         i + 1 == _items.length ||
         !DateUtils.isSameDay(m.createdAt, _items[i + 1].createdAt);
@@ -663,105 +748,112 @@ class _ConversationState extends State<ChatConversationScreen>
               ),
             ),
           ),
-        ReplySwipe(
-          onReply: () => _answer(m),
-          animate:
-              arrival != null &&
-              DateTime.now().difference(arrival).inMilliseconds < 350 &&
-              !MediaQuery.disableAnimationsOf(context),
-          child: Align(
-            alignment: out ? Alignment.centerRight : Alignment.centerLeft,
-            child: GestureDetector(
-              onLongPress: () => _actions(m),
-              child: Container(
-                margin: EdgeInsets.only(bottom: end ? 8 : 4),
-                padding: const EdgeInsets.fromLTRB(13, 9, 11, 6),
-                constraints: BoxConstraints(
-                  maxWidth: min(500, Responsive(context).width * .81),
-                ),
-                decoration: BoxDecoration(
-                  color: out ? colors.primary : colors.surface,
-                  borderRadius: radius,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.shadow.withValues(alpha: .08),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (m.quote != null)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 6),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: out
-                              ? ink.withValues(alpha: .15)
-                              : colors.onSurface.withValues(alpha: .12),
-                          border: Border(
-                            left: BorderSide(
-                              width: 3,
-                              color: out
-                                  ? ink.withValues(alpha: .8)
-                                  : colors.onSurface,
-                            ),
-                          ),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          m.quote!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: ink, fontSize: 12),
-                        ),
+        if (m.id == _boundary) const UnreadDivider(),
+        _messageRow(
+          m,
+          ReplySwipe(
+            onReply: () {
+              if (_selected.isEmpty) _answer(m);
+            },
+            animate:
+                arrival != null &&
+                DateTime.now().difference(arrival).inMilliseconds < 350 &&
+                !MediaQuery.disableAnimationsOf(context),
+            child: Align(
+              alignment: out ? Alignment.centerRight : Alignment.centerLeft,
+              child: GestureDetector(
+                onLongPress: () => _actions(m),
+
+                child: Container(
+                  margin: EdgeInsets.only(bottom: end ? 8 : 4),
+                  padding: const EdgeInsets.fromLTRB(13, 9, 11, 6),
+                  constraints: BoxConstraints(
+                    maxWidth: min(500, Responsive(context).width * .81),
+                  ),
+                  decoration: BoxDecoration(
+                    color: out ? colors.primary : colors.surface,
+                    borderRadius: radius,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.shadow.withValues(alpha: .08),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1),
                       ),
-                    Wrap(
-                      alignment: WrapAlignment.end,
-                      crossAxisAlignment: WrapCrossAlignment.end,
-                      spacing: 13,
-                      runSpacing: 4,
-                      children: [
-                        Text(
-                          m.body,
-                          style: TextStyle(
-                            fontSize: 15,
-                            height: 1.32,
-                            color: ink,
-                            fontWeight: FontWeight.w500,
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (m.quote != null)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: out
+                                ? ink.withValues(alpha: .15)
+                                : colors.onSurface.withValues(alpha: .12),
+                            border: Border(
+                              left: BorderSide(
+                                width: 3,
+                                color: out
+                                    ? ink.withValues(alpha: .8)
+                                    : colors.onSurface,
+                              ),
+                            ),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            m.quote!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: ink, fontSize: 12),
                           ),
                         ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              bingoTime(m.createdAt),
-                              style: TextStyle(fontSize: 11, color: meta),
+                      Wrap(
+                        alignment: WrapAlignment.end,
+                        crossAxisAlignment: WrapCrossAlignment.end,
+                        spacing: 13,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            m.body,
+                            style: TextStyle(
+                              fontSize: 15,
+                              height: 1.32,
+                              color: ink,
+                              fontWeight: FontWeight.w500,
                             ),
-                            if (out) ...[
-                              const SizedBox(width: 5),
-                              Icon(
-                                m.id <= _seen
-                                    ? Icons.done_all_rounded
-                                    : Icons.check_rounded,
-                                size: 16,
-                                color: meta,
-                                semanticLabel: t(
-                                  m.id <= _seen ? 'seen' : 'sent',
-                                ),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                bingoTime(m.createdAt),
+                                style: TextStyle(fontSize: 11, color: meta),
                               ),
+                              if (out) ...[
+                                const SizedBox(width: 5),
+                                Icon(
+                                  m.id <= _seen
+                                      ? Icons.done_all_rounded
+                                      : Icons.check_rounded,
+                                  size: 16,
+                                  color: meta,
+                                  semanticLabel: t(
+                                    m.id <= _seen ? 'seen' : 'sent',
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
-                        ),
-                      ],
-                    ),
-                  ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -884,102 +976,115 @@ class _ConversationState extends State<ChatConversationScreen>
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: colors.surfaceContainerLowest,
-    body: Stack(
-      children: [
-        Positioned.fill(child: BingoBackgroundPattern(isDark: dark)),
-        SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 740),
-              child: Column(
-                children: [
-                  _header(),
-                  if (_error != null)
-                    TextButton(
-                      onPressed: _sync,
-                      child: Text('$_error · ${t('chatsRetry')}', maxLines: 2),
-                    ),
-                  Expanded(
-                    child: _first && _error == null
-                        ? const BingoSkeleton(kind: SkeletonKind.messages)
-                        : _items.isEmpty && _error != null
-                        ? const SizedBox.shrink()
-                        : _items.isEmpty
-                        ? SingleChildScrollView(
-                            child: BingoEmpty(
-                              mascot: 1,
-                              title: t('chatsStartConversation'),
-                            ),
-                          )
-                        : Stack(
-                            children: [
-                              ListView.builder(
-                                controller: _scroll,
-                                reverse: true,
-                                keyboardDismissBehavior:
-                                    ScrollViewKeyboardDismissBehavior.onDrag,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                itemCount: _items.length + (_more ? 1 : 0),
-                                itemBuilder: (_, i) => i < _items.length
-                                    ? KeyedSubtree(
-                                        key: GlobalObjectKey(_items[i]),
-                                        child: AnimatedContainer(
-                                          duration: Duration(
-                                            milliseconds:
-                                                MediaQuery.disableAnimationsOf(
-                                                  context,
-                                                )
-                                                ? 0
-                                                : 200,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: _highlight == _items[i].id
-                                                ? colors.primary.withValues(
-                                                    alpha: .21,
-                                                  )
-                                                : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(
-                                              18,
+  Widget build(BuildContext context) => PopScope(
+    canPop: _selected.isEmpty,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop && _selected.isNotEmpty) _closeSelection();
+    },
+    child: Scaffold(
+      backgroundColor: colors.surfaceContainerLowest,
+      body: Stack(
+        children: [
+          Positioned.fill(child: BingoBackgroundPattern(isDark: dark)),
+          SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 740),
+                child: Column(
+                  children: [
+                    if (_selected.isEmpty)
+                      _header()
+                    else
+                      SelectionBar(
+                        count: _selected.length,
+                        close: _closeSelection,
+                        copy: _copySelected,
+                        share: () =>
+                            shareText(context, selectedText(_items, _selected)),
+                      ),
+                    if (_error != null)
+                      TextButton(
+                        onPressed: _sync,
+                        child: Text(
+                          '$_error · ${t('chatsRetry')}',
+                          maxLines: 2,
+                        ),
+                      ),
+                    Expanded(
+                      child: _first && _error == null
+                          ? const BingoSkeleton(kind: SkeletonKind.messages)
+                          : _items.isEmpty && _error != null
+                          ? const SizedBox.shrink()
+                          : _items.isEmpty
+                          ? SingleChildScrollView(
+                              child: BingoEmpty(
+                                mascot: 1,
+                                title: t('chatsStartConversation'),
+                              ),
+                            )
+                          : Stack(
+                              children: [
+                                ListView.builder(
+                                  controller: _scroll,
+                                  reverse: true,
+                                  keyboardDismissBehavior:
+                                      ScrollViewKeyboardDismissBehavior.onDrag,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  itemCount: _items.length + (_more ? 1 : 0),
+                                  itemBuilder: (_, i) => i < _items.length
+                                      ? KeyedSubtree(
+                                          key: GlobalObjectKey(_items[i]),
+                                          child: _bubble(i),
+                                        )
+                                      : Center(
+                                          child: TextButton(
+                                            onPressed: _older
+                                                ? null
+                                                : _loadOlder,
+                                            child: Text(
+                                              t(
+                                                _older
+                                                    ? 'syncing'
+                                                    : 'loadOlder',
+                                              ),
                                             ),
                                           ),
-                                          child: _bubble(i),
                                         ),
-                                      )
-                                    : Center(
-                                        child: TextButton(
-                                          onPressed: _older ? null : _loadOlder,
-                                          child: Text(
-                                            t(_older ? 'syncing' : 'loadOlder'),
-                                          ),
+                                ),
+                                if (_showJump || _pendingCount > 0)
+                                  Positioned(
+                                    right: 12,
+                                    bottom: 10,
+                                    child: FloatingActionButton.small(
+                                      heroTag: null,
+                                      onPressed: _jump,
+                                      tooltip: context.words(
+                                        'К последним сообщениям',
+                                        'Latest messages',
+                                      ),
+                                      child: Badge.count(
+                                        count: _pendingCount,
+                                        isLabelVisible: _pendingCount > 0,
+                                        maxCount: 99,
+                                        child: const Icon(
+                                          Icons.arrow_downward_rounded,
                                         ),
                                       ),
-                              ),
-                              if (_unread)
-                                Positioned(
-                                  right: 12,
-                                  bottom: 10,
-                                  child: FloatingActionButton.small(
-                                    heroTag: null,
-                                    onPressed: _jump,
-                                    child: const Icon(
-                                      Icons.arrow_downward_rounded,
                                     ),
                                   ),
-                                ),
-                            ],
-                          ),
-                  ),
-                  _composer(),
-                ],
+                              ],
+                            ),
+                    ),
+                    if (_selected.isEmpty) _composer(),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
