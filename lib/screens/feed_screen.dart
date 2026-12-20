@@ -261,6 +261,27 @@ class _FeedScreenState extends State<FeedScreen> {
     final posts = _visiblePosts;
 
     if (_loading) return const BingoSkeleton(kind: SkeletonKind.feed);
+    if (posts.isEmpty && !_loadFailed) {
+      return CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: BingoEmpty(
+              title: _t(switch (_feedScope) {
+                'saved' => 'bingoSavedTitle',
+                'following' => 'bingoFollowsTitle',
+                _ => 'feedEmptyTitle',
+              }),
+              action: _feedScope == 'home'
+                  ? context.words('Написать пост', 'Write a post')
+                  : null,
+              onPressed: _showCreatePost,
+            ),
+          ),
+        ],
+      );
+    }
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       itemCount: posts.length + 1,
@@ -279,24 +300,6 @@ class _FeedScreenState extends State<FeedScreen> {
                   icon: const Icon(Icons.refresh),
                   label: Text(_t('chatsRetry')),
                 ),
-              )
-            else if (posts.isEmpty)
-              BingoEmpty(
-                mascot: _feedScope == 'saved' ? 4 : 1,
-                title: _t(switch (_feedScope) {
-                  'saved' => 'bingoSavedTitle',
-                  'following' => 'bingoFollowsTitle',
-                  _ => 'feedEmptyTitle',
-                }),
-                detail: _t(switch (_feedScope) {
-                  'saved' => 'bingoSavedHelp',
-                  'following' => 'bingoFollowsHelp',
-                  _ => 'feedEmptyText',
-                }),
-                action: _feedScope == 'home'
-                    ? context.words('Написать пост', 'Write a post')
-                    : null,
-                onPressed: _showCreatePost,
               ),
             if (_more)
               TextButton(

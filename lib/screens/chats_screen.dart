@@ -21,6 +21,9 @@ import '../widgets/user_avatar.dart';
 
 import 'chat_conversation_screen.dart';
 import 'public_profile_screen.dart';
+import 'communities_screen.dart';
+import 'contacts_screen.dart';
+import '../widgets/people_picker.dart';
 
 class ChatsScreen extends StatefulWidget {
   const ChatsScreen({super.key});
@@ -37,6 +40,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
   io.Socket? _socket;
 
   int _currentUserId = 0;
+  String _username = '';
+  bool _opening = false;
 
   bool _loading = true;
 
@@ -132,6 +137,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
         }
         if (!mounted || stamp != _revision) return;
         _currentUserId = id;
+        _username = (user['username'] ?? '').toString();
         _folders = folders;
 
         _conversations = ChatConversation.mergeSnapshot(_conversations, items);
@@ -351,27 +357,71 @@ class _ChatsScreenState extends State<ChatsScreen> {
     }
   }
 
-  // Создание нового чата.
-  Future<void> _createConversation() async {
-    final selectedUser = await showModalBottomSheet<ChatUser>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: AppColors.clear,
-      builder: (context) => _UserSearchSheet(
-        currentUserId: _currentUserId,
-        isDark: _isDark,
-        errorText: _errorText,
-        title: _t('chatsNewChat'),
-        searchHint: _t('chatsNewChatHint'),
-        emptyText: _t('chatsSearchUsersPrompt'),
-        noResultsText: _t('chatsSearchUsersEmpty'),
+  List<ChatUser> get _recent => [
+    for (final chat in _conversations)
+      if ((chat.peerUserId ?? 0) > 0 &&
+          !_folders.has(ChatFlag.archived, chat.id))
+        ChatUser(
+          id: chat.peerUserId!,
+          username: chat.peerUsername,
+          displayName: chat.peerDisplayName,
+          avatarUrl: chat.peerAvatarUrl,
+        ),
+  ].take(12).toList();
+
+  Future<void> _contacts() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ContactsScreen(
+          me: _currentUserId,
+          username: _username,
+          recent: _recent,
+          write: _write,
+        ),
       ),
     );
+    if (mounted) _refresh(null);
+  }
 
-    if (!mounted || selectedUser == null) return;
+  Future<void> _createConversation() async {
+    final choice = await pickPerson(
+      context,
+      me: _currentUserId,
+      recent: _recent,
+    );
+    if (!mounted || choice == null) return;
+    if (choice is ChatUser) {
+      await _write(choice);
+    } else if (choice == ComposeChoice.contacts) {
+      await _contacts();
+    } else if (choice == ComposeChoice.group ||
+        choice == ComposeChoice.channel) {
+      final name = await createCommunity(
+        context,
+        channel: choice == ComposeChoice.channel,
+      );
+      if (mounted && name != null) {
+        _showNotice(
+          context.words(
+            '«$name» теперь в разделе «Сообщества»',
+            '“$name” is now in Communities',
+          ),
+        );
+      }
+    }
+  }
 
+  Future<void> _write(ChatUser selectedUser) async {
+    if (!mounted || _opening) return;
+    _opening = true;
     try {
+      for (final chat in _conversations) {
+        if (chat.peerUserId == selectedUser.id) {
+          await _openConversation(chat);
+          return;
+        }
+      }
       final conversationId = await ChatApiService.createConversation(
         selectedUser.id,
       );
@@ -397,6 +447,8 @@ class _ChatsScreenState extends State<ChatsScreen> {
       await _openConversation(conversation);
     } catch (error) {
       if (mounted) _showNotice(_errorText(error));
+    } finally {
+      _opening = false;
     }
   }
 
@@ -504,6 +556,11 @@ class _ChatsScreenState extends State<ChatsScreen> {
                               ),
                             ),
 
+                            IconButton(
+                              tooltip: context.words('Контакты', 'Contacts'),
+                              onPressed: _currentUserId == 0 ? null : _contacts,
+                              icon: const Icon(Icons.contacts_outlined),
+                            ),
                             IconButton(
                               tooltip: context.words(
                                 'Управление чатами',
@@ -881,7 +938,6 @@ class _ChatsScreenState extends State<ChatsScreen> {
   Widget _buildEmptyState() {
     if (_searchController.text.trim().isNotEmpty) {
       return BingoEmpty(
-        mascot: 4,
         title: _t('chatsNoSearchResults'),
         action: context.words('Сбросить поиск', 'Clear search'),
         onPressed: () {
@@ -892,19 +948,12 @@ class _ChatsScreenState extends State<ChatsScreen> {
     }
     if (_folder == ChatFolder.inbox) {
       return BingoEmpty(
-        mascot: 1,
         title: _t('chatsEmptyTitle'),
-        detail: _t('chatsEmptyText'),
         action: _t('chatsNewChat'),
         onPressed: _currentUserId == 0 ? null : _createConversation,
       );
     }
     return BingoEmpty(
-      mascot: switch (_folder) {
-        ChatFolder.archive => 7,
-        ChatFolder.favorites => 5,
-        _ => 3,
-      },
       title: switch (_folder) {
         ChatFolder.archive => context.words(
           'В архиве пока пусто',
@@ -916,278 +965,9 @@ class _ChatsScreenState extends State<ChatsScreen> {
         ),
         _ => _t('bingoCaught'),
       },
-      detail: _folder == ChatFolder.unread
-          ? ''
-          : context.words(
-              'Удерживай чат, чтобы переместить его сюда',
-              'Hold a chat to move it here',
-            ),
-      action: _t('bingoBackChats'),
-      onPressed: () => setState(() => _folder = ChatFolder.inbox),
     );
   }
 }
-
-// ============================================================
-// USER SEARCH SHEET
-// ============================================================
-
-class _UserSearchSheet extends StatefulWidget {
-  final int currentUserId;
-  final bool isDark;
-  final String Function(Object error) errorText;
-  final String title;
-  final String searchHint;
-  final String emptyText;
-  final String noResultsText;
-
-  const _UserSearchSheet({
-    required this.currentUserId,
-    required this.isDark,
-    required this.errorText,
-    required this.title,
-    required this.searchHint,
-    required this.emptyText,
-    required this.noResultsText,
-  });
-
-  @override
-  State<_UserSearchSheet> createState() => _UserSearchSheetState();
-}
-
-class _UserSearchSheetState extends State<_UserSearchSheet> {
-  late final TextEditingController _controller;
-
-  List<ChatUser> _users = [];
-
-  bool _loading = false;
-  bool _hasSearched = false;
-
-  String? _error;
-
-  Color get _primaryText =>
-      widget.isDark ? AppColors.lightSurface : AppColors.lightText;
-
-  Color get _secondaryText => widget.isDark
-      ? AppColors.darkSecondaryText
-      : AppColors.lightSecondaryText;
-
-  Color get _surface =>
-      widget.isDark ? AppColors.darkField : AppColors.lightField;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _controller = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _search() async {
-    final query = _controller.text.trim();
-
-    if (query.isEmpty || _loading) return;
-
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-
-    try {
-      final users = await ChatApiService.searchUsers(query);
-
-      if (!mounted) return;
-
-      setState(() {
-        _users = users
-            .where((user) => user.id != widget.currentUserId)
-            .toList();
-
-        _loading = false;
-        _hasSearched = true;
-      });
-    } catch (error) {
-      if (!mounted) return;
-
-      setState(() {
-        _loading = false;
-        _error = widget.errorText(error);
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final responsive = Responsive(context);
-
-    final media = MediaQuery.of(context);
-
-    final availableHeight =
-        (media.size.height - media.viewInsets.bottom - media.viewPadding.top)
-            .clamp(0.0, media.size.height)
-            .toDouble();
-
-    return Container(
-      height: availableHeight * 0.9,
-      constraints: BoxConstraints(maxHeight: availableHeight * 0.92),
-      decoration: BoxDecoration(
-        color: widget.isDark ? AppColors.darkSurface : AppColors.lightSurface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            responsive.s(18),
-            responsive.s(16),
-            responsive.s(18),
-            responsive.s(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: _secondaryText.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-
-              SizedBox(height: responsive.s(18)),
-
-              Text(
-                widget.title,
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  color: _primaryText,
-                  fontSize: responsive.s(18),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-
-              SizedBox(height: responsive.s(13)),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      autofocus: true,
-                      onSubmitted: (_) => _search(),
-                      style: TextStyle(color: _primaryText, fontSize: 13),
-                      decoration: InputDecoration(
-                        hintText: widget.searchHint,
-                        filled: true,
-                        fillColor: _surface,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(15),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(width: 8),
-
-                  IconButton.filled(
-                    onPressed: _loading ? null : _search,
-                    icon: const Icon(Icons.search_rounded),
-                  ),
-                ],
-              ),
-
-              SizedBox(height: responsive.s(12)),
-
-              Expanded(
-                child: _loading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _error != null
-                    ? Center(
-                        child: Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: _secondaryText),
-                        ),
-                      )
-                    : _users.isEmpty
-                    ? Center(
-                        child: Text(
-                          _hasSearched
-                              ? widget.noResultsText
-                              : widget.emptyText,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: _secondaryText),
-                        ),
-                      )
-                    : ListView.separated(
-                        itemCount: _users.length,
-                        separatorBuilder: (_, _) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final user = _users[index];
-
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-
-                            leading: GestureDetector(
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => PublicProfileScreen(
-                                    userId: user.id,
-                                    fallbackName: user.displayName,
-                                    fallbackUsername: user.username,
-                                  ),
-                                ),
-                              ),
-                              child: UserAvatar(
-                                imageUrl: user.avatarUrl,
-                                name: user.displayName,
-                                size: 45,
-                              ),
-                            ),
-
-                            title: Text(
-                              user.displayName,
-                              style: TextStyle(
-                                color: _primaryText,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-
-                            subtitle: Text(
-                              '@${user.username}',
-                              style: TextStyle(
-                                color: _secondaryText,
-                                fontSize: 11,
-                              ),
-                            ),
-
-                            onTap: () {
-                              Navigator.of(context).pop(user);
-                            },
-                          );
-                        },
-                      ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================
-// HELPERS
-// ============================================================
 
 int _intValue(dynamic value) {
   if (value is int) return value;

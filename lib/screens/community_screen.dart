@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/bingo_ui.dart';
+import '../widgets/bingo_states.dart';
 import '../widgets/bingo_background_pattern.dart';
 import '../l10n/app_localizations.dart';
 
@@ -580,65 +581,13 @@ class _CommunityState extends State<CommunityScreen> {
                   top: false,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(10, 10, 10, 26),
-                    child: BingoCard(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 22, 16, 28),
-                          child: Column(
-                            children: [
-                              Icon(
-                                [
-                                  Icons.article_outlined,
-                                  Icons.photo_library_outlined,
-                                  Icons.video_library_outlined,
-                                  Icons.folder_outlined,
-                                ][section],
-                                size: 38,
-                                color: c.onSurfaceVariant,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                [
-                                  w(
-                                    'Здесь будут записи',
-                                    'Posts will appear here',
-                                  ),
-                                  w(
-                                    'Здесь будут фотографии',
-                                    'Photos will appear here',
-                                  ),
-                                  w(
-                                    'Здесь будут видео',
-                                    'Videos will appear here',
-                                  ),
-                                  w(
-                                    'Здесь будут файлы',
-                                    'Files will appear here',
-                                  ),
-                                ][section],
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 16,
-                                  color: c.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                channel
-                                    ? w(
-                                        'Материалы канала пока недоступны',
-                                        'Channel content is not available yet',
-                                      )
-                                    : w(
-                                        'Материалы сообщества пока недоступны',
-                                        'Group content is not available yet',
-                                      ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    child: BingoEmpty(
+                      title: [
+                        w('Записей пока нет', 'Posts will appear here'),
+                        w('Фотографий пока нет', 'Photos will appear here'),
+                        w('Видео пока нет', 'Videos will appear here'),
+                        w('Файлов пока нет', 'Files will appear here'),
+                      ][section],
                     ),
                   ),
                 ),

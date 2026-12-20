@@ -66,7 +66,7 @@ void main() {
     expect(find.text('Post 10'), findsNothing);
   });
   testWidgets(
-    'empty cards and skeletons adapt to narrow screens and both themes',
+    'plain empty states and skeletons adapt to narrow screens and both themes',
     (tester) async {
       tester.view.physicalSize = const Size(320, 530);
       tester.view.devicePixelRatio = 1;
@@ -82,9 +82,7 @@ void main() {
                 child: ListView(
                   children: [
                     BingoEmpty(
-                      mascot: 1,
                       title: 'Пока нет новых рекомендаций',
-                      detail: 'Создайте место для общения по интересам.',
                       action: 'Создать сообщество',
                       onPressed: () => taps++,
                     ),
@@ -95,9 +93,11 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.byType(FilledButton));
+        expect(find.byType(Image), findsNothing);
+        expect(find.byType(Card), findsNothing);
+        await tester.ensureVisible(find.byType(TextButton));
         await tester.pumpAndSettle();
-        await tester.tap(find.byType(FilledButton));
+        await tester.tap(find.byType(TextButton));
         expect(taps, 1);
         for (final kind in SkeletonKind.values) {
           await tester.pumpWidget(

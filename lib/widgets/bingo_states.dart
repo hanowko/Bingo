@@ -1,88 +1,43 @@
 import 'package:flutter/material.dart';
 
 class BingoEmpty extends StatelessWidget {
-  final int mascot;
-  final String title, detail;
+  final String title;
   final String? action;
   final VoidCallback? onPressed;
   const BingoEmpty({
     super.key,
-    required this.mascot,
     required this.title,
-    this.detail = '',
     this.action,
     this.onPressed,
   });
-
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final light = Theme.of(context).brightness == Brightness.light;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 365),
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            color: colors.surface,
-            border: Border.all(color: colors.outlineVariant),
-            boxShadow: light
-                ? [
-                    const BoxShadow(
-                      color: Color(0x0B24314A),
-                      offset: Offset(0, 6),
-                      blurRadius: 18,
-                    ),
-                  ]
-                : null,
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.4,
+              fontWeight: FontWeight.w500,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset(
-                'assets/images/maskots/maskot_$mascot.png',
-                height: 104,
-                excludeFromSemantics: true,
-                fit: BoxFit.contain,
-              ),
-              const SizedBox(height: 14),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: colors.onSurface,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              if (detail.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(
-                  detail,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: colors.onSurfaceVariant,
-                    height: 1.45,
-                    fontSize: 14,
-                  ),
-                ),
-              ],
-              if (action != null) ...[
-                const SizedBox(height: 18),
-                FilledButton(
-                  onPressed: onPressed,
-                  child: Text(action!, textAlign: TextAlign.center),
-                ),
-              ],
-            ],
-          ),
-        ),
+          if (action != null && onPressed != null) ...[
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: onPressed,
+              child: Text(action!, textAlign: TextAlign.center),
+            ),
+          ],
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 enum SkeletonKind { feed, rows, messages }

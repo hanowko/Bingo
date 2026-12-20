@@ -56,6 +56,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
 
     _searchController = TextEditingController();
 
+    _communityUpdates.addListener(_reload);
     _communities = [];
     _reload();
   }
@@ -109,6 +110,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
 
   @override
   void dispose() {
+    _communityUpdates.removeListener(_reload);
     _searchController.dispose();
     super.dispose();
   }
@@ -346,15 +348,20 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
     final joined = _joinedCommunities;
     final hasSearch = _searchController.text.trim().isNotEmpty;
 
+    if (visible.isEmpty &&
+        (hasSearch || joined.isEmpty || _selectedCategory != 'forYou')) {
+      return CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverFillRemaining(hasScrollBody: false, child: _buildEmptyState()),
+        ],
+      );
+    }
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
       ),
-      padding:
-          visible.isEmpty &&
-              (hasSearch || joined.isEmpty || _selectedCategory != 'forYou')
-          ? EdgeInsets.zero
-          : const EdgeInsets.fromLTRB(16, 15, 16, 18),
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 18),
       children: [
         if (_selectedCategory == 'forYou' &&
             !hasSearch &&
@@ -657,9 +664,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   Widget _buildEmptyState() {
     if (_searchController.text.trim().isNotEmpty) {
       return BingoEmpty(
-        mascot: 4,
         title: _t('communitiesEmptyTitle'),
-        detail: _t('communitiesEmptyDescription'),
         action: context.words('Сбросить поиск', 'Clear search'),
         onPressed: () {
           FocusScope.of(context).unfocus();
@@ -669,7 +674,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
     }
     final subscriptions = _selectedCategory == 'subscriptions';
     return BingoEmpty(
-      mascot: 5,
       title: switch (_selectedCategory) {
         'channels' => context.words('Каналов пока нет', 'No channels yet'),
         'groups' => context.words('Групп пока нет', 'No groups yet'),
@@ -685,15 +689,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                   'No new suggestions yet',
                 ),
       },
-      detail: subscriptions
-          ? context.words(
-              'Здесь будут ваши группы и каналы.',
-              'Your groups and channels will appear here.',
-            )
-          : context.words(
-              'Создайте место для общения по интересам.',
-              'Bring people together around a shared interest.',
-            ),
       action: subscriptions
           ? context.words('Посмотреть сообщества', 'Explore communities')
           : _t('communitiesCreateTitle'),
@@ -764,44 +759,15 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   // ============================================================
 
   Future<void> _showCreateCommunity() async {
-    final draft = await showModalBottomSheet<_CommunityDraft>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: AppColors.clear,
-      barrierColor: AppColors.scrim,
-      builder: (_) {
-        return _CreateCommunitySheet(
-          l10n: _l10n,
-          isDark: _isDark,
-          initialKind: _selectedCategory == 'channels'
-              ? _CommunityKind.channel
-              : _CommunityKind.group,
-        );
-      },
+    final result = await createCommunity(
+      context,
+      channel: _selectedCategory == 'channels',
     );
-
-    if (!mounted || draft == null) return;
-
-    try {
-      await ChatApiService.request(
-        'POST',
-        '/api/communities',
-        body: {
-          'name': draft.name,
-          'description': draft.description,
-          'kind': draft.kind.name,
-        },
-      );
-      if (!mounted) return;
-      setState(() {
-        _selectedCategory = 'subscriptions';
-        _searchController.clear();
-      });
-      await _reload();
-    } catch (_) {
-      _failed();
-    }
+    if (!mounted || result == null) return;
+    setState(() {
+      _selectedCategory = 'subscriptions';
+      _searchController.clear();
+    });
   }
 
   // MAIN TAB NAVIGATION
@@ -811,6 +777,47 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
 // ============================================================
 // CREATE COMMUNITY SHEET
 // ============================================================
+
+final _communityUpdates = ValueNotifier<int>(0);
+
+Future<String?> createCommunity(
+  BuildContext context, {
+  required bool channel,
+}) async {
+  final strings = AppLocalizations.of(context);
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final draft = await showModalBottomSheet<_CommunityDraft>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: AppColors.clear,
+    barrierColor: AppColors.scrim,
+    builder: (_) => _CreateCommunitySheet(
+      l10n: strings,
+      isDark: dark,
+      initialKind: channel ? _CommunityKind.channel : _CommunityKind.group,
+    ),
+  );
+  if (!context.mounted || draft == null) return null;
+  try {
+    await ChatApiService.request(
+      'POST',
+      '/api/communities',
+      body: {
+        'name': draft.name,
+        'description': draft.description,
+        'kind': draft.kind.name,
+      },
+    );
+    _communityUpdates.value++;
+    return draft.name;
+  } catch (_) {
+    if (context.mounted) {
+      bingoNotice(context, strings.text('profileNetworkError'));
+    }
+    return null;
+  }
+}
 
 class _CreateCommunitySheet extends StatefulWidget {
   final AppLocalizations l10n;

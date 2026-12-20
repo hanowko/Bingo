@@ -1071,17 +1071,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ? _t('profileEmptyTaggedTitle')
         : _t('profileEmptyPostsTitle');
 
-    final description = _public
-        ? _t('publicEmpty')
-        : _showTagged
-        ? _t('profileEmptyTaggedText')
-        : _t('profileEmptyPostsText');
-
-    return BingoEmpty(
-      mascot: _showTagged ? 4 : 2,
-      title: title,
-      detail: description,
-    );
+    return BingoEmpty(title: title);
   }
 
   // ============================================================

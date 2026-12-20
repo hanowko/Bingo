@@ -1016,10 +1016,14 @@ class _ConversationState extends State<ChatConversationScreen>
                           : _items.isEmpty && _error != null
                           ? const SizedBox.shrink()
                           : _items.isEmpty
-                          ? SingleChildScrollView(
-                              child: BingoEmpty(
-                                mascot: 1,
-                                title: t('chatsStartConversation'),
+                          ? Center(
+                              child: SingleChildScrollView(
+                                child: BingoEmpty(
+                                  title: context.words(
+                                    'Здесь пока пусто',
+                                    'No messages yet',
+                                  ),
+                                ),
                               ),
                             )
                           : Stack(
