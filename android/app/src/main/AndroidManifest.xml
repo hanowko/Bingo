@@ -8,7 +8,7 @@
         android:label="Bingo"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="false">
 
         <provider
             android:name="com.example.bingo.BingoUpdateProvider"

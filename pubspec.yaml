@@ -2,7 +2,7 @@ name: bingo
 description: "Bingo messenger"
 publish_to: 'none'
 
-version: 1.3.3+6
+version: 1.3.4+7
 
 environment:
   sdk: ^3.13.2
@@ -37,6 +37,7 @@ flutter:
     - assets/images/maskots/
     - assets/images/
     - assets/l10n/
+    - assets/tls/
 
   fonts:
     - family: Montserrat

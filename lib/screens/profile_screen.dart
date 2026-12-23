@@ -1020,14 +1020,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ============================================================
 
   Widget _buildPostTile(ProfilePost post) {
-    if (post.imageUrl.trim().isEmpty) {
+    final image = ProfileApiService.resolveMediaUrl(post.imageUrl);
+    if (image == null) {
       return _buildPostPlaceholder();
     }
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(3),
       child: Image.network(
-        post.imageUrl,
+        image,
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,

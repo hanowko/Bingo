@@ -1,3 +1,4 @@
+import '../services/profile_api_service.dart';
 import 'bingo_actions.dart';
 import '../widgets/bingo_ui.dart';
 import '../core/theme/app_colors.dart';
@@ -86,6 +87,7 @@ class _PostCardState extends State<PostCard> {
   }
 
   Widget _buildPost(BingoPost post) {
+    final image = ProfileApiService.resolveMediaUrl(post.imageUrl);
     final responsive = Responsive(context);
 
     return Container(
@@ -190,7 +192,7 @@ class _PostCardState extends State<PostCard> {
             ),
             child: _PostText(post.text, key: ValueKey(post.id)),
           ),
-          if (post.imageUrl != null && post.imageUrl!.isNotEmpty)
+          if (image != null)
             Padding(
               padding: EdgeInsets.symmetric(horizontal: responsive.s(14)),
               child: ClipRRect(
@@ -198,7 +200,7 @@ class _PostCardState extends State<PostCard> {
                 child: AspectRatio(
                   aspectRatio: post.imageAspectRatio,
                   child: Image.network(
-                    post.imageUrl!,
+                    image,
                     width: double.infinity,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) {

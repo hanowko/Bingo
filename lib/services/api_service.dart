@@ -21,11 +21,25 @@ class ApiService {
   ApiService._();
 
   static const _configured = String.fromEnvironment('BINGO_API_URL');
-  static final String baseUrl = _configured.isNotEmpty
-      ? _configured
-      : kIsWeb && Uri.base.scheme == 'https'
-      ? Uri.base.origin
-      : 'http://d2.linterna.cloud:4053';
+  static final String baseUrl = secureOrigin(
+    _configured.isNotEmpty
+        ? _configured
+        : kIsWeb && Uri.base.scheme == 'https'
+        ? Uri.base.origin
+        : 'https://d2.linterna.cloud:4053',
+  );
+
+  static String secureOrigin(String value) {
+    final uri = Uri.parse(value);
+    if (uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment) {
+      throw ArgumentError('BINGO_API_URL must be an HTTPS URL');
+    }
+    return uri.toString().replaceFirst(RegExp(r'/+$'), '');
+  }
 
   static const String _tokenKey = 'bingo_auth_token';
   static const Duration _timeout = Duration(seconds: 20);

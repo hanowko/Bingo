@@ -171,15 +171,23 @@ class ProfileApiService {
     final raw = value.trim();
     final parsed = Uri.tryParse(raw);
 
-    if (parsed != null && parsed.hasScheme) {
-      return raw;
+    if (parsed == null || parsed.userInfo.isNotEmpty || raw.contains(r'\')) {
+      return null;
     }
-
-    final base = ApiService.baseUrl.endsWith('/')
-        ? ApiService.baseUrl.substring(0, ApiService.baseUrl.length - 1)
-        : ApiService.baseUrl;
+    final base = Uri.parse(ApiService.baseUrl);
+    if (parsed.hasScheme) {
+      if (parsed.scheme == 'https' && parsed.host.isNotEmpty) {
+        return parsed.toString();
+      }
+      if (parsed.scheme == 'http' &&
+          parsed.host == base.host &&
+          parsed.port == base.port) {
+        return parsed.replace(scheme: 'https').toString();
+      }
+      return null;
+    }
+    if (parsed.hasAuthority) return null;
     final path = raw.startsWith('/') ? raw : '/$raw';
-
-    return '$base$path';
+    return '${ApiService.baseUrl}$path';
   }
 }
