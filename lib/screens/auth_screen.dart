@@ -1,3 +1,4 @@
+import '../widgets/telegram_auth.dart';
 import '../core/theme/app_colors.dart';
 
 import 'dart:async';
@@ -388,7 +389,7 @@ class _AuthScreenState extends State<AuthScreen> {
               );
             }
 
-            return Padding(
+            final content = Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: horizontalPadding,
                 vertical: compact ? 6 : 10,
@@ -609,6 +610,28 @@ class _AuthScreenState extends State<AuthScreen> {
                     fontSize: compact ? 12 : 13,
                   ),
 
+                  if (!_passwordStep ||
+                      _loginController.text.trim().startsWith('+'))
+                    TextButton.icon(
+                      onPressed: _isLoading
+                          ? null
+                          : () {
+                              FocusScope.of(context).unfocus();
+                              final number = _loginController.text.trim();
+                              Navigator.push<void>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => TelegramLogin(
+                                    initialPhone: number.startsWith('+')
+                                        ? number
+                                        : '',
+                                  ),
+                                ),
+                              );
+                            },
+                      icon: const Icon(Icons.telegram),
+                      label: Text(l10n.text('tgLogin')),
+                    ),
                   if (_passwordStep) ...[
                     const SizedBox(height: 4),
                     Align(
@@ -706,6 +729,11 @@ class _AuthScreenState extends State<AuthScreen> {
                   ],
                 ],
               ),
+            );
+            return CustomScrollView(
+              slivers: [
+                SliverFillRemaining(hasScrollBody: false, child: content),
+              ],
             );
           },
         ),

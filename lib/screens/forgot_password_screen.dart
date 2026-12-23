@@ -1,3 +1,4 @@
+import '../widgets/telegram_auth.dart';
 import '../widgets/bingo_ui.dart';
 import '../core/theme/app_colors.dart';
 
@@ -43,6 +44,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _passwordVisible = false;
   bool _repeatPasswordVisible = false;
   bool _isLoading = false;
+  DateTime? _sentAt;
 
   String? _fieldError;
   String? _verificationToken;
@@ -130,6 +132,49 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return true;
   }
 
+  bool get _telegram =>
+      _contactController.text.trim().isNotEmpty &&
+      !_contactController.text.contains('@') &&
+      RegExp(r'^[+0-9]').hasMatch(_contactController.text.trim());
+
+  Future<void> _requestCode() async {
+    if (_isLoading) return;
+    FocusScope.of(context).unfocus();
+    _errorTimer?.cancel();
+
+    setState(() {
+      _isLoading = true;
+      _fieldError = null;
+    });
+
+    try {
+      await ApiService.startPasswordReset(
+        contact: _contactController.text.trim(),
+      );
+
+      if (!mounted) return;
+
+      _codeController.clear();
+      setState(() {
+        _sentAt = DateTime.now();
+        _currentStep = 1;
+        _fieldError = null;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      _setError(_errorText(error));
+    } catch (_) {
+      if (!mounted) return;
+      _setError(_t('resetSendCodeFailed'));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
   Future<void> _nextStep() async {
     if (_isLoading) return;
 
@@ -137,39 +182,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (_currentStep == 0) {
       if (!_validateContact()) return;
 
-      FocusScope.of(context).unfocus();
-      _errorTimer?.cancel();
-
-      setState(() {
-        _isLoading = true;
-        _fieldError = null;
-      });
-
-      try {
-        await ApiService.startPasswordReset(
-          contact: _contactController.text.trim(),
-        );
-
-        if (!mounted) return;
-
-        setState(() {
-          _currentStep = 1;
-          _fieldError = null;
-        });
-      } on ApiException catch (error) {
-        if (!mounted) return;
-        _setError(_errorText(error));
-      } catch (_) {
-        if (!mounted) return;
-        _setError(_t('resetSendCodeFailed'));
-      } finally {
-        if (mounted) {
-          setState(() {
-            _isLoading = false;
-          });
-        }
-      }
-
+      await _requestCode();
       return;
     }
 
@@ -279,6 +292,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   void _back() {
+    if (_isLoading) return;
     FocusScope.of(context).unfocus();
     _errorTimer?.cancel();
 
@@ -424,7 +438,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               );
             }
 
-            return Padding(
+            final content = Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: horizontalPadding,
                 vertical: compact ? 6 : 10,
@@ -569,13 +583,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     helper: _currentStep == 0
                         ? _t('resetContactHelper')
                         : _currentStep == 1
-                        ? _t('resetCodeEntryHelper')
+                        ? _t(_telegram ? 'tgExisting' : 'resetCodeEntryHelper')
                         : _t('resetPasswordHelper'),
                     error: _fieldError,
                     fontSize: compact ? 12 : 13,
                     textAlign: TextAlign.center,
                   ),
 
+                  if (_currentStep == 0 && _telegram) ...[
+                    Text(
+                      _t('registrationCodeWillSendPhone'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: secondaryText, fontSize: 13),
+                    ),
+                    const TelegramBotButton(),
+                  ],
                   if (_currentStep == 1) ...[
                     const SizedBox(height: 8),
                     Text(
@@ -588,6 +610,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         color: secondaryText,
                       ),
                     ),
+                    if (_sentAt != null)
+                      CodeActions(
+                        telegram: _telegram,
+                        busy: _isLoading,
+                        sentAt: _sentAt!,
+                        onResend: _requestCode,
+                      ),
                   ],
 
                   if (keyboardOpen) ...[
@@ -627,6 +656,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ],
               ),
             );
+            return CustomScrollView(
+              slivers: [
+                SliverFillRemaining(hasScrollBody: false, child: content),
+              ],
+            );
           },
         ),
       ),
@@ -653,7 +687,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         textColor: primaryText,
         hintColor: secondaryText,
         keyboardType: TextInputType.emailAddress,
-        onChanged: (_) => _clearError(),
+        onChanged: (_) {
+          _clearError();
+          setState(() {});
+        },
         onSubmitted: (_) => _nextStep(),
       );
     }

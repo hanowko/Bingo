@@ -26,6 +26,26 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bingo/telegram").setMethodCallHandler { call, result ->
+            if (call.method != "openBot") {
+                result.notImplemented()
+            } else {
+                // A fixed public bot link, with no account or verification data.
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?domain=BingoAuthBot")))
+                    result.success(true)
+                } catch (_: android.content.ActivityNotFoundException) {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/BingoAuthBot")))
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                } catch (_: SecurityException) {
+                    result.success(false)
+                }
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bingo/share").setMethodCallHandler { call, result ->
             val text = call.arguments as? String
             if (call.method != "text" || text.isNullOrBlank() || text.length > 20000) {

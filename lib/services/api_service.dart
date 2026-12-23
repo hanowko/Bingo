@@ -334,20 +334,21 @@ class ApiService {
     await _saveToken(response);
   }
 
-  /// Двухэтапный вход через OTP в текущем backend
-  /// не реализован. Не отправляем запросы на отсутствующие endpoint.
-  static Future<void> startLogin({
-    required String identifier,
-    required String password,
-  }) async {
-    throw const ApiException('LOGIN_OTP_NOT_SUPPORTED');
+  static Future<void> startLogin({required String identifier}) async {
+    await _post('/api/auth/login/telegram/start', {
+      'contact': _normalizeContact(identifier),
+    });
   }
 
   static Future<void> verifyLogin({
     required String identifier,
     required String code,
   }) async {
-    throw const ApiException('LOGIN_OTP_NOT_SUPPORTED');
+    final response = await _post('/api/auth/login/telegram/verify', {
+      'contact': _normalizeContact(identifier),
+      'code': code.trim(),
+    });
+    await _saveToken(response);
   }
 
   /// Начало восстановления пароля.
@@ -435,20 +436,20 @@ class ApiService {
             ? 'Email delivery is not configured on the server.'
             : 'На сервере не настроена отправка электронной почты.';
 
-      case 'SMS_DELIVERY_NOT_CONFIGURED':
+      case 'TELEGRAM_ACCOUNT_NOT_LINKED':
         return en
-            ? 'SMS delivery is not configured on the server.'
-            : 'На сервере не настроена отправка SMS.';
+            ? 'Open @BingoAuthBot, share this phone number and try again.'
+            : 'Откройте @BingoAuthBot, поделитесь этим номером и повторите запрос.';
+      case 'TELEGRAM_DELIVERY_NOT_CONFIGURED':
+      case 'TELEGRAM_DELIVERY_FAILED':
+        return en
+            ? 'Could not deliver the code via Telegram. Try again later.'
+            : 'Не удалось отправить код в Telegram. Повторите позже.';
 
       case 'EMAIL_DELIVERY_FAILED':
         return en
             ? 'The email provider could not deliver the code.'
             : 'Почтовый сервис не смог отправить код.';
-
-      case 'SMS_DELIVERY_FAILED':
-        return en
-            ? 'The SMS provider could not deliver the code.'
-            : 'SMS-сервис не смог отправить код.';
 
       case 'INVALID_VERIFICATION_DATA':
       case 'INVALID_CODE':
@@ -505,11 +506,6 @@ class ApiService {
         return en
             ? 'Secure storage is unavailable. Check your device and browser security settings.'
             : 'Защищённое хранилище недоступно. Проверьте настройки безопасности устройства или браузера.';
-
-      case 'LOGIN_OTP_NOT_SUPPORTED':
-        return en
-            ? 'One-time-code login is not implemented on the server.'
-            : 'Вход по одноразовому коду пока не реализован на сервере.';
 
       case 'INVALID_USER_ID':
         return en

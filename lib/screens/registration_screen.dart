@@ -1,3 +1,4 @@
+import '../widgets/telegram_auth.dart';
 import '../widgets/bingo_ui.dart';
 import '../core/theme/app_colors.dart';
 
@@ -43,6 +44,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
   bool _passwordVisible = false;
   bool _isLoading = false;
+  DateTime? _sentAt;
 
   String? _fieldError;
   String? _verificationToken;
@@ -266,6 +268,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       _codeController.clear();
 
       setState(() {
+        _sentAt = DateTime.now();
         _currentStep = 3;
         _fieldError = null;
       });
@@ -414,6 +417,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   }
 
   void _back() {
+    if (_isLoading) return;
     FocusScope.of(context).unfocus();
     _errorTimer?.cancel();
 
@@ -440,6 +444,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   }
 
   void _editContact() {
+    if (_isLoading) return;
     FocusScope.of(context).unfocus();
     _errorTimer?.cancel();
 
@@ -717,7 +722,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         0 => 'registrationNameStep',
                         1 => 'registrationContactStep',
                         2 => 'registrationConfirmSubtitle',
-                        3 => 'registrationCodeStepSubtitle',
+                        3 =>
+                          _isEmail ? 'registrationCodeStepSubtitle' : 'tgCode',
                         _ => 'registrationPasswordStep',
                       }),
                       key: ValueKey('registration_subtitle_$_currentStep'),
@@ -894,6 +900,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     ),
                   ],
 
+                  if (_currentStep == 2 && !_isEmail) const TelegramBotButton(),
                   if (_currentStep != 2 || _fieldError != null)
                     InlineFieldMessage(
                       helper: _currentStep == 2 ? '' : _fieldHelper(),
@@ -914,6 +921,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         color: primaryText,
                       ),
                     ),
+                    if (_sentAt != null)
+                      CodeActions(
+                        telegram: !_isEmail,
+                        busy: _isLoading,
+                        sentAt: _sentAt!,
+                        onResend: _continueAfterConfirmation,
+                      ),
                   ],
 
                   if (keyboardOpen) ...[
