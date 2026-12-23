@@ -1,3 +1,4 @@
+import 'photo_crop_screen.dart';
 import '../widgets/bingo_states.dart';
 import '../widgets/post_card.dart';
 import '../widgets/bingo_ui.dart';
@@ -548,9 +549,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
           child: Column(
             children: [
-              SizedBox(
-                height: r.s(110),
-                width: double.infinity,
+              AspectRatio(
+                aspectRatio: PhotoCropScreen.coverRatio,
                 child: _buildCover(),
               ),
               SizedBox(height: r.s(12)),
@@ -1142,30 +1142,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     try {
-      final picked = await _picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-        maxWidth: avatar ? 1400 : 2200,
-        maxHeight: 1400,
-      );
-
+      final picked = await _picker.pickImage(source: ImageSource.gallery);
       if (picked == null || !mounted) return;
 
-      final Uint8List bytes = await picked.readAsBytes();
-
-      if (!mounted) return;
+      final bytes = await Navigator.of(context).push<Uint8List>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => PhotoCropScreen(file: picked, avatar: avatar),
+        ),
+      );
+      if (!mounted || bytes == null) return;
       if (bytes.length > 4 * 1024 * 1024) {
         _showNotice(_t('profileImageTooLarge'));
         return;
       }
-
-      final mimeType = _mimeTypeFor(picked);
-
-      if (mimeType == null) {
-        _showNotice(_t('profileUnsupportedImage'));
-        return;
-      }
-
       if (mounted) {
         setState(() {
           if (avatar) {
@@ -1179,7 +1169,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final user = await ProfileApiService.uploadImage(
         kind: kind,
         bytes: bytes,
-        mimeType: mimeType,
+        mimeType: 'image/png',
       );
 
       if (!mounted) return;
@@ -1204,32 +1194,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         });
       }
     }
-  }
-
-  String? _mimeTypeFor(XFile file) {
-    final provided = file.mimeType?.toLowerCase();
-
-    if (provided == 'image/jpeg' ||
-        provided == 'image/png' ||
-        provided == 'image/webp') {
-      return provided;
-    }
-
-    final name = file.name.toLowerCase();
-
-    if (name.endsWith('.jpg') || name.endsWith('.jpeg')) {
-      return 'image/jpeg';
-    }
-
-    if (name.endsWith('.png')) {
-      return 'image/png';
-    }
-
-    if (name.endsWith('.webp')) {
-      return 'image/webp';
-    }
-
-    return null;
   }
 
   // ============================================================
