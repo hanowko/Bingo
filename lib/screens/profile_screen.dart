@@ -1,3 +1,6 @@
+import 'package:cached_network_image/cached_network_image.dart';
+
+import '../services/mobile_reads.dart';
 import 'photo_crop_screen.dart';
 import '../widgets/bingo_states.dart';
 import '../widgets/post_card.dart';
@@ -126,6 +129,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void dispose() {
     ChatApiService.socialChanges.removeListener(_loadProfile);
+    MobileReads.refresh.removeListener(_loadProfile);
     super.dispose();
   }
 
@@ -190,7 +194,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _actions() {
-    if (_failed) {
+    if (_failed && !_ready) {
       return TextButton.icon(
         onPressed: _loadProfile,
         icon: const Icon(Icons.refresh),
@@ -288,6 +292,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    MobileReads.refresh.addListener(_loadProfile);
 
     _profile = widget.profile;
     ChatApiService.socialChanges.addListener(_loadProfile);
@@ -300,7 +305,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final user = _public
           ? await ChatApiService.getUserProfile(widget.userId!)
-          : await ProfileApiService.getCurrentProfile();
+          : await ProfileApiService.getCurrentProfile(
+              cached: (user) {
+                if (!mounted || stamp != _revision || _ready) return;
+                setState(() {
+                  _profile = _profileFromUser(user);
+                  _ready = true;
+                });
+              },
+            );
       if (!mounted || stamp != _revision) return;
       setState(() {
         _profile = _profileFromUser(user);
@@ -697,13 +710,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           fit: StackFit.expand,
           children: [
             if (_hasText(_profile.coverUrl))
-              Image.network(
-                _profile.coverUrl!,
+              CachedNetworkImage(
+                imageUrl: ProfileApiService.preview(_profile.coverUrl!, 1280),
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => _buildCoverFallback(),
-                loadingBuilder: (_, child, progress) {
-                  return progress == null ? child : _buildCoverFallback();
-                },
+                fadeInDuration: const Duration(milliseconds: 140),
+                placeholder: (_, _) => _buildCoverFallback(),
+                errorWidget: (_, _, _) => _buildCoverFallback(),
               )
             else
               _buildCoverFallback(),
@@ -788,18 +800,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             ClipOval(
               child: _hasText(_profile.avatarUrl)
-                  ? Image.network(
-                      _profile.avatarUrl!,
-                      cacheWidth: 320,
+                  ? CachedNetworkImage(
+                      imageUrl: ProfileApiService.preview(
+                        _profile.avatarUrl!,
+                        512,
+                      ),
+                      memCacheWidth: 320,
                       fit: BoxFit.cover,
-                      loadingBuilder: (context, child, progress) {
-                        if (progress == null) {
-                          return child;
-                        }
-
-                        return _buildAvatarFallback();
-                      },
-                      errorBuilder: (_, _, _) => _buildAvatarFallback(),
+                      fadeInDuration: const Duration(milliseconds: 120),
+                      placeholder: (_, _) => _buildAvatarFallback(),
+                      errorWidget: (_, _, _) => _buildAvatarFallback(),
                     )
                   : _buildAvatarFallback(),
             ),

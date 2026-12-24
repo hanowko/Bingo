@@ -1,3 +1,5 @@
+import 'mobile_reads.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -186,7 +188,10 @@ class ChatApiService {
     String path, {
     Map<String, dynamic>? body,
     Map<String, String>? queryParameters,
+    String? snapshot,
+    void Function(Map<String, dynamic>)? cached,
   }) async {
+    final gen = MobileReads.generation;
     final token = await _requireToken();
 
     final uri = _uri(path, queryParameters: queryParameters);
@@ -200,7 +205,13 @@ class ChatApiService {
       late final http.Response response;
 
       if (method == 'GET') {
-        response = await _client.get(uri, headers: headers).timeout(_timeout);
+        if (snapshot != null && cached != null) {
+          await TabSnapshots.show(snapshot, token, gen, cached);
+        }
+        if (gen != MobileReads.generation) {
+          throw const ApiException('SESSION_CHANGED');
+        }
+        response = await MobileReads.get(_client, uri, headers, _timeout);
       } else {
         headers['Content-Type'] = 'application/json; charset=utf-8';
 
@@ -212,6 +223,9 @@ class ChatApiService {
         ).timeout(_timeout);
       }
 
+      if (gen != MobileReads.generation) {
+        throw const ApiException('SESSION_CHANGED');
+      }
       final dynamic decoded = response.body.isEmpty
           ? <String, dynamic>{}
           : jsonDecode(response.body);
@@ -235,6 +249,9 @@ class ChatApiService {
         throw ApiException(code);
       }
 
+      if (method == 'GET' && snapshot != null) {
+        TabSnapshots.save(snapshot, token, gen, data);
+      }
       return data;
     } on ApiException {
       rethrow;
@@ -297,9 +314,15 @@ class ChatApiService {
   static Future<List<ChatConversation>> getConversations() async {
     final data = await request('GET', '/api/conversations');
 
+    return parseConversations(data);
+  }
+
+  static List<ChatConversation> parseConversations(Map<String, dynamic> data) {
     final conversations = data['conversations'];
 
-    if (conversations is! List) return const [];
+    if (conversations is! List) {
+      throw const ApiException('INVALID_SERVER_RESPONSE');
+    }
 
     return conversations
         .whereType<Map>()
@@ -407,6 +430,13 @@ class ChatApiService {
       throw e;
     },
   );
+  static void reconnect() {
+    final current = _shared;
+    current?.then((socket) {
+      if (identical(current, _shared) && !socket.connected) socket.connect();
+    }, onError: (Object _) {});
+  }
+
   static void closeSocket() {
     final previous = _shared;
     _shared = null;

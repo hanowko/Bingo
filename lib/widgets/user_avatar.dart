@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../services/profile_api_service.dart';
@@ -53,19 +54,19 @@ class UserAvatar extends StatelessWidget {
       child: ClipOval(
         child: url == null
             ? _fallback(context)
-            : Image.network(
-                url,
-                cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+            : CachedNetworkImage(
+                imageUrl: ProfileApiService.preview(
+                  url,
+                  size <= 64 ? 128 : 512,
+                ),
+                memCacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
                     .ceil(),
                 width: size,
                 height: size,
                 fit: BoxFit.cover,
-                loadingBuilder: (context, child, progress) {
-                  return progress == null ? child : _fallback(context);
-                },
-                errorBuilder: (context, error, stackTrace) {
-                  return _fallback(context);
-                },
+                fadeInDuration: const Duration(milliseconds: 120),
+                placeholder: (context, _) => _fallback(context),
+                errorWidget: (context, _, _) => _fallback(context),
               ),
       ),
     );

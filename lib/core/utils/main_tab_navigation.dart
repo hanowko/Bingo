@@ -1,3 +1,5 @@
+import '../../services/mobile_reads.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../screens/chats_screen.dart';
@@ -26,7 +28,21 @@ class MainTabNavigation extends StatefulWidget {
 }
 
 class _Tabs extends State<MainTabNavigation>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ChatApiService.reconnect();
+      MobileReads.refresh.value++;
+    }
+  }
+
   late final _enter = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 190),
@@ -51,6 +67,7 @@ class _Tabs extends State<MainTabNavigation>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _enter.dispose();
     ChatApiService.closeSocket();
     super.dispose();

@@ -1,3 +1,4 @@
+import 'widgets/link_banner.dart';
 import 'core/utils/main_tab_navigation.dart';
 
 import 'dart:async';
@@ -184,7 +185,9 @@ class _BingoAppState extends State<BingoApp> {
                     ),
               disableAnimations: data.disableAnimations || !appearance.motion,
             ),
-            child: UpdateBanner(navigatorKey: _navigatorKey, child: child!),
+            child: LinkBanner(
+              child: UpdateBanner(navigatorKey: _navigatorKey, child: child!),
+            ),
           );
         },
         title: 'Bingo',

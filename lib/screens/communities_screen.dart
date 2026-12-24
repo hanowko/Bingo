@@ -1,3 +1,4 @@
+import '../services/mobile_reads.dart';
 import '../widgets/bingo_states.dart';
 import 'community_screen.dart';
 import '../widgets/bingo_ui.dart';
@@ -53,6 +54,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   @override
   void initState() {
     super.initState();
+    MobileReads.refresh.addListener(_reload);
 
     _searchController = TextEditingController();
 
@@ -72,31 +74,40 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   Future<void> _reload() async {
     final stamp = ++_revision;
     try {
-      final data = await ChatApiService.request('GET', '/api/communities');
-      if (!mounted || stamp != _revision) return;
-      setState(() {
-        _loading = false;
-        _loadFailed = false;
-        _communities
-          ..clear()
-          ..addAll(
-            (data['communities'] as List).map(
-              (e) => _Community(
-                id: e['id'].toString(),
-                localName: e['name'],
-                localDescription: e['description'],
-                kind: _CommunityKind.values.byName(e['kind']),
-                icon: e['kind'] == 'channel'
-                    ? Icons.campaign_outlined
-                    : Icons.groups_outlined,
+      void apply(Map<String, dynamic> data) {
+        if (!mounted || stamp != _revision) return;
+        setState(() {
+          _loading = false;
+          _loadFailed = false;
+          _communities
+            ..clear()
+            ..addAll(
+              (data['communities'] as List).map(
+                (e) => _Community(
+                  id: e['id'].toString(),
+                  localName: e['name'],
+                  localDescription: e['description'],
+                  kind: _CommunityKind.values.byName(e['kind']),
+                  icon: e['kind'] == 'channel'
+                      ? Icons.campaign_outlined
+                      : Icons.groups_outlined,
 
-                members: e['members'],
-                isJoined: e['joined'] == 1,
-                isVerified: false,
+                  members: e['members'],
+                  isJoined: e['joined'] == 1,
+                  isVerified: false,
+                ),
               ),
-            ),
-          );
-      });
+            );
+        });
+      }
+
+      final data = await ChatApiService.request(
+        'GET',
+        '/api/communities',
+        snapshot: 'communities',
+        cached: _loading ? apply : null,
+      );
+      apply(data);
     } catch (_) {
       if (mounted && stamp == _revision) {
         setState(() {
@@ -112,6 +123,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   void dispose() {
     _communityUpdates.removeListener(_reload);
     _searchController.dispose();
+    MobileReads.refresh.removeListener(_reload);
     super.dispose();
   }
 

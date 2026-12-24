@@ -1,3 +1,4 @@
+import '../services/mobile_reads.dart';
 import '../widgets/bingo_states.dart';
 import '../widgets/message_search.dart';
 import '../widgets/bingo_ui.dart';
@@ -42,7 +43,27 @@ class _ConversationState extends State<ChatConversationScreen>
   final _arrivals = <int, DateTime>{};
   final _draft = TextEditingController();
   final _scroll = ScrollController();
+  // Keep only recent previews in RAM for the current signed-in session.
+  static final _recent = _sessionCache();
+  static Map<(int, int, int), List<ChatMessage>> _sessionCache() {
+    final entries = <(int, int, int), List<ChatMessage>>{};
+    MobileReads.generationSignal.addListener(entries.clear);
+    return entries;
+  }
+
+  late final _cacheKey = (
+    MobileReads.generation,
+    widget.currentUserId,
+    chat.id,
+  );
   final _items = <ChatMessage>[];
+  void _remember() {
+    if (_cacheKey.$1 != MobileReads.generation || _first) return;
+    _recent.remove(_cacheKey);
+    _recent[_cacheKey] = _items.take(30).toList();
+    if (_recent.length > 10) _recent.remove(_recent.keys.first);
+  }
+
   final _ids = <int>{};
   final _random = Random.secure();
   io.Socket? get socket => widget.socket;
@@ -153,6 +174,10 @@ class _ConversationState extends State<ChatConversationScreen>
   @override
   void initState() {
     super.initState();
+
+    for (final m in _recent[_cacheKey] ?? const <ChatMessage>[]) {
+      _add(m);
+    }
     _draft.addListener(_onText);
     unawaited(_restoreDraft());
     WidgetsBinding.instance.addObserver(this);
@@ -179,6 +204,7 @@ class _ConversationState extends State<ChatConversationScreen>
 
   @override
   void dispose() {
+    _remember();
     WidgetsBinding.instance.removeObserver(this);
     socket?.off('message:new', _event);
     socket?.off('message:read', _receipt);
@@ -294,6 +320,7 @@ class _ConversationState extends State<ChatConversationScreen>
             }
             _first = false;
           });
+          _remember();
           if (page.items.isNotEmpty) {
             final last = page.items.last.id;
             if (!initial && last <= next) {
@@ -307,7 +334,26 @@ class _ConversationState extends State<ChatConversationScreen>
       } while (_again && mounted);
       WidgetsBinding.instance.addPostFrameCallback((_) => _mark());
     } catch (e) {
-      if (mounted) setState(() => _error = _describe(e));
+      if (mounted) {
+        setState(() {
+          if (e is ApiException &&
+              const {
+                'NOT_A_MEMBER',
+                'HTTP_403',
+                'SESSION_REVOKED',
+                'AUTH_REQUIRED',
+                'INVALID_OR_EXPIRED_TOKEN',
+              }.contains(e.code)) {
+            _items.clear();
+            _ids.clear();
+            _selected.clear();
+            _reply = null;
+            _recent.remove(_cacheKey);
+            _first = true;
+          }
+          _error = _describe(e);
+        });
+      }
     } finally {
       _busy = false;
     }
@@ -1011,7 +1057,7 @@ class _ConversationState extends State<ChatConversationScreen>
                         ),
                       ),
                     Expanded(
-                      child: _first && _error == null
+                      child: _first && _items.isEmpty && _error == null
                           ? const BingoSkeleton(kind: SkeletonKind.messages)
                           : _items.isEmpty && _error != null
                           ? const SizedBox.shrink()

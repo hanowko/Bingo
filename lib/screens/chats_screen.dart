@@ -1,3 +1,4 @@
+import '../services/mobile_reads.dart';
 import '../widgets/bingo_states.dart';
 import '../widgets/chat_list_tools.dart';
 import '../services/chat_folders.dart';
@@ -66,6 +67,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
   @override
   void initState() {
     super.initState();
+    MobileReads.refresh.addListener(_loadConversations);
 
     _searchController = TextEditingController();
 
@@ -83,6 +85,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
     _socket?.off('message:read', _onRead);
     _socket?.off('conversation:new', _refresh);
     _refreshTimer?.cancel();
+    MobileReads.refresh.removeListener(_loadConversations);
     super.dispose();
   }
 
@@ -112,15 +115,47 @@ class _ChatsScreenState extends State<ChatsScreen> {
       });
     }
     try {
-      final chats = ChatApiService.getConversations();
+      final data = await ChatApiService.request(
+        'GET',
+        '/api/conversations',
+        snapshot: 'chats',
+        cached: (snapshot) {
+          if (!mounted || stamp != _revision || _currentUserId != 0) return;
+          final id = _intValue(snapshot['viewer']?['id']);
+          if (id < 1) return;
+          final items = ChatApiService.parseConversations(snapshot);
+          if (items.isEmpty) return;
+          final folders = ChatFolders(id);
+          unawaited(
+            folders
+                .restore()
+                .then((_) {
+                  if (!mounted ||
+                      stamp != _revision ||
+                      !_loading ||
+                      _currentUserId != 0) {
+                    return;
+                  }
+                  setState(() {
+                    _folders = folders;
+                    _username = snapshot['viewer']['username'] ?? '';
+                    _currentUserId = id;
+                    _conversations = items;
+                    _loading = false;
+                  });
+                })
+                .catchError((Object _) {}),
+          );
+        },
+      );
+      if (!mounted || stamp != _revision) return;
+      final items = ChatApiService.parseConversations(data);
       if (_currentUserId == 0) {
-        final (current, items) = await (
-          ApiService.getCurrentUser(),
-          chats,
-        ).wait;
+        final user =
+            data['viewer'] ?? (await ApiService.getCurrentUser())['user'];
         if (!mounted || stamp != _revision) return;
-        final user = current['user'];
         final id = _intValue(user['id']);
+        if (id <= 0) throw const ApiException('INVALID_SERVER_RESPONSE');
         final folders = ChatFolders(id);
         try {
           await folders.restore();
@@ -142,7 +177,6 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
         _conversations = ChatConversation.mergeSnapshot(_conversations, items);
       } else {
-        final items = await chats;
         if (!mounted || stamp != _revision) return;
         _conversations = ChatConversation.mergeSnapshot(_conversations, items);
       }
@@ -177,14 +211,14 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
       socket.on('message:read', _onRead);
       socket.on('conversation:new', _refresh);
-      if (socket.connected) _refresh(null);
+      if (socket.connected && !_loading) _refresh(null);
     } catch (_) {
       // REST продолжает работать без Socket.IO.
     }
   }
 
   void _handleSocketConnect(dynamic _) {
-    if (!mounted) return;
+    if (!mounted || _loading) return;
 
     _refresh(null);
   }

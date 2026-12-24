@@ -1,3 +1,5 @@
+import 'mobile_reads.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -53,6 +55,7 @@ class ProfileApiService {
     required Object body,
   }) async {
     try {
+      final gen = MobileReads.generation;
       final response = await _client
           .put(
             _uri(path),
@@ -65,6 +68,9 @@ class ProfileApiService {
           )
           .timeout(_timeout);
 
+      if (gen != MobileReads.generation) {
+        throw const ApiException('SESSION_CHANGED');
+      }
       final data = _decode(response);
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -108,8 +114,12 @@ class ProfileApiService {
   }
 
   /// Возвращает профиль текущего пользователя.
-  static Future<Map<String, dynamic>> getCurrentProfile() async {
-    final response = await ApiService.getCurrentUser();
+  static Future<Map<String, dynamic>> getCurrentProfile({
+    void Function(Map<String, dynamic>)? cached,
+  }) async {
+    final response = await ApiService.getCurrentUser(
+      cached: cached == null ? null : (data) => cached(_userFromResponse(data)),
+    );
     return _userFromResponse(response);
   }
 
@@ -164,7 +174,22 @@ class ProfileApiService {
     return _userFromResponse(response);
   }
 
-  /// Преобразует сохранённый сервером путь /uploads/... в полный URL.
+  /// Request a bounded thumbnail only from our media host.
+  static String preview(String url, int width) {
+    final uri = Uri.parse(url);
+    if (uri.scheme != 'https' ||
+        !uri.hasAuthority ||
+        uri.origin != Uri.parse(ApiService.baseUrl).origin ||
+        !uri.path.startsWith('/uploads/')) {
+      return url;
+    }
+    return uri
+        .replace(
+          queryParameters: {...uri.queryParameters, 'w': width.toString()},
+        )
+        .toString();
+  }
+
   static String? resolveMediaUrl(dynamic value) {
     if (value is! String || value.trim().isEmpty) return null;
 

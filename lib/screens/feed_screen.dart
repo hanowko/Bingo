@@ -1,3 +1,4 @@
+import '../services/mobile_reads.dart';
 import '../widgets/bingo_states.dart';
 import '../widgets/bingo_actions.dart';
 import '../widgets/post_card.dart';
@@ -43,6 +44,7 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   void initState() {
     super.initState();
+    MobileReads.refresh.addListener(_reload);
     ChatApiService.socialChanges.addListener(_reload);
     _reload();
   }
@@ -50,6 +52,7 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   void dispose() {
     ChatApiService.socialChanges.removeListener(_reload);
+    MobileReads.refresh.removeListener(_reload);
     super.dispose();
   }
 
@@ -58,9 +61,28 @@ class _FeedScreenState extends State<FeedScreen> {
     setState(() => _loadingOlder = older);
     final version = ++_revision;
     try {
+      void apply(Map<String, dynamic> data) {
+        if (!mounted || version != _revision) return;
+        final rows = data['posts'] as List;
+        final posts = rows.map((p) => BingoPost.fromRow(context, p)).toList();
+        setState(() {
+          _loading = false;
+          _loadFailed = false;
+          _loadingOlder = false;
+          _more = rows.length == 50;
+          if (!older) _posts.clear();
+          _beforeId = posts.isEmpty ? null : posts.last.id;
+          _beforeLikes = posts.isEmpty ? null : posts.last.likes;
+          final ids = _posts.map((post) => post.id).toSet();
+          _posts.addAll(posts.where((post) => ids.add(post.id)));
+        });
+      }
+
       final data = await ChatApiService.request(
         'GET',
         '/api/posts',
+        snapshot: older ? null : _feedScope,
+        cached: !older && _loading ? apply : null,
         queryParameters: {
           'scope': _feedScope,
           if (older && _beforeId != null) 'before': '$_beforeId',
@@ -68,20 +90,7 @@ class _FeedScreenState extends State<FeedScreen> {
             'beforeLikes': '$_beforeLikes',
         },
       );
-      if (!mounted || version != _revision) return;
-      final rows = data['posts'] as List;
-      final posts = rows.map((p) => BingoPost.fromRow(context, p)).toList();
-      setState(() {
-        _loading = false;
-        _loadFailed = false;
-        _loadingOlder = false;
-        _more = rows.length == 50;
-        if (!older) _posts.clear();
-        _beforeId = posts.isEmpty ? null : posts.last.id;
-        _beforeLikes = posts.isEmpty ? null : posts.last.likes;
-        final ids = _posts.map((post) => post.id).toSet();
-        _posts.addAll(posts.where((post) => ids.add(post.id)));
-      });
+      apply(data);
     } catch (_) {
       if (mounted && version == _revision) {
         setState(() {

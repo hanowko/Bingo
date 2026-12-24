@@ -1,3 +1,5 @@
+import 'mobile_reads.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -136,16 +138,14 @@ class ApiService {
     required String token,
   }) async {
     try {
-      final response = await _client
-          .get(
-            _uri(path),
-            headers: {
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-          )
-          .timeout(_timeout);
-
+      final gen = MobileReads.generation;
+      final response = await MobileReads.get(_client, _uri(path), {
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      }, _timeout);
+      if (gen != MobileReads.generation) {
+        throw const ApiException('SESSION_CHANGED');
+      }
       final data = _decodeResponse(response);
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -201,6 +201,7 @@ class ApiService {
     }
 
     final token = rawToken.trim();
+    MobileReads.reset();
 
     try {
       await _secureStorage.write(key: _tokenKey, value: token);
@@ -264,6 +265,8 @@ class ApiService {
 
   /// Удаляет токен и локальные данные пользователя.
   static Future<void> clearToken() async {
+    MobileReads.reset();
+    await TabSnapshots.clear();
     Object? storageError;
 
     try {
@@ -403,14 +406,25 @@ class ApiService {
   }
 
   /// Получение данных текущего пользователя.
-  static Future<Map<String, dynamic>> getCurrentUser() async {
+  static Future<Map<String, dynamic>> getCurrentUser({
+    void Function(Map<String, dynamic>)? cached,
+  }) async {
+    final gen = MobileReads.generation;
     final token = await getToken();
 
     if (token == null || token.isEmpty) {
       throw const ApiException('AUTH_REQUIRED');
     }
 
-    return _get('/api/users/me', token: token);
+    if (cached != null) {
+      await TabSnapshots.show('profile', token, gen, cached);
+    }
+    if (gen != MobileReads.generation) {
+      throw const ApiException('SESSION_CHANGED');
+    }
+    final data = await _get('/api/users/me', token: token);
+    if (data['user'] is Map) TabSnapshots.save('profile', token, gen, data);
+    return data;
   }
 
   /// Перевод кодов backend в сообщения приложения.
@@ -551,6 +565,14 @@ class ApiService {
             ? 'Search query is too long.'
             : 'Слишком длинный поисковый запрос.';
 
+      case 'HTTP_403':
+        return en ? 'Access denied.' : 'Нет доступа к этому разделу.';
+      case 'HTTP_502':
+      case 'HTTP_503':
+      case 'HTTP_504':
+        return en
+            ? 'Server temporarily unavailable.'
+            : 'Сервер временно недоступен.';
       case 'REQUEST_TIMEOUT':
         return en
             ? 'The server took too long to respond. Try again.'
