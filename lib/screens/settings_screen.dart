@@ -1,3 +1,4 @@
+import 'chat_style_screen.dart';
 import '../screens/preview_gallery.dart';
 import '../widgets/bingo_ui.dart';
 import '../services/api_service.dart';
@@ -55,6 +56,15 @@ class SettingsHub extends StatelessWidget {
                     'Theme, color, text and background',
                   ),
                   tap: () => open(const SettingsScreen()),
+                ),
+                BingoRow(
+                  Icons.chat_bubble_outline_rounded,
+                  w('Оформление чатов', 'Chat appearance'),
+                  subtitle: w(
+                    'Обои, сообщения и размер текста',
+                    'Wallpaper, bubbles and text size',
+                  ),
+                  tap: () => open(const ChatStyleScreen()),
                 ),
                 BingoRow(
                   Icons.translate_rounded,

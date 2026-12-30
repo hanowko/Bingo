@@ -1,3 +1,4 @@
+import 'core/theme/chat_style.dart';
 import 'widgets/link_banner.dart';
 import 'core/utils/main_tab_navigation.dart';
 
@@ -40,7 +41,7 @@ class _BingoAppState extends State<BingoApp> {
   }
 
   Future<void> _restoreSession() async {
-    await appearance.restore();
+    await Future.wait([appearance.restore(), ChatStyle.restore()]);
     String? token;
 
     try {

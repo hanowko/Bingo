@@ -1,3 +1,5 @@
+import '../core/theme/chat_style.dart';
+import 'chat_style_screen.dart';
 import '../services/mobile_reads.dart';
 import '../widgets/bingo_states.dart';
 import '../widgets/message_search.dart';
@@ -17,7 +19,7 @@ import '../l10n/app_localizations.dart';
 import '../services/api_service.dart';
 import '../services/chat_api_service.dart';
 import '../services/chat_drafts.dart';
-import '../widgets/bingo_background_pattern.dart';
+import '../widgets/chat_wall.dart';
 
 import '../widgets/chat_controls.dart';
 import '../widgets/conversation_tools.dart';
@@ -667,6 +669,14 @@ class _ConversationState extends State<ChatConversationScreen>
           icon: const Icon(Icons.more_vert_rounded),
           onSelected: (v) {
             switch (v) {
+              case 7:
+                _focus.unfocus();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ChatStyleScreen(),
+                  ),
+                );
               case 5:
                 _search();
               case 6:
@@ -691,6 +701,10 @@ class _ConversationState extends State<ChatConversationScreen>
                   'Media and files · in development',
                 ),
               ),
+            ),
+            PopupMenuItem(
+              value: 7,
+              child: Text(context.words('Оформление чатов', 'Chat appearance')),
             ),
             PopupMenuItem(value: 2, child: Text(t('refreshChat'))),
           ],
@@ -751,26 +765,10 @@ class _ConversationState extends State<ChatConversationScreen>
     final date =
         i + 1 == _items.length ||
         !DateUtils.isSameDay(m.createdAt, _items[i + 1].createdAt);
-    final ink = out ? colors.onPrimary : colors.onSurface;
+    final style = ChatStyle.current.value;
+    final ink = style.ink(colors, out);
     final meta = out ? ink.withValues(alpha: .86) : colors.onSurfaceVariant;
-    final radius = BorderRadius.only(
-      topLeft: Radius.circular(!out && !start ? 6 : 20),
-      topRight: Radius.circular(out && !start ? 6 : 20),
-      bottomLeft: Radius.circular(
-        out
-            ? 20
-            : end
-            ? 4
-            : 7,
-      ),
-      bottomRight: Radius.circular(
-        !out
-            ? 20
-            : end
-            ? 4
-            : 7,
-      ),
-    );
+    final radius = style.shape(out, start: start, end: end);
 
     final arrival = _arrivals[m.id];
     return Column(
@@ -817,7 +815,7 @@ class _ConversationState extends State<ChatConversationScreen>
                     maxWidth: min(500, Responsive(context).width * .81),
                   ),
                   decoration: BoxDecoration(
-                    color: out ? colors.primary : colors.surface,
+                    color: style.fill(colors, out),
                     borderRadius: radius,
                     boxShadow: [
                       BoxShadow(
@@ -856,7 +854,10 @@ class _ConversationState extends State<ChatConversationScreen>
                             m.quote!,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: ink, fontSize: 12),
+                            style: TextStyle(
+                              color: ink,
+                              fontSize: style.size - 3,
+                            ),
                           ),
                         ),
                       Wrap(
@@ -868,7 +869,7 @@ class _ConversationState extends State<ChatConversationScreen>
                           Text(
                             m.body,
                             style: TextStyle(
-                              fontSize: 15,
+                              fontSize: style.size,
                               height: 1.32,
                               color: ink,
                               fontWeight: FontWeight.w500,
@@ -956,7 +957,10 @@ class _ConversationState extends State<ChatConversationScreen>
                     textCapitalization: TextCapitalization.sentences,
                     textInputAction: TextInputAction.send,
                     onSubmitted: (_) => _send(),
-                    style: TextStyle(color: colors.onSurface, fontSize: 15),
+                    style: TextStyle(
+                      color: colors.onSurface,
+                      fontSize: ChatStyle.current.value.size,
+                    ),
                     decoration:
                         InputDecoration.collapsed(
                           hintText: t('chatsMessageHint'),
@@ -1022,7 +1026,12 @@ class _ConversationState extends State<ChatConversationScreen>
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) => ValueListenableBuilder<ChatStyle>(
+    valueListenable: ChatStyle.current,
+    builder: (context, style, _) => _conversation(style),
+  );
+
+  Widget _conversation(ChatStyle style) => PopScope(
     canPop: _selected.isEmpty,
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop && _selected.isNotEmpty) _closeSelection();
@@ -1031,7 +1040,7 @@ class _ConversationState extends State<ChatConversationScreen>
       backgroundColor: colors.surfaceContainerLowest,
       body: Stack(
         children: [
-          Positioned.fill(child: BingoBackgroundPattern(isDark: dark)),
+          Positioned.fill(child: ChatWall(style)),
           SafeArea(
             child: Center(
               child: ConstrainedBox(

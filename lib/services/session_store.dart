@@ -1,3 +1,5 @@
+import '../core/theme/chat_style.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -92,6 +94,7 @@ class SessionStore {
   }
 
   static Future<void> clearNickname() async {
+    await ChatStyle.clearPhoto();
     final preferences = await SharedPreferences.getInstance();
 
     await preferences.remove(_nicknameKey);

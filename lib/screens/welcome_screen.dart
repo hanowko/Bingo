@@ -1,3 +1,4 @@
+import 'chat_style_screen.dart';
 import '../core/theme/app_colors.dart';
 import '../widgets/language_switcher.dart';
 import '../widgets/theme_switcher.dart';
@@ -113,6 +114,23 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                 ThemeSwitcher(
                                   isDark: isDark,
                                   onChanged: widget.onThemeChanged,
+                                ),
+                                IconButton.filledTonal(
+                                  tooltip: isEnglish
+                                      ? 'Chat appearance'
+                                      : 'Оформление чатов',
+                                  onPressed: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => const ChatStyleScreen(
+                                        allowPhoto: false,
+                                      ),
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.palette_outlined,
+                                    size: 21,
+                                  ),
                                 ),
                                 LanguageSwitcher(
                                   isEnglish: isEnglish,
